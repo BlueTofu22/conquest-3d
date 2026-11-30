@@ -37,6 +37,44 @@
   @media (orientation:portrait) and (max-width:860px){#gl{height:56vh;min-height:340px}}
   .stage-bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--panel2);border-top:1px solid var(--line)}
   .stage-bar button{flex:1 1 auto}
+  .stage-bar .taunt-btn{background:linear-gradient(165deg,#f4d67e,#dfa92f);color:#241a05;border-color:#8a6a1f;font-weight:700}
+  .stage-bar .taunt-btn:disabled{opacity:.55;cursor:default}
+  /* The Taunt button fidgets while it is ready — a little wiggle every
+     few seconds, begging to be pressed again. */
+  .stage-bar .taunt-btn:not(:disabled){animation:tauntBtnWiggle 3.6s ease-in-out infinite}
+  @keyframes tauntBtnWiggle{0%,86%,100%{transform:rotate(0) scale(1)}89%{transform:rotate(-2.6deg) scale(1.06)}93%{transform:rotate(2.6deg) scale(1.06)}97%{transform:rotate(-1.3deg) scale(1.02)}}
+  /* The taunt takeover: when an army taunts, a huge jeering banner
+     slaps itself across the top of the battlefield in the taunting
+     faction's colours, so nobody on either screen can pretend it is
+     not happening. It sways gently — it used to shake hard on top of
+     a shaking camera and bouncing units, and the three unsynchronised
+     shakes together made the whole screen look broken. Now the
+     banner sways, the letters settle after flying in, and the camera
+     holds steady. It never takes clicks: the game plays on
+     underneath it. */
+  .taunt-overlay{position:absolute;left:0;right:0;top:0;height:min(86vh,920px);min-height:430px;z-index:5;display:flex;align-items:flex-start;justify-content:center;padding:7% 14px 0;overflow:hidden;pointer-events:none}
+  .taunt-overlay[hidden]{display:none}
+  @media (max-width:860px){.taunt-overlay{height:62vh;min-height:360px}}
+  @media (orientation:landscape) and (max-height:520px){.taunt-overlay{height:80vh;min-height:300px}}
+  @media (orientation:portrait) and (max-width:860px){.taunt-overlay{height:56vh;min-height:340px}}
+  .taunt-card{text-align:center;max-width:92%;padding:13px 20px 11px;border-radius:14px;border:2px solid #8a6a1f;background:linear-gradient(170deg,#f9e08a,#eebd45);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.45);animation:tauntCardIn .3s cubic-bezier(.2,1.6,.4,1) both,tauntSway 1.8s ease-in-out .4s infinite alternate}
+  .taunt-overlay.p1 .taunt-card{border-color:#9a9aa8;background:linear-gradient(170deg,rgba(22,22,28,.97),rgba(6,6,9,.97));box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+  @keyframes tauntCardIn{0%{transform:translateY(-30px) scale(.8) rotate(-3deg);opacity:0}100%{transform:translateY(0) scale(1) rotate(0);opacity:1}}
+  @keyframes tauntSway{from{transform:rotate(-.5deg) translateY(0)}to{transform:rotate(.5deg) translateY(-3px)}}
+  .taunt-big{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(.95rem,3.4vw,1.7rem);line-height:1.25;letter-spacing:.02em;color:#2a1c05;text-shadow:0 1px 0 rgba(255,255,255,.4),0 0 18px rgba(255,255,255,.3)}
+  .taunt-word{display:inline-block;white-space:nowrap}
+  .taunt-overlay.p1 .taunt-big{color:#f2eee1;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 20px rgba(200,210,255,.35)}
+  .taunt-big .taunt-letter{display:inline-block;animation:tauntLetterIn .45s cubic-bezier(.2,1.7,.35,1) both}
+  @keyframes tauntLetterIn{0%{transform:translateY(26px) rotate(9deg) scale(.5);opacity:0}100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
+  .taunt-sub{margin-top:6px;font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#503806;animation:tauntSubIn .4s .25s ease both}
+  .taunt-overlay.p1 .taunt-sub{color:#c6cadb}
+  @keyframes tauntSubIn{0%{transform:translateY(8px);opacity:0}100%{transform:translateY(0);opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    .stage-bar .taunt-btn:not(:disabled){animation:none}
+    .taunt-card{animation:none}
+    .taunt-big .taunt-letter{animation:none}
+    .taunt-sub{animation:none}
+  }
   .audio-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:8px 10px;background:var(--panel2);border-top:1px solid var(--line);font-size:.92rem}
   .audio-toggle{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:.92rem;color:var(--ink);background:var(--panel);border:1px solid var(--bronze);border-radius:6px;padding:7px 12px;cursor:pointer;min-height:40px}
   .audio-toggle svg{width:20px;height:20px;flex:none}
@@ -70,6 +108,12 @@
   .turn-banner.p0{border-left-color:var(--crimson)} .turn-banner.p0 .dot{background:var(--crimson)}
   .turn-banner.p1{border-left-color:var(--undead)} .turn-banner.p1 .dot{background:#141416;box-shadow:0 0 0 2px #f2f2ee}
   .turn-banner .sub{display:block;font-weight:400;font-size:.88rem;color:var(--muted);margin-top:2px}
+  .board-turn{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--bronze);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-weight:700;background:var(--panel)}
+  .board-turn[hidden]{display:none}
+  .board-turn .dot{width:13px;height:13px;border-radius:50%;flex:none;background:var(--bronze)}
+  .board-turn.p0{border-left-color:var(--crimson)} .board-turn.p0 .dot{background:var(--crimson)}
+  .board-turn.p1{border-left-color:var(--undead)} .board-turn.p1 .dot{background:#141416;box-shadow:0 0 0 2px #f2f2ee}
+  .board-turn .sub{font-weight:400;font-size:.9rem;color:var(--muted)}
   .btn{font:inherit;font-size:.95rem;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
   .btn.primary{background:var(--bronze);border-color:var(--bronze);color:#fff;font-weight:700}
   .btn.danger{border-color:var(--atk);color:var(--atk)}
@@ -139,12 +183,40 @@
   .pool-btn.selected{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel2))}
   .pool-btn:disabled{opacity:.4;cursor:default}
   .pool-btn svg{width:26px;height:26px}
-  .deploy-dock{margin-top:12px;background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.10)}
+  /* The deploy dock is a compact strip that exists only during the
+     deployment phase (renderDeployDock hides it at every other time).
+     It is deliberately small and almost transparent — the board shows
+     through the strip itself — while the unit buttons on it stay
+     near-solid, so the five choices, their icons and their counts
+     remain clearly readable and easy to tap. */
+  .deploy-dock{margin-top:8px;background:color-mix(in srgb,var(--panel) 42%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:10px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.10)}
   .deploy-dock[hidden]{display:none}
-  .deploy-dock .dock-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-weight:700}
-  .deploy-dock .dock-head .sub{font-weight:400;font-size:.85rem;color:var(--muted)}
-  .deploy-dock .pool{grid-template-columns:repeat(5,1fr);margin:8px 0 6px}
-  @media (max-width:560px){.deploy-dock .pool{grid-template-columns:repeat(3,1fr)}}
+  .deploy-dock .dock-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;font-weight:700;font-size:.82rem}
+  .deploy-dock .dock-head .sub{font-weight:400;font-size:.78rem;color:var(--muted)}
+  .deploy-dock .dock-btns{display:inline-flex;gap:5px;flex:none}
+  .deploy-dock .dock-mini{min-height:30px;padding:2px 8px;font-size:.76rem}
+  .deploy-dock .pool{grid-template-columns:repeat(5,1fr);margin:4px 0 1px;gap:5px}
+  .deploy-dock .pool-btn{min-height:46px;padding:4px 2px;font-size:.72rem;gap:1px;border-width:1px;background:color-mix(in srgb,var(--panel2) 92%,transparent)}
+  .deploy-dock .pool-btn.selected{border-color:var(--gold);border-width:2px;background:color-mix(in srgb,var(--gold) 55%,var(--panel2))}
+  .deploy-dock .pool-btn svg{width:18px;height:18px}
+  .deploy-dock .pool-btn .count{font-size:.66rem}
+  /* The dock is NOT pinned over the game: it sits in the page flow
+     directly below the board — a little under the board's bottom edge,
+     in the space beneath it — on phones exactly as on desktop. It used
+     to float fixed at the bottom of the phone screen, where it landed
+     on top of the board itself and felt unresponsive over the canvas;
+     in flow just below the board it stays a short thumb-reach away
+     without ever covering a square. */
+  @media (max-width:860px){
+    .deploy-dock{margin-top:6px}
+  }
+  @media (max-width:640px){
+    .btn{min-height:52px;padding:12px 16px}
+    .pool-btn{min-height:78px;padding:12px 8px}
+    .choice-card{min-height:56px;padding:14px}
+    .stage-bar .btn{min-height:48px}
+    .audio-toggle{min-height:48px;padding:10px 12px}
+  }
   .scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
   .score{border:1px solid var(--line);border-radius:8px;padding:9px 11px}
   .score .name{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:7px}
@@ -168,6 +240,114 @@
   .winner-banner .big{display:block;font-size:1.35rem;font-weight:700;margin-bottom:4px}
   .winner-banner.p0{background:color-mix(in srgb,var(--crimson) 12%,var(--panel))}
   .winner-banner.p1{background:color-mix(in srgb,var(--undead) 12%,var(--panel))}
+  /* Victory takeover on the board itself: when the battle ends, the result
+     is announced ON the 3D battlefield, not only in the log — a field of
+     skulls for an Undead win, crossed swords for a Living win. Nothing in
+     it sits idle: the emblems bob, sway, drift up through the field and
+     glow, and the win words fly in letter by letter, then keep breathing
+     with a soft pulse for as long as the announcement is up. */
+  .victory-overlay{position:absolute;left:0;right:0;top:0;height:min(86vh,920px);min-height:430px;z-index:6;display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden;pointer-events:none}
+  .victory-overlay[hidden]{display:none}
+  @media (max-width:860px){.victory-overlay{height:62vh;min-height:360px}}
+  @media (orientation:landscape) and (max-height:520px){.victory-overlay{height:80vh;min-height:300px}}
+  @media (orientation:portrait) and (max-width:860px){.victory-overlay{height:56vh;min-height:340px}}
+  .victory-overlay::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 90% 75% at 50% 45%,rgba(10,8,8,.38) 30%,rgba(10,8,8,.72) 100%)}
+  .victory-overlay.p1::before{background:radial-gradient(ellipse 90% 75% at 50% 45%,rgba(6,6,12,.42) 30%,rgba(4,4,10,.78) 100%)}
+  .victory-overlay.p0::before{background:radial-gradient(ellipse 90% 75% at 50% 45%,rgba(26,6,4,.4) 30%,rgba(16,4,3,.74) 100%)}
+  .victory-field{position:absolute;inset:0}
+  .victory-field .v-icon{position:absolute;display:block;opacity:.5;animation:victoryBob ease-in-out infinite}
+  .victory-field .v-icon svg{width:100%;height:100%;display:block}
+  .victory-overlay.p1 .v-icon{color:#e8e4d8;filter:drop-shadow(0 0 7px rgba(220,225,255,.45))}
+  .victory-overlay.p0 .v-icon{color:#f0bd45;filter:drop-shadow(0 0 7px rgba(255,180,60,.5))}
+  .victory-overlay.draw .v-icon{color:#cfd2c4;filter:drop-shadow(0 0 6px rgba(220,220,210,.35))}
+  .victory-field .v-rise{position:absolute;bottom:-70px;display:block;opacity:0;animation:victoryRise linear infinite}
+  .victory-field .v-rise svg{width:100%;height:100%;display:block}
+  @keyframes victoryBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-11px) rotate(4deg)}}
+  @keyframes victoryRise{0%{transform:translateY(0) rotate(-7deg);opacity:0}12%{opacity:.55}82%{opacity:.5}100%{transform:translateY(-105vh) rotate(9deg);opacity:0}}
+  .victory-card{position:relative;pointer-events:auto;text-align:center;max-width:520px;width:100%;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:26px 26px 20px;border-radius:14px;background:#17130f;border:1px solid #6d5518;box-shadow:0 26px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);animation:victoryCardIn .55s cubic-bezier(.2,1.4,.4,1) both}
+  .victory-overlay.p0 .victory-card{background:linear-gradient(170deg,#3d130e,#22100d 70%);border-color:#a87f22}
+  .victory-overlay.p1 .victory-card{background:linear-gradient(170deg,#23232c,#101014 70%);border-color:#5b5b66}
+  .victory-overlay.draw .victory-card{background:linear-gradient(170deg,#2a2c26,#171814 70%);border-color:#6d725f}
+  @keyframes victoryCardIn{0%{transform:translateY(26px) scale(.92);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+  .victory-emblem{display:flex;justify-content:center;gap:14px;margin-bottom:6px}
+  .victory-emblem .v-emblem{display:block;animation:victoryEmblem 3.2s ease-in-out infinite}
+  .victory-emblem .v-emblem svg{width:100%;height:100%;display:block}
+  .victory-emblem .v-emblem.big{width:104px;height:104px}
+  .victory-emblem .v-emblem.side{width:58px;height:58px;margin-top:30px;opacity:.75;animation-delay:-1.1s;animation-duration:3.8s}
+  .victory-overlay.p1 .v-emblem{color:#f2eee1;filter:drop-shadow(0 0 14px rgba(215,222,255,.55))}
+  .victory-overlay.p0 .v-emblem{color:#f4c542;filter:drop-shadow(0 0 14px rgba(255,176,54,.6))}
+  .victory-overlay.draw .v-emblem{color:#dfe2d2;filter:drop-shadow(0 0 10px rgba(220,222,205,.4))}
+  @keyframes victoryEmblem{0%,100%{transform:translateY(0) rotate(-2.5deg)}50%{transform:translateY(-8px) rotate(2.5deg)}}
+  .victory-kicker{font-size:.78rem;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:#d8b45e;margin:2px 0 4px;animation:victoryFadeDown .6s .15s ease both}
+  .victory-overlay.p1 .victory-kicker{color:#b9bdd0}
+  @keyframes victoryFadeDown{0%{transform:translateY(-10px);opacity:0}100%{transform:translateY(0);opacity:1}}
+  .victory-title{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(2rem,7.5vw,3.4rem);line-height:1.08;color:#fdf6da;margin:0;animation:victoryTitlePulse 2.6s ease-in-out .9s infinite}
+  .victory-overlay.p1 .victory-title{color:#f4f2ea}
+  .victory-title .v-letter{display:inline-block;animation:victoryLetterIn .55s cubic-bezier(.2,1.5,.35,1) both}
+  @keyframes victoryLetterIn{0%{transform:translateY(34px) rotate(7deg) scale(.6);opacity:0}100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
+  @keyframes victoryTitlePulse{0%,100%{transform:scale(1);text-shadow:0 0 0 rgba(255,210,90,0)}50%{transform:scale(1.025);text-shadow:0 0 22px rgba(255,210,90,.45)}}
+  .victory-overlay.p1 .victory-title{animation-name:victoryTitlePulseCold}
+  @keyframes victoryTitlePulseCold{0%,100%{transform:scale(1);text-shadow:0 0 0 rgba(200,210,255,0)}50%{transform:scale(1.025);text-shadow:0 0 22px rgba(200,210,255,.5)}}
+  .victory-who{font-size:1.02rem;font-weight:700;color:#efe8d2;margin-top:8px;animation:victoryFadeDown .6s .5s ease both}
+  .victory-overlay.p1 .victory-who{color:#e6e6ea}
+  .victory-reason{font-size:.94rem;color:#c9c2ab;margin-top:5px;line-height:1.5;animation:victoryFadeDown .6s .65s ease both}
+  .victory-overlay.p1 .victory-reason{color:#aeb2c2}
+  .victory-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;animation:victoryFadeDown .6s .8s ease both}
+  .victory-actions .btn{min-width:130px}
+  .victory-note{margin-top:12px;font-size:.9rem;line-height:1.5;color:#e8dfc2;animation:victoryFadeDown .6s .95s ease both}
+  .victory-overlay.p1 .victory-note{color:#c6cadb}
+  .victory-note .v-arrow{display:inline-block;font-weight:700;animation:victoryArrowBob 1.2s ease-in-out infinite}
+  @keyframes victoryArrowBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+  /* Surrender endings only: the board itself signs off with a big, alive
+     "git gud" under the win words — rocking, pulsing, impossible to miss. */
+  .victory-gitgud{font-family:Cinzel,Georgia,serif;font-weight:900;font-style:italic;font-size:clamp(1.5rem,5vw,2.2rem);letter-spacing:.06em;color:#ffd94d;margin-top:10px;animation:victoryGitGud 1.6s ease-in-out .9s infinite}
+  .victory-overlay.p1 .victory-gitgud{color:#e8e4d8}
+  .victory-gitgud .v-letter{display:inline-block;animation:victoryLetterIn .55s cubic-bezier(.2,1.5,.35,1) both}
+  @keyframes victoryGitGud{0%,100%{transform:rotate(-1.6deg) scale(1)}50%{transform:rotate(1.6deg) scale(1.07)}}
+  /* The battle result card: the moment the battle ends it appears directly
+     below the board — the match stats and "How the battle went" — so the
+     first thing under the battlefield on the end screen is the result. */
+  .battle-result{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:14px 16px 10px;box-shadow:0 10px 26px rgba(0,0,0,.10)}
+  .battle-result[hidden]{display:none}
+  .battle-result h2{margin:0 0 4px;font-size:1.15rem;letter-spacing:.02em}
+  .battle-result .result-sub{color:var(--muted);font-size:.9rem;margin:0 0 6px;line-height:1.5}
+  .battle-result{scroll-margin-top:10px}
+  /* When the win announcement is tucked away ("View board"), this chip
+     sits on the board itself — the result is always one tap back, never
+     gone for good. */
+  .victory-restore{position:absolute;top:10px;right:10px;z-index:7;background:linear-gradient(165deg,#f4d67e,#dfa92f);color:#241a05;border:1px solid #8a6a1f;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+  .victory-restore[hidden]{display:none}
+  /* Phone: the end-of-game cards shrink to fit — smaller emblem, title,
+     padding and buttons on the win announcement, tighter type in the
+     result card below the board, so both read at a glance on a small
+     screen instead of swallowing it. */
+  @media (max-width:640px){
+    .victory-overlay{padding:10px}
+    .victory-card{padding:12px 12px 10px;border-radius:12px}
+    .victory-emblem{gap:8px;margin-bottom:2px}
+    .victory-emblem .v-emblem.big{width:52px;height:52px}
+    .victory-emblem .v-emblem.side{width:30px;height:30px;margin-top:14px}
+    .victory-kicker{font-size:.66rem;letter-spacing:.22em}
+    .victory-title{font-size:clamp(1.45rem,6.2vw,1.9rem)}
+    .victory-who{font-size:.9rem;margin-top:5px}
+    .victory-reason{font-size:.82rem;margin-top:3px;line-height:1.4}
+    .victory-gitgud{font-size:1.15rem;margin-top:6px}
+    .victory-actions{gap:6px;margin-top:10px}
+    .victory-actions .btn{min-width:0;flex:1 1 30%;padding:8px 4px;font-size:.85rem;min-height:40px}
+    .victory-note{font-size:.78rem;margin-top:8px;line-height:1.4}
+    .battle-result{padding:10px 12px 8px}
+    .battle-result h2{font-size:1.02rem}
+    .battle-result .result-sub{font-size:.84rem}
+    .match-stats{font-size:.8rem}
+    .match-stats th,.match-stats td{padding:4px 5px}
+    .commentary{font-size:.85rem;padding:8px 10px;line-height:1.45}
+    .taunt-card{padding:10px 14px 9px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .victory-field .v-icon,.victory-field .v-rise,.victory-emblem .v-emblem,.victory-title,.victory-title .v-letter,.victory-card,.victory-kicker,.victory-who,.victory-reason,.victory-actions,.victory-note,.victory-note .v-arrow,.victory-gitgud,.victory-gitgud .v-letter{animation:none}
+    .victory-field .v-rise{display:none}
+    .victory-field .v-icon{opacity:.4}
+  }
   .match-stats{width:100%;border-collapse:collapse;font-size:.9rem;margin:10px 0 4px}
   .match-stats th,.match-stats td{border:1px solid var(--line);padding:6px 8px;text-align:center}
   .match-stats th:first-child,.match-stats td:first-child{text-align:left;color:var(--muted);font-weight:400}
@@ -191,6 +371,26 @@
   .coin-legend{display:flex;gap:16px;justify-content:center;font-size:.85rem;color:var(--muted);margin-top:2px}
   .coin-legend span{display:inline-flex;align-items:center;gap:6px}
   .coin-legend svg{width:19px;height:19px;color:var(--bronze)}
+  /* Coin toss & opening choice — centre-screen overlay. The toss used to
+     live only at the bottom of the side panel, so on a phone the player
+     had to scroll past the board, the symbols card and the log just to
+     call, flip and pick. Now the whole toss — call, flip, result and the
+     Deploy First / Second pick once it is decided — opens as a card in
+     the middle of the screen (fixed to the viewport, so it is centred
+     wherever the page happens to be scrolled to), and the page behind
+     it is scroll-locked while it is up. No scrolling to play the toss. */
+  .coin-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(9,11,8,.68)}
+  .coin-overlay[hidden]{display:none}
+  body.coin-open{overflow:hidden}
+  .coin-card{background:var(--panel);color:var(--ink);border:1px solid var(--bronze);border-radius:14px;padding:20px 20px 16px;max-width:540px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 26px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);animation:coinCardIn .38s cubic-bezier(.2,1.3,.4,1) both}
+  .coin-card h2{margin:0 0 8px;font-size:1.3rem;letter-spacing:.02em;text-align:center}
+  .coin-card>p{text-align:center;line-height:1.5;margin:6px 0}
+  .coin-card .coin-result{border:1px solid var(--card-line);border-radius:8px;padding:9px 12px;text-align:center;font-size:.98rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
+  .coin-card .panel-logo{margin-bottom:12px}
+  .coin-card .panel-logo img{max-width:300px}
+  @keyframes coinCardIn{0%{transform:translateY(18px) scale(.94);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+  @media (max-width:560px){.coin-overlay{padding:10px}.coin-card{padding:16px 14px 12px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}}
+  @media (prefers-reduced-motion: reduce){.coin-card{animation:none}}
   @media (prefers-reduced-motion: reduce){.limit-fill{transition:none}}
   .legend{font-size:.88rem;color:var(--card-ink);background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);border:1px solid var(--card-line);border-radius:10px;padding:12px 14px;margin-top:10px;box-shadow:inset 0 1px 0 rgba(255,246,200,.65)}
   .legend h3{margin:0 0 6px;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--card-bronze)}
@@ -240,10 +440,15 @@
 <div class="wrap">
   <div class="layout">
     <div>
+      <div class="board-turn" id="board-turn" hidden></div>
       <div class="stage">
         <canvas id="gl" aria-label="3D battlefield. Tap a square or unit to play."></canvas>
         <div id="glError">The 3D battlefield could not start on this device. The full rules are below, and the game needs a browser with WebGL enabled.</div>
+        <div class="victory-overlay" id="victory-overlay" hidden aria-live="assertive"></div>
+        <button class="btn victory-restore" id="victory-restore" type="button" data-act="victory-show" hidden>&#127942; Show result</button>
+        <div class="taunt-overlay" id="taunt-overlay" hidden aria-hidden="true"></div>
         <div class="stage-bar">
+          <button class="btn taunt-btn" id="btnTaunt" type="button">😝 Taunt</button>
           <button class="btn" id="btnViewLiving" type="button">View from Living side</button>
           <button class="btn" id="btnViewUndead" type="button">View from Undead side</button>
           <button class="btn" id="btnViewTop" type="button">Top-down view</button>
@@ -292,6 +497,7 @@
           </label>
         </div>
       </div>
+      <section class="battle-result" id="battle-result" hidden aria-label="Battle result"></section>
       <div class="deploy-dock" id="deploy-dock" hidden></div>
       <div class="legend">
         <h3>Symbols</h3>
@@ -319,6 +525,7 @@
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
+  <div class="coin-overlay" id="coin-overlay" hidden role="dialog" aria-modal="true" aria-label="Coin toss and opening choice"></div>
 
       <section class="rules" aria-label="Official rules and gameplay manual">
         <h2>Official Rules &amp; Gameplay Manual</h2>
@@ -759,6 +966,84 @@
           if (!ready()) return;
           var fn = SFX[name];
           if (fn) { try { fn(ctx.currentTime); } catch (e) { /* audio is decoration — never break the game */ } }
+        }
+
+        /* ---- army taunt — generated jeers, no audio files ----
+           Called when a player hits the Taunt button (and, in an online
+           game, when the opponent's taunt arrives) through the same bus
+           and master as every other effect, so the Sound toggle governs
+           it. Ye's order: make it REALLY annoying. So this is no longer
+           a polite little jeer — it is a four-second
+           production in five acts. One: party-horn honks to announce
+           that something insufferable is about to happen. Two: the
+           whole army sings the universal playground taunt chant —
+           "nah nah na-NAH nah" — in a ragged chorus, because nothing
+           on earth is more annoying than that tune sung AT you. Three:
+           a long wet raspberry. Four: the chant AGAIN, faster and
+           higher, over a layer of booing, because once was not enough.
+           Five: cruel group laughter and one last long honk to sign
+           off. side colours the voices throughout: Living soldiers
+           chant squeaky and shrill; Undead chant low and guttural,
+           with dry bone clicks rattling through the tune. */
+        function tauntSound(side) {
+          if (!ready()) return;
+          try {
+            var t = ctx.currentTime;
+            var undead = side === 1;
+            var lp = undead ? 850 : 1500; // Undead voices stay dark and raspy
+            var mult = undead ? 0.78 : 1.38; // Living chant pitched up into full squeak
+            noise({ ft: "bandpass", f0: 640, f1: 420, at: t, dur: 3.9, gain: 0.034, q: 0.7, att: 0.08 }); // muttering bed under the whole performance
+            // ACT ONE — the honks. Two short party-horn blasts, then
+            // the show begins.
+            function honk(at, dur, sag) {
+              tone({ type: "sawtooth", f0: 466.16, f1: 466.16 * (sag || 1), at: at, dur: dur, gain: 0.052, lp: 1700, att: 0.01 });
+              tone({ type: "sawtooth", f0: 472.5, f1: 472.5 * (sag || 1), at: at, dur: dur, gain: 0.038, lp: 1700, att: 0.01 }); // detuned twin — cheap horns are never in tune
+              noise({ ft: "bandpass", f0: 1250, f1: 900, at: at, dur: dur * 0.8, gain: 0.02, q: 1 }); // breathy blast body
+            }
+            honk(t, 0.15); honk(t + 0.19, 0.15);
+            // THE CHANT — the playground tune itself: G E A E G E,
+            // sung by four ragged voices a note, none quite together
+            // and none quite in tune, which is exactly the point.
+            var chantNotes = [392, 329.63, 440, 329.63, 392, 329.63];
+            var chantSteps = [0, 0.17, 0.34, 0.51, 0.68, 0.88];
+            function chant(startAt, stepScale, pitchUp) {
+              for (var n = 0; n < chantNotes.length; n++) {
+                var noteAt = startAt + chantSteps[n] * stepScale;
+                var noteDur = (n === chantNotes.length - 1 ? 0.34 : 0.16) * stepScale + 0.05;
+                var fBase = chantNotes[n] * mult * (pitchUp || 1);
+                for (var v = 0; v < 4; v++) {
+                  var det = 0.96 + Math.random() * 0.09;
+                  tone({ type: "sawtooth", f0: fBase * det * 1.04, f1: fBase * det * 0.9, at: noteAt + Math.random() * 0.025, dur: noteDur, gain: 0.027 + Math.random() * 0.008, lp: lp, att: 0.012 });
+                }
+                noise({ ft: "bandpass", f0: undead ? 720 : 1150, f1: 620, at: noteAt, dur: noteDur * 0.8, gain: 0.016, q: 1.2 }); // breathy body under the note
+                if (undead && n % 2 === 0) noise({ ft: "highpass", f0: 4200, at: noteAt + 0.05, dur: 0.025, gain: 0.014 }); // a bone click keeping time
+              }
+            }
+            chant(t + 0.42, 1, 1); // round one, at full playground pitch
+            // ACT THREE — the raspberry. A square-wave buzz for the
+            // lip flutter, chopped into fluttering noise bursts.
+            tone({ type: "square", f0: 57, f1: 49, at: t + 1.52, dur: 0.58, gain: 0.02, lp: 320 });
+            for (var r = 0; r < 16; r++) {
+              noise({ ft: "bandpass", f0: 430 + Math.random() * 160, at: t + 1.52 + r * 0.036, dur: 0.03, gain: 0.046, q: 1 });
+            }
+            // ACT FOUR — the chant again: faster, higher, and now
+            // with booing underneath it.
+            chant(t + 2.18, 0.82, 1.07);
+            var boos = [196, 174.61, 146.83];
+            for (var b = 0; b < boos.length; b++) {
+              tone({ type: "sawtooth", f0: boos[b] * 1.05, f1: boos[b] * 0.82, at: t + 2.2 + b * 0.3, dur: 0.3, gain: 0.026, lp: 620, att: 0.02 });
+              tone({ type: "sawtooth", f0: boos[b] * 1.1, f1: boos[b] * 0.86, at: t + 2.23 + b * 0.3, dur: 0.28, gain: 0.02, lp: 600, att: 0.02 });
+            }
+            // ACT FIVE — the laughter, then one last honk that
+            // outstays its welcome.
+            var laughs = [311, 277, 233];
+            for (var l = 0; l < laughs.length; l++) {
+              var la = t + 3.02 + l * 0.15, lf = laughs[l] * mult;
+              tone({ type: "sawtooth", f0: lf * 1.08, f1: lf * 0.8, at: la, dur: 0.11, gain: 0.03, lp: lp, att: 0.01 });
+              noise({ ft: "bandpass", f0: undead ? 700 : 1050, f1: 600, at: la, dur: 0.08, gain: 0.015, q: 1.2 });
+            }
+            honk(t + 3.52, 0.42, 0.9); // the sign-off honk, sagging smugly away
+          } catch (e) { /* taunt noise is decoration — never break the game */ }
         }
 
         /* ---- background music: FOUR NOTES TO WAR — the
@@ -1285,7 +1570,7 @@
           });
         }
 
-        return { sfx: sfx };
+        return { sfx: sfx, taunt: tauntSound };
       })();
 </script>
 <script>
@@ -1561,6 +1846,7 @@
           phase: "setup",          // setup | toss | choice | deploy | battle | over
           board: new Array(CELLS).fill(null), // null | {p:0|1, t:'inf'|'cav'|'rif'|'dis'|'spy'} — p is the FACTION index (0 Living, 1 Undead)
           factionPick: 0,          // faction Player 1 has picked (0 Living, 1 Undead); Player 2 gets the other
+          factionPicked: false,    // true once a faction card has actually been tapped — that tap starts the coin toss by itself
           playerFaction: [0, 1],   // player index (0 = Player 1, 1 = Player 2) -> faction index
           tossCaller: 0,           // player index (0 = Player 1, 1 = Player 2) who calls the coin toss
           tossCall: null,          // 'H' | 'T' chosen by the calling player
@@ -1944,11 +2230,216 @@
         if (typeof syncSceneTheme === "function") syncSceneTheme();
         renderPanel();
         renderDeployDock();
+        renderBoardTurn();
         scheduleAI();
         audioEvents();
         sendState();
         renderBoardLog();
+        renderVictoryOverlay();
+        renderCoinOverlay();
+        renderBattleResult();
+        settleViewOnPhase();
       }
+
+      /* Whose turn it is, always in view: a slim banner above the
+         battlefield naming the side to act and — in battle — the turn
+         number out of 100, so the state of the game never has to be
+         dug out of the side panel or the log. */
+      function renderBoardTurn() {
+        var el = document.getElementById("board-turn");
+        if (!el) return;
+        if (S.phase === "setup") { el.hidden = true; el.innerHTML = ""; return; }
+        var main, sub, cls = "";
+        if (S.phase === "toss") { var cf2 = callerFaction(); main = "Coin toss"; sub = playerLabel(cf2) + " calls"; cls = "p" + cf2; }
+        else if (S.phase === "choice") { main = playerLabel(S.tossWinner) + " won the toss"; sub = "choosing the opening"; cls = "p" + S.tossWinner; }
+        else if (S.phase === "deploy") { var dp = S.current; main = playerLabel(dp) + " — deploy"; sub = poolTotal(dp) + (poolTotal(dp) === 1 ? " unit" : " units") + " left to place"; cls = "p" + dp; }
+        else if (S.phase === "battle") { var bp2 = S.current; main = playerLabel(bp2) + " to act"; sub = "Battle turn " + S.battleTurn + " of " + TURN_LIMIT; cls = "p" + bp2; }
+        else if (S.winner === -1) { main = "Draw"; sub = S.winReason; }
+        else { main = playerLabel(S.winner) + " wins"; sub = S.winReason; cls = "p" + S.winner; }
+        el.className = "board-turn" + (cls ? " " + cls : "");
+        el.innerHTML = '<span class="dot"></span><span>' + main + ' <span class="sub">· ' + sub + "</span></span>";
+        el.hidden = false;
+      }
+
+      /* The moment deployment begins, the view settles on the board by
+         itself — the coin card closes and the player is already looking
+         at the squares they are about to fill. No scrolling to find them. */
+      var uiPrevPhase = "setup";
+      function settleViewOnPhase() {
+        var prev = uiPrevPhase; uiPrevPhase = S.phase;
+        if (prev === "deploy" || S.phase !== "deploy") return;
+        var el = document.getElementById("board-turn") || document.querySelector(".stage");
+        if (el && el.scrollIntoView) {
+          var rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          try { el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); } catch (e) { el.scrollIntoView(); }
+        }
+      }
+      /* The victory announcement ON the board: when the battle ends, the
+         winner is proclaimed over the 3D battlefield itself — skulls for
+         the Undead, crossed swords for the Living — so the result is seen
+         on the gameplay screen, not only read in the battle log. It is
+         alive like everything else in this game: emblems bob, sway and
+         glow, more of them drift up through the field, and the win words
+         fly in letter by letter before settling into a slow pulse.
+         "View board" tucks it away until the next game ends. */
+      var victoryHidden = false;
+      function victoryLetters(text) {
+        return text.split("").map(function (ch, i) {
+          if (ch === " ") return '<span class="v-letter" style="animation-delay:' + (0.25 + i * 0.045).toFixed(2) + 's">&nbsp;</span>';
+          return '<span class="v-letter" style="animation-delay:' + (0.25 + i * 0.045).toFixed(2) + 's">' + ch + "</span>";
+        }).join("");
+      }
+      function renderVictoryOverlay() {
+        var el = document.getElementById("victory-overlay");
+        if (!el) return;
+        var rst = document.getElementById("victory-restore");
+        if (S.phase !== "over") { el.hidden = true; el.innerHTML = ""; el.className = "victory-overlay"; el.removeAttribute("data-key"); victoryHidden = false; if (rst) rst.hidden = true; return; }
+        if (victoryHidden) { el.hidden = true; if (rst) rst.hidden = false; return; }
+        if (rst) rst.hidden = true;
+        var wp = S.winner;
+        var buildKey = wp + "|" + S.winReason + "|" + S.playerFaction.join(",");
+        if (!el.hidden && el.getAttribute("data-key") === buildKey) return; // already up — don't restart its animations
+        el.setAttribute("data-key", buildKey);
+        var isDraw = wp === -1;
+        var icon = isDraw ? null : (wp === 1 ? COIN_HEADS_SVG : COIN_TAILS_SVG);
+        // Bobbing emblems scattered around the field's edges.
+        var spots = [
+          { l: "4%", t: "9%", s: 46, d: "0s", dur: "4.6s" }, { l: "13%", t: "64%", s: 34, d: "-1.4s", dur: "5.4s" },
+          { l: "24%", t: "16%", s: 28, d: "-2.2s", dur: "4.1s" }, { l: "70%", t: "12%", s: 38, d: "-0.8s", dur: "5s" },
+          { l: "84%", t: "58%", s: 48, d: "-1.9s", dur: "4.4s" }, { l: "90%", t: "20%", s: 30, d: "-3s", dur: "5.8s" },
+          { l: "62%", t: "70%", s: 30, d: "-2.6s", dur: "4.9s" }, { l: "8%", t: "36%", s: 26, d: "-0.4s", dur: "5.2s" }
+        ];
+        var field = spots.map(function (sp, i) {
+          var svg = isDraw ? (i % 2 ? COIN_TAILS_SVG : COIN_HEADS_SVG) : icon;
+          return '<span class="v-icon" style="left:' + sp.l + ";top:" + sp.t + ";width:" + sp.s + "px;height:" + sp.s + "px;animation-duration:" + sp.dur + ";animation-delay:" + sp.d + '">' + svg + "</span>";
+        }).join("");
+        // More emblems forever rising up through the field.
+        var risers = [
+          { l: "16%", s: 30, dur: "11s", d: "-2s" }, { l: "36%", s: 22, dur: "13s", d: "-8s" },
+          { l: "56%", s: 34, dur: "10s", d: "-5s" }, { l: "76%", s: 24, dur: "12s", d: "-1s" },
+          { l: "88%", s: 28, dur: "14s", d: "-10s" }
+        ];
+        field += risers.map(function (r, i) {
+          var svg = isDraw ? (i % 2 ? COIN_HEADS_SVG : COIN_TAILS_SVG) : icon;
+          return '<span class="v-rise" style="left:' + r.l + ";width:" + r.s + "px;height:" + r.s + "px;animation-duration:" + r.dur + ";animation-delay:" + r.d + '">' + svg + "</span>";
+        }).join("");
+        var emblem;
+        if (isDraw) {
+          emblem = '<span class="v-emblem side">' + COIN_HEADS_SVG + '</span><span class="v-emblem big">' + COIN_TAILS_SVG + '</span><span class="v-emblem side">' + COIN_HEADS_SVG + "</span>";
+        } else {
+          emblem = '<span class="v-emblem side">' + icon + '</span><span class="v-emblem big">' + icon + '</span><span class="v-emblem side">' + icon + "</span>";
+        }
+        var title = isDraw ? "DRAW" : PLAYER_NAMES[wp].toUpperCase() + " WINS";
+        var whoLine = isDraw ? "Neither army yielded the field." : playerLabel(wp) + " wins the battle";
+        el.className = "victory-overlay " + (isDraw ? "draw" : "p" + wp);
+        el.innerHTML =
+          '<div class="victory-field" aria-hidden="true">' + field + "</div>" +
+          '<div class="victory-card">' +
+            '<div class="victory-emblem" aria-hidden="true">' + emblem + "</div>" +
+            '<div class="victory-kicker">' + (isDraw ? "The battle is over" : "Victory") + "</div>" +
+            '<h2 class="victory-title">' + victoryLetters(title) + "</h2>" +
+            '<div class="victory-who">' + whoLine + "</div>" +
+            '<div class="victory-reason">' + S.winReason + "</div>" +
+            (!isDraw && S.winReason.indexOf("surrendered") !== -1
+              ? '<div class="victory-gitgud" aria-label="git gud">' + victoryLetters("git gud") + "</div>"
+              : "") +
+            '<div class="victory-actions">' +
+              '<button class="btn primary" type="button" data-act="restart">Play again</button>' +
+              '<button class="btn" type="button" data-act="see-result">See battle result</button>' +
+              '<button class="btn" type="button" data-act="victory-hide">View board</button>' +
+            "</div>" +
+            '<div class="victory-note">See battle result <span class="v-arrow" aria-hidden="true">&#8595;</span> — the full result sits directly below the board: the match stats and how the battle went, so you can check what decided it.</div>' +
+          "</div>";
+        el.hidden = false;
+      }
+
+      /* The coin toss and the opening choice, in the middle of the screen.
+         These two phases used to live only in the side panel — on a phone
+         that is below the board, the symbols card and the log, so calling,
+         flipping and picking meant a long scroll every game. They now open
+         here as a viewport-centred card the moment the toss starts, stay
+         centred through the flip, and — once the coin has decided it —
+         the winner's Deploy First / Deploy Second pick is in the same
+         centred card. The panel keeps only a short note pointing here.
+         A build key guards the rebuild so re-renders never restart the
+         spinning coin mid-flip. */
+      function renderCoinOverlay() {
+        var el = document.getElementById("coin-overlay");
+        if (!el) return;
+        if (S.phase !== "toss" && S.phase !== "choice") {
+          el.hidden = true; el.innerHTML = ""; el.removeAttribute("data-key");
+          document.body.classList.remove("coin-open");
+          return;
+        }
+        var key = S.phase + "|" + S.tossCaller + "|" + S.tossCall + "|" + (S.flipping ? "1" : "0") + "|" + S.tossResult + "|" + S.tossWinner + "|" + S.mode + "|" + S.playerFaction.join(",") + "|" + (typeof NET !== "undefined" ? NET.status + "|" + NET.role : "");
+        if (!el.hidden && el.getAttribute("data-key") === key) return;
+        el.setAttribute("data-key", key);
+        var h = "";
+        if (S.phase === "toss") {
+          var cf = callerFaction(), of = 1 - cf;
+          h += '<div class="coin-card">';
+          h += "<h2>The Coin Toss</h2>";
+          h += '<p>The winner of the toss picks the opening. <strong>' + playerLabel(cf) + ' calls</strong> — ' + playerLabel(of) + ' holds the other side.</p>';
+          h += '<div class="coin-stage">' + coinHtml();
+          h += '<div class="coin-legend"><span>' + COIN_HEADS_SVG + ' Heads — Skull</span><span>' + COIN_TAILS_SVG + ' Tails — Crossed Swords</span></div>';
+          if (S.flipping) h += '<p class="muted">The coin is in the air…</p>';
+          else if (S.tossResult) h += "<p>The coin landed on <strong>" + (S.tossResult === "H" ? "Heads — the Skull" : "Tails — the Crossed Swords") + "</strong>.</p>";
+          h += "</div>";
+          if (!S.tossResult && !S.flipping) {
+            if (S.mode === "1p" && S.tossCaller === 1) {
+              h += '<div class="ai-note">The AI is calling the toss…</div>';
+            } else if (S.mode === "online" && NET.myPlayer() !== S.tossCaller) {
+              h += '<div class="ai-note">Waiting for your opponent to call and flip the coin…</div>';
+            } else {
+              h += '<div class="btn-row"><button class="btn" data-act="call" data-v="H">' + COIN_HEADS_SVG.replace('aria-hidden', 'class="coin-ic" aria-hidden') + 'Call Heads — Skull</button><button class="btn" data-act="call" data-v="T">' + COIN_TAILS_SVG.replace('aria-hidden', 'class="coin-ic" aria-hidden') + 'Call Tails — Crossed Swords</button></div>';
+              if (S.tossCall) h += '<p class="small muted">' + playerLabel(cf) + ' calls <strong>' + (S.tossCall === "H" ? "Heads (Skull)" : "Tails (Crossed Swords)") + '</strong>. ' + PLAYER_SHORT[of] + ' holds ' + (S.tossCall === "H" ? "Tails (Crossed Swords)" : "Heads (Skull)") + '.</p><div class="btn-row"><button class="btn primary" data-act="flip">Flip the coin</button></div>';
+            }
+          }
+          if (S.mode !== "online" && !S.flipping) h += '<div class="btn-row"><button class="btn" data-act="back-setup">&#8592; Back — change setup</button></div>';
+          if (S.mode === "online") h += onlineBarHtml();
+          h += "</div>";
+        } else {
+          var w = S.tossWinner;
+          h += '<div class="coin-card">';
+          h += "<h2>" + playerLabel(w) + " wins the toss</h2>";
+          if (S.tossResult) h += '<div class="coin-result">The coin landed on <strong>' + (S.tossResult === "H" ? "Heads — the Skull" : "Tails — the Crossed Swords") + "</strong> — " + playerLabel(w) + " picks the opening.</div>";
+          h += "<p>The winner picks the opening — tap one to start deploying. Wrong setup? Go back and change it before you pick.</p>";
+          if (S.mode === "1p" && playerOfFaction(w) === 1) {
+            h += '<div class="ai-note">The AI won the toss — it picks the opening itself. You will not be asked.</div>';
+          } else if (S.mode === "online" && playerOfFaction(w) !== NET.myPlayer()) {
+            h += '<div class="ai-note">Your opponent won the toss and is picking the opening…</div>';
+          } else {
+            h += '<button class="choice-card" data-act="choose" data-v="first"><strong>Deploy First</strong><span>You place first — and take the first battle turn.</span></button>';
+            h += '<button class="choice-card" data-act="choose" data-v="second"><strong>Deploy Second</strong><span>Your opponent places first, but you place last — seeing their whole formation.</span></button>';
+          }
+          if (S.mode !== "online") h += '<div class="btn-row"><button class="btn" data-act="back-setup">&#8592; Back — change setup</button></div>';
+          if (S.mode === "online") h += onlineBarHtml();
+          h += "</div>";
+        }
+        el.innerHTML = h;
+        el.hidden = false;
+        document.body.classList.add("coin-open");
+      }
+
+      /* The battle result card lives directly below the board: the moment
+         the battle ends it appears there — match stats plus "How the
+         battle went" — as the first thing under the battlefield, so the
+         player never has to scroll hunting for what decided the game.
+         The win announcement's "See battle result" button scrolls here. */
+      function renderBattleResult() {
+        var el = document.getElementById("battle-result");
+        if (!el) return;
+        if (S.phase !== "over") { el.hidden = true; el.innerHTML = ""; return; }
+        var wp = S.winner;
+        var head = wp === -1 ? "Draw" : playerLabel(wp) + " wins";
+        el.innerHTML = "<h2>Battle Result</h2>" +
+          '<p class="result-sub"><strong>' + head + ".</strong> " + S.winReason + " The numbers and the story of the battle — check what went wrong, and what decided it.</p>" +
+          matchStatsHtml() +
+          matchCommentaryHtml() +
+          '<div class="btn-row"><button class="btn" type="button" data-act="to-board">&#8593; Back to board</button><button class="btn" type="button" data-act="victory-show">Show announcement</button></div>';
+        el.hidden = false;
+      }
+
       /* The battle log lives in its own strip fixed at the bottom of the
          board (see #board-log in the page), so it is on screen from the
          coin toss onward — deployment placements included — and never
@@ -1958,16 +2449,28 @@
         if (!el) return;
         if (!S.log.length) {
           el.innerHTML = '<li class="board-log-empty">The log starts with the coin toss and deployment.</li>';
+          el.scrollTop = 0;
           return;
         }
         el.innerHTML = S.log.map(function (e) { return "<li>" + e + "</li>"; }).join("");
+        el.scrollTop = 0; // newest entry first — keep the latest action pinned in view
       }
 
-      /* The deploy dock sits directly under the board. During deployment,
-         on the local player's turn, the unit cards live here — choosing a
-         unit never means scrolling down to the side panel. The cards mirror
-         the panel's pool buttons and share their click handler; the panel
-         keeps its own copy for the full deploy view. */
+      /* The deploy dock sits directly under the board — just below its
+         bottom edge, never over it. It exists only during the deployment
+         phase and only on the local player's turn; at every other time
+         it is hidden and emptied. The unit cards live here while
+         deploying — choosing a unit never means scrolling down to the
+         side panel. The cards mirror the panel's pool buttons and share
+         their click handler; the panel keeps its own copy for the full
+         deploy view. */
+      /* The opening pick can still be changed right up until the first
+         unit touches the board — after that, deployment has begun and
+         the pick stands. Local games only: an online opening is shared
+         with the opponent the moment it is picked. */
+      function openingChangeable() {
+        return S.phase === "deploy" && S.mode !== "online" && poolTotal(0) === 13 && poolTotal(1) === 13;
+      }
       function renderDeployDock() {
         var el = document.getElementById("deploy-dock");
         if (!el) return;
@@ -1975,14 +2478,15 @@
         var p = S.current;
         var toPlace = Math.min(2 - S.placedThisTurn, poolTotal(p));
         el.hidden = false;
-        el.innerHTML = '<div class="dock-head"><span>' + playerLabel(p) + ' — choose a unit</span>' +
-          '<span class="sub">Place ' + toPlace + " more this turn · " + poolTotal(p) + " left · then tap a square</span></div>" +
+        el.innerHTML = '<div class="dock-head"><span>' + playerLabel(p) + ' — place ' + toPlace + " more · " + poolTotal(p) + ' left</span>' +
+          '<span class="dock-btns">' +
+          (openingChangeable() ? '<button class="btn dock-mini" type="button" data-act="back-choice">Change opening</button>' : "") +
+          '<button class="btn dock-mini" type="button" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo</button></span></div>" +
           '<div class="pool">' + ["inf", "cav", "rif", "dis", "spy"].map(function (t) {
             var left = S.pools[p][t];
             return '<button class="pool-btn p' + p + (S.deployType === t ? " selected" : "") + '" data-act="type" data-v="' + t + '"' + (left === 0 ? " disabled" : "") + ">" +
               POOL_ICONS[t] + typeName(p, t) + '<span class="count">× ' + left + " left</span></button>";
-          }).join("") + "</div>" +
-          '<div class="btn-row"><button class="btn" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo placement</button></div>";
+          }).join("") + "</div>";
       }
 
       /* ================= Sound event watchers =================
@@ -2519,20 +3023,6 @@
             h += '<p class="online-status' + (NET.status === "connected" ? " ok" : (NET.status === "disconnected" || NET.status.indexOf("error") === 0 ? " bad" : "")) + '">' + onlineStatusText() + "</p>";
             if (NET.role) h += '<div class="btn-row"><button class="btn" data-act="leave-room">Leave room</button></div>';
           }
-          h += '<h2 style="margin-top:16px;">' + (S.mode === "1p" ? "Choose your faction" : "Choose your factions") + "</h2>";
-          h += S.mode === "1p"
-            ? "<p><strong>Pick your army</strong> — the AI takes the other. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies.</p>"
-            : "<p><strong>Player 1 picks first</strong> — Player 2 takes the other army. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies.</p>";
-          [0, 1].forEach(function (f) {
-            var sel = S.factionPick === f;
-            h += '<button class="choice-card' + (sel ? " selected" : "") + '" data-act="faction" data-v="' + f + '">' +
-              '<span class="pick-head"><span class="piece-lg p' + f + '">' + ARMIES[f] + "</span>" +
-              "<strong>" + PLAYER_NAMES[f] + "</strong></span>" +
-              "<span>" + (f === 0
-                ? "The new king's army, holding the throne against the dead."
-                : "The fallen king's army, risen to take back his crown.") + "</span>" +
-              (sel ? '<span class="pick-tag">' + (S.mode === "1p" ? "Your faction" : "Player 1's faction") + "</span>" : "") + "</button>";
-          });
           h += '<h2 style="margin-top:16px;">Board theme</h2>';
           h += "<p>Board look only — <strong>the game plays the same</strong> either way.</p>";
           [["battlefield", "Battlefield — Living", "Grass and mud — warm earthy greens and browns, a war-torn field."],
@@ -2557,51 +3047,42 @@
               "<span>" + whoD + "</span>" +
               (selC ? '<span class="pick-tag">Calling the toss</span>' : "") + "</button>";
           });
+          h += '<h2 style="margin-top:16px;">' + (S.mode === "1p" ? "Choose your faction" : "Choose your factions") + " — last step</h2>";
+          h += S.mode === "1p"
+            ? "<p><strong>Pick your army</strong> — the AI takes the other. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies. <strong>The moment you pick, the coin toss opens in the middle of your screen.</strong></p>"
+            : "<p><strong>Player 1 picks</strong> — Player 2 takes the other army. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies. <strong>The moment the faction is picked, the coin toss opens in the middle of the screen.</strong></p>";
+          [0, 1].forEach(function (f) {
+            var sel = S.factionPick === f;
+            h += '<button class="choice-card' + (sel ? " selected" : "") + '" data-act="faction" data-v="' + f + '">' +
+              '<span class="pick-head"><span class="piece-lg p' + f + '">' + ARMIES[f] + "</span>" +
+              "<strong>" + PLAYER_NAMES[f] + "</strong></span>" +
+              "<span>" + (f === 0
+                ? "The new king's army, holding the throne against the dead."
+                : "The fallen king's army, risen to take back his crown.") + "</span>" +
+              (sel ? '<span class="pick-tag">' + (S.mode === "1p" ? "Your faction" : "Player 1's faction") + "</span>" : "") + "</button>";
+          });
           h += '<div class="setup-summary"><strong>Player 1' + (S.mode === "1p" ? " (you)" : S.mode === "online" && NET.role !== "guest" ? " (you)" : "") + '</strong> — ' + PLAYER_NAMES[S.playerFaction[0]] + " &nbsp;·&nbsp; <strong>Player 2" + (S.mode === "1p" ? " (AI)" : S.mode === "online" && NET.role === "guest" ? " (you)" : "") + '</strong> — ' + PLAYER_NAMES[S.playerFaction[1]] +
             "<br /><strong>Coin toss caller:</strong> " + (S.mode === "1p" ? (S.tossCaller === 0 ? "You" : "The AI") : "Player " + (S.tossCaller + 1)) + " (" + PLAYER_NAMES[callerFaction()] + ")" +
             "<br /><strong>Board:</strong> " + boardThemeName() + (S.boardTheme === "graveyard" ? " — black, white &amp; grey" : " — grass &amp; mud") + "</div>";
           if (S.mode === "online" && NET.role === "guest") {
-            h += '<p class="small muted">Waiting for the host to continue to the coin toss…</p>';
+            h += '<p class="small muted">Waiting for the host to pick the factions — the coin toss opens on your screen by itself the moment they do.</p>';
           } else if (S.mode === "online" && NET.status !== "connected") {
-            h += '<div class="btn-row"><button class="btn primary" disabled>Continue to the coin toss</button></div><p class="small muted">The game starts once your opponent has joined the room.</p>';
-          } else {
-            h += '<div class="btn-row"><button class="btn primary" data-act="start-toss">Continue to the coin toss</button></div>';
+            h += '<p class="small muted">The game starts once your opponent has joined the room. Pick your faction whenever you are ready — the coin toss opens by itself the moment they join.</p>';
           }
         }
         else if (S.phase === "toss") {
+          // The toss itself lives in the centre-screen overlay now (see
+          // renderCoinOverlay) — the panel keeps only a short pointer, so
+          // there is exactly one coin and one set of call / flip controls.
           var cf = callerFaction(), of = 1 - cf;
-          h += '<div class="panel-logo"><img src="' + "assets/logo-conquest-chained.webp" + '" alt="Conquest symbol — white silhouette of a knight holding a hanging banner bearing the Mr. Tofu sigil, his sword raised, above the word CONQUEST with a bronze chain running low through the letters" width="1584" height="1616" /><p class="game-tagline">Conquer your enemies</p></div>';
           h += "<h2>The Coin Toss</h2>";
-          h += '<p>The winner of the toss picks the opening. <strong>' + playerLabel(cf) + ' calls</strong> — ' + playerLabel(of) + ' holds the other side.</p>';
-          h += '<div class="coin-stage">' + coinHtml();
-          h += '<div class="coin-legend"><span>' + COIN_HEADS_SVG + ' Heads — Skull</span><span>' + COIN_TAILS_SVG + ' Tails — Crossed Swords</span></div>';
-          if (S.flipping) h += '<p class="muted">The coin is in the air…</p>';
-          else if (S.tossResult) h += "<p>The coin landed on <strong>" + (S.tossResult === "H" ? "Heads — the Skull" : "Tails — the Crossed Swords") + "</strong>.</p>";
-          h += "</div>";
-          if (!S.tossResult && !S.flipping) {
-            if (S.mode === "1p" && S.tossCaller === 1) {
-              h += '<div class="ai-note">The AI is calling the toss…</div>';
-            } else if (S.mode === "online" && NET.myPlayer() !== S.tossCaller) {
-              h += '<div class="ai-note">Waiting for your opponent to call and flip the coin…</div>';
-            } else {
-              h += '<div class="btn-row"><button class="btn" data-act="call" data-v="H">' + COIN_HEADS_SVG.replace('aria-hidden', 'class="coin-ic" aria-hidden') + 'Call Heads — Skull</button><button class="btn" data-act="call" data-v="T">' + COIN_TAILS_SVG.replace('aria-hidden', 'class="coin-ic" aria-hidden') + 'Call Tails — Crossed Swords</button></div>';
-              if (S.tossCall) h += '<p class="small muted">' + playerLabel(cf) + ' calls <strong>' + (S.tossCall === "H" ? "Heads (Skull)" : "Tails (Crossed Swords)") + '</strong>. ' + PLAYER_SHORT[of] + ' holds ' + (S.tossCall === "H" ? "Tails (Crossed Swords)" : "Heads (Skull)") + '.</p><div class="btn-row"><button class="btn primary" data-act="flip">Flip the coin</button></div>';
-            }
-          }
+          h += '<p>The coin toss is open in the middle of your screen. <strong>' + playerLabel(cf) + ' calls</strong> — ' + playerLabel(of) + ' holds the other side.</p>';
           if (S.mode === "online") h += onlineBarHtml();
         }
         else if (S.phase === "choice") {
           var w = S.tossWinner;
           h += "<h2>" + playerLabel(w) + " wins the toss</h2>";
-          h += "<p>The winner picks the opening. The pick is final.</p>";
-          if (S.mode === "1p" && playerOfFaction(w) === 1) {
-            h += '<div class="ai-note">The AI won the toss — it picks the opening itself. You will not be asked.</div>';
-          } else if (S.mode === "online" && playerOfFaction(w) !== NET.myPlayer()) {
-            h += '<div class="ai-note">Your opponent won the toss and is picking the opening…</div>';
-          } else {
-            h += '<button class="choice-card" data-act="choose" data-v="first"><strong>Deploy First</strong><span>You place first — and take the first battle turn.</span></button>';
-            h += '<button class="choice-card" data-act="choose" data-v="second"><strong>Deploy Second</strong><span>Your opponent places first, but you place last — seeing their whole formation.</span></button>';
-          }
+          h += "<p>The opening choice is open in the middle of your screen. The pick is final.</p>";
           if (S.mode === "online") h += onlineBarHtml();
         }
         else if (S.phase === "deploy") {
@@ -2618,6 +3099,7 @@
               POOL_ICONS[t] + typeName(p, t) + '<span class="count">× ' + left + " left</span></button>";
           }).join("") + "</div>";
           h += '<div class="btn-row"><button class="btn" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo placement</button></div>";
+          if (openingChangeable()) h += '<div class="btn-row"><button class="btn" data-act="back-choice">&#8592; Change opening — Deploy First / Second</button></div>';
           h += '<p class="small muted">Turns alternate: two units a turn, one on the last turn. Placed units cannot move. Watch the enemy formation and answer it.</p>';
           h += scoreboardHtml();
           if (S.mode === "online") h += onlineBarHtml();
@@ -2659,8 +3141,8 @@
             h += '<div class="winner-banner p' + wp + '"><span class="big">' + playerLabel(wp) + " wins</span>" + S.winReason + "</div>";
           }
           h += scoreboardHtml();
-          h += matchStatsHtml();
-          h += matchCommentaryHtml();
+          h += '<p class="small muted">The full battle result — the match stats and how the battle went — is directly below the board.</p>';
+          h += '<div class="btn-row"><button class="btn" data-act="see-result">See result &amp; commentary</button><button class="btn" data-act="victory-show">Show announcement</button></div>';
           h += '<div class="btn-row"><button class="btn primary" data-act="restart">Play again</button></div>';
           if (S.mode === "online") h += onlineBarHtml();
         }
@@ -2792,7 +3274,9 @@
           return;
         }
         if (S.phase === "choice") {
-          var v = S.aiDifficulty === "easy" ? (Math.random() < 0.5 ? "first" : "second") : "second";
+          // Fair coin on the opening pick: the AI takes Deploy First half
+          // the time and Deploy Second half the time — never a fixed pick.
+          var v = Math.random() < 0.5 ? "first" : "second";
           doChoose(v);
           return;
         }
@@ -3716,6 +4200,7 @@
         NET.everConnected = true;
         if (NET.role === "guest") stopHelloLoop();
         render();
+        if (NET.role === "host") maybeStartToss(); // a faction picked before the opponent arrived starts the toss the moment they join
       }
       function handleRemoteMessage(env) {
         if (!env || env.from === NET.role) return;
@@ -3747,6 +4232,16 @@
           S = freshState(); S.mode = "online"; S.boardTheme = keepThemeR || "battlefield";
           render();
           NET.applying = false;
+        } else if (env.type === "taunt") {
+          /* The opponent taunted: their army jeers on this screen too,
+             sound and banner included, and the insult is written into
+             this screen's battle log as well. The faction is coerced
+             to the game's own two values; triggerTaunt itself
+             throttles repeats. */
+          var tauntFrom = env.faction === 1 ? 1 : 0;
+          if (typeof triggerTaunt === "function") triggerTaunt(tauntFrom);
+          log(who(tauntFrom) + " taunts " + who(1 - tauntFrom) + " — loudly, at length, and with feeling.");
+          renderBoardLog();
         } else if (env.type === "bye") {
           if (NET.status === "connected") { NET.status = "disconnected"; render(); }
         }
@@ -4085,6 +4580,27 @@
       }
 
 
+      /* The coin toss starts itself the moment the factions are decided.
+         Picking a faction is the last setup choice (the panel now runs
+         mode → board theme → caller → faction), so the tap that locks
+         the factions in opens the toss in the middle of the screen at
+         once — no Continue button waiting at the bottom of the panel,
+         no scrolling down to find it. Online, the host's pick starts
+         the toss as soon as the opponent is in the room; a pick made
+         early starts it the moment the opponent joins (markConnected). */
+      function startToss() {
+        if (S.phase !== "setup") return;
+        S.phase = "toss";
+        log(who(S.playerFaction[0]) + " vs " + who(S.playerFaction[1]) + " — " + playerLabel(callerFaction()) + " calls the coin toss.");
+        render();
+      }
+      function maybeStartToss() {
+        if (S.phase !== "setup" || !S.factionPicked) return false;
+        if (S.mode === "online" && !(NET.role === "host" && NET.status === "connected")) return false;
+        startToss();
+        return true;
+      }
+
       function panelClick(e) {
         var btn = e.target.closest("[data-act]");
         if (!btn || btn.disabled) return;
@@ -4102,15 +4618,12 @@
         else if (act === "faction") {
           S.factionPick = parseInt(v, 10);
           S.playerFaction = [S.factionPick, 1 - S.factionPick];
-          render();
+          S.factionPicked = true;
+          if (!maybeStartToss()) render(); // factions decided — the coin toss opens on screen by itself
         }
         else if (act === "caller") { S.tossCaller = parseInt(v, 10); render(); }
         else if (act === "board-theme") { S.boardTheme = v === "graveyard" ? "graveyard" : "battlefield"; render(); }
-        else if (act === "start-toss") {
-          S.phase = "toss";
-          log(who(S.playerFaction[0]) + " vs " + who(S.playerFaction[1]) + " — " + playerLabel(callerFaction()) + " calls the coin toss.");
-          render();
-        }
+        else if (act === "start-toss") { startToss(); }
         else if (act === "call") {
           if (S.mode === "1p" && S.tossCaller === 1) return;
           if (S.mode === "online" && NET.myPlayer() !== S.tossCaller) return;
@@ -4164,21 +4677,133 @@
           log(who(surrenderer) + " surrenders. " + who(S.winner) + " wins.");
           render();
         }
+        else if (act === "victory-hide") {
+          victoryHidden = true;
+          renderVictoryOverlay();
+        }
+        else if (act === "victory-show") {
+          victoryHidden = false;
+          renderVictoryOverlay();
+          var stEl = document.getElementById("board-turn");
+          if (stEl && stEl.scrollIntoView) stEl.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        }
+        else if (act === "to-board") {
+          var btEl = document.getElementById("board-turn");
+          if (btEl && btEl.scrollIntoView) btEl.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        }
+        else if (act === "see-result") {
+          // Heading down to the result tucks the announcement away —
+          // the "Show result" chip on the board brings it back any time.
+          victoryHidden = true;
+          renderVictoryOverlay();
+          var brEl = document.getElementById("battle-result");
+          if (brEl && !brEl.hidden) {
+            var reducedScroll = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            brEl.scrollIntoView({ behavior: reducedScroll ? "auto" : "smooth", block: "start" });
+          }
+        }
+        else if (act === "back-setup") {
+          if (S.mode === "online") return;
+          if (S.phase !== "toss" && S.phase !== "choice") return;
+          S.phase = "setup";
+          S.tossCall = null; S.tossResult = null; S.tossWinner = null; S.flipping = false;
+          S.factionPicked = false; // setup choices stay filled in — tap a faction again to restart the toss
+          render();
+        }
+        else if (act === "back-choice") {
+          if (!openingChangeable()) return;
+          S.phase = "choice";
+          S.firstDeployer = null;
+          render();
+        }
         else if (act === "restart") {
+          // Rematch memory: the setup choices carry over — mode,
+          // difficulty, board theme, faction pick and toss caller are
+          // pre-filled exactly as the player last had them, so a
+          // rematch is one faction tap away from the coin toss.
           var keepMode = S.mode, keepDiff = S.aiDifficulty, keepTheme = S.boardTheme;
+          var keepFaction = S.factionPick, keepCaller = S.tossCaller;
           var notifyPeer = keepMode === "online" && NET.role;
           if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
           S = freshState();
           S.mode = keepMode;
           S.aiDifficulty = keepDiff;
           S.boardTheme = keepTheme || "battlefield";
+          S.factionPick = keepFaction;
+          S.playerFaction = [keepFaction, 1 - keepFaction];
+          S.tossCaller = keepCaller;
           if (notifyPeer) netSendReset();
           render();
         }
       }
+      /* Taunt button — the gold button in the board's control bar, live
+         at ANY point of the game: your whole on-board army jeers at the
+         enemy (see triggerTaunt in the 3D script) with a generated
+         taunt sound, a jeering banner across the board and the full
+         playground chant. The jeer itself runs four seconds; the
+         cooldown is six seconds, shown on the button — just long
+         enough to draw breath before the next one. Every taunt
+         is also written into the battle log, where it cannot be
+         unseen. Online, the taunt is relayed to the opponent, whose
+         client plays the same jeer from your army on their screen. */
+      var tauntBtn = document.getElementById("btnTaunt");
+      var tauntReadyAt = 0, tauntTick = null;
+      function tauntFaction() {
+        if (S.mode === "1p") return humanFaction();
+        if (S.mode === "online") return myFaction();
+        if (S.phase === "over") return S.winner >= 0 ? S.winner : null;
+        return S.current; // pass-and-play: the player whose turn it is does the taunting
+      }
+      function refreshTauntBtn() {
+        if (!tauntBtn) return;
+        var left = tauntReadyAt - Date.now();
+        if (left > 0) {
+          tauntBtn.disabled = true;
+          tauntBtn.textContent = "😝 Taunt · " + Math.ceil(left / 1000) + "s";
+        } else {
+          tauntBtn.disabled = false;
+          tauntBtn.textContent = "😝 Taunt";
+          if (tauntTick !== null) { clearInterval(tauntTick); tauntTick = null; }
+        }
+      }
+      function doTaunt() {
+        if (Date.now() < tauntReadyAt) return;
+        var f = tauntFaction();
+        if (f !== 0 && f !== 1) return;
+        var any = false;
+        for (var ti = 0; ti < CELLS; ti++) if (S.board[ti] && S.board[ti].p === f) { any = true; break; }
+        if (!any) return; // no army on the field yet — nothing to taunt with, and no cooldown spent
+        tauntReadyAt = Date.now() + 6000;
+        if (typeof triggerTaunt === "function") triggerTaunt(f);
+        // The taunt goes in the battle log too — loudly, and in a
+        // different wording each time, so scrolling the log means
+        // reliving every single one of them.
+        var tauntLines = [
+          who(f) + " taunts " + who(1 - f) + " — loudly, at length, and with feeling.",
+          who(f) + " unleashes a truly insufferable taunt at " + who(1 - f) + ".",
+          who(f) + " taunts " + who(1 - f) + ". It goes on far too long.",
+          who(f) + " mocks " + who(1 - f) + " without mercy. Or dignity.",
+          who(f) + " taunts " + who(1 - f) + " again. Nobody can stop them."
+        ];
+        log(tauntLines[Math.floor(Math.random() * tauntLines.length)]);
+        renderBoardLog();
+        if (S.mode === "online" && NET.role) relayPublish("taunt", { faction: f }, false);
+        refreshTauntBtn();
+        if (tauntTick === null) tauntTick = setInterval(refreshTauntBtn, 250);
+      }
+      if (tauntBtn) tauntBtn.addEventListener("click", doTaunt);
+
       panelEl.addEventListener("click", panelClick);
       var deployDockEl = document.getElementById("deploy-dock");
       if (deployDockEl) deployDockEl.addEventListener("click", panelClick);
+      var victoryEl = document.getElementById("victory-overlay");
+      if (victoryEl) victoryEl.addEventListener("click", panelClick);
+      var coinOverlayEl = document.getElementById("coin-overlay");
+      if (coinOverlayEl) coinOverlayEl.addEventListener("click", panelClick);
+      var victoryRestoreEl = document.getElementById("victory-restore");
+      if (victoryRestoreEl) victoryRestoreEl.addEventListener("click", panelClick);
+      var battleResultEl = document.getElementById("battle-result");
+      if (battleResultEl) battleResultEl.addEventListener("click", panelClick);
 
       panelEl.addEventListener("input", function (e) {
         if (e.target && e.target.id === "join-code") NET.joinCode = e.target.value.toUpperCase();
@@ -4772,6 +5397,307 @@ function buildUnit(p,t){
   return g;
 }
 
+
+
+/* ===== Army taunt — the whole line jeers on command =====
+   The Taunt button (and, online, the opponent's button) calls
+   triggerTaunt(faction): every standing unit of that faction bounces,
+   throws both arms up — weapons and all, since the weapons ride
+   in the hands — and waves them at the enemy it already faces, head
+   thrown back jeering. Ye's order: make it REALLY annoying. So the
+   jeer runs a full four seconds, the enemy army trembles with
+   irritation (see animateUnit), the sound is the full playground
+   chant with horns and a raspberry (see tauntSound in the audio
+   script), and a huge banner slaps a fresh insult across the top of
+   the battlefield where neither player can miss it. It still rides
+   the units' normal idle animation (see animateUnit) instead of
+   fighting it: the pose is an envelope over the breathing and weapon
+   checks, and the arms settle back to their exact rest angles when
+   it ends. A re-trigger inside a second and a half is ignored, so a
+   taunt can never be machine-gunned even by a tampered client — but
+   at a second and a half, it can still be chained almost forever,
+   which is rather the point. */
+var TAUNT = { start: [-9, -9], dur: 4.0, lastPhrase: [-1, -1], lastDeployPhrase: [-1, -1], bannerTimer: null };
+/* The BATTLE set — one hundred shared jeers, under Ye's tone lock:
+   MEAN and funny. Savage jabs at the enemy army's skill, courage
+   and life choices — aimed at the army and the situation, never at
+   the player. There are no faction-specific taunts anymore (the old
+   Undead-only sets were cut as lame): Living and Undead draw from
+   this same pool, and each faction remembers its own last line so
+   neither side repeats itself back to back. */
+var TAUNT_PHRASES = [
+  "😝 NAH NAH NA-NAH NAH! 🎺",
+  "❤️ HEAR THAT? A HEARTBEAT. WINNING! 😂",
+  "☀️ SUN'S OUT, SWORDS OUT! ⚔️😝",
+  "🫁 BREATHING AND BEATING YOU! 😂",
+  "🌱 ALIVE, KICKING — AND KICKING YOU! 😝",
+  "😂 GIT GUD! 🫵",
+  "🐌 TOO SLOW! 😴",
+  "🤔 WAS THAT YOUR BEST? 😂",
+  "😭 CRY MORE! 💧",
+  "😎 EZ! EMBARRASSINGLY EZ! ✨",
+  "🙄 NICE TRY! (NOT REALLY.)",
+  "🥱 WE'RE NOT EVEN TRYING. YOU ARE. SAD! 😂",
+  "😱 OOH, SCARY! 👻",
+  "💪 IS THAT ALL YOU'VE GOT?",
+  "👎 BOOOO! 🍅",
+  "⏰ YOUR MOVE. NO RUSH. WE'LL WAIT. 😴",
+  "📚 WE PRACTISED THIS. YOU DIDN'T. 😏",
+  "🤡 NICE ARMY. SHAME ABOUT THE PLAN! 🎪",
+  "🗺️ LOST? NEED DIRECTIONS? 😂",
+  "🧠 BIG BRAIN MOVE... NOT! 🤣",
+  "👀 WE SAW THAT COMING! 🔮",
+  "🎯 YOU MISSED THE PLOT! 😝",
+  "🐢 ANY DAY NOW... ⏳",
+  "😴 WAKE US UP WHEN YOU'RE READY! ⏰",
+  "🎭 LOVELY PERFORMANCE! ENCORE? 👏",
+  "🫣 OOPS. WAS THAT YOURS? 😬",
+  "🤪 WAS THAT A STRATEGY? LOL",
+  "👑 BOW TO THE CHAMPS! 😎",
+  "🔥 TOO HOT TO HANDLE! 🥵",
+  "🧊 ICE COLD... AND NOT IN A GOOD WAY! 😅",
+  "🎲 BOLD MOVE. SHAME IT FLOPPED! 🙃",
+  "📉 THAT PLAN'S GOING DOWNHILL FAST! ⛷️",
+  "🪦 REST IN PIECES! 😂",
+  "🍌 CAREFUL, IT'S SLIPPERY OUT HERE! 😝",
+  "🎺 TOOT TOOT! THE WIN TRAIN'S LEAVING! 🚂",
+  "😤 COME BACK WHEN YOU'VE PRACTISED! 🏋️",
+  "🤫 SHHH... THE ADULTS ARE PLAYING! 😏",
+  "🤣 THAT WAS YOUR BIG MOVE?!",
+  "🗑️ STRAIGHT IN THE BIN! 😝",
+  "👶 BABY'S FIRST BATTLE? 🍼",
+  "🎓 LESSON ONE: DON'T DO THAT!",
+  "🙈 I CAN'T WATCH. TOO FUNNY! 😂",
+  "🐀 RUNNING ALREADY? SHOCKER! 😏",
+  "💨 GONE! JUST LIKE YOUR PLAN! 😂",
+  "🧻 THAT DEFENCE IS TISSUE THIN!",
+  "🍰 EASY AS PIE. THANKS! 😋",
+  "🎪 SEND IN THE CLOWNS! 🤡",
+  "😹 EVEN THE CAT'S LAUGHING! 🐱",
+  "🚪 THE EXIT'S THAT WAY! 👋",
+  "🧊 FROZEN WITH FEAR? CUTE! 😝",
+  "📺 WORSE THAN DAYTIME TV! 😴",
+  "🪦 ANOTHER ONE FOR THE PILE! 😂",
+  "🤏 THAT'S ALL THE FIGHT YOU'VE GOT? PATHETIC! 😂",
+  "🐌 SLOW ARMY, SLOWER BRAIN! 😂",
+  "👀 BLINK AND YOU'LL MISS LOSING!",
+  "🔥 YOUR PLAN'S ON FIRE. LITERALLY!",
+  "🧹 SWEEPING UP YOUR ARMY! 😝",
+  "📦 PACK IT UP, YOU'RE DONE! 👋",
+  "😵 DIZZY FROM LOSING YET? 🌀",
+  "🎤 MIC DROP. YOUR MOVE. (BAD ONE.)",
+  "🙄 PREDICTABLE. PAINFULLY SO! 😴",
+  "🐔 CHICKEN RUN! MY FAVOURITE FILM! 😂",
+  "⚰️ COFFIN SALES ARE UP! THANKS! 📈",
+  "🤡 THE CIRCUS WANTS ITS ACT BACK!",
+  "🧠 OUTSMARTED. AGAIN. SLEEP ON IT! 😴",
+  "💤 WAKE YOUR ARMY UP! OR DON'T! 😏",
+  "🎯 TARGET PRACTICE, BASICALLY! 🙏",
+  "😂 FUNNIEST ARMY I'VE EVER SEEN!",
+  "🚜 ROLLED RIGHT OVER YOU! OOPS! 😝",
+  "🫠 MELTING LIKE ICE CREAM! 🍦",
+  "📖 TEXTBOOK. THE LOSING CHAPTER!",
+  "🐢 KEEP UP! OH WAIT, YOU CAN'T! 😂",
+  "👑 KINGS OF LOSING, EVERYONE! 👏",
+  "🎭 TRAGIC. TRULY OSCAR-WORTHY! 🏆",
+  "🧨 THAT BLEW UP IN YOUR FACE! 😂",
+  "🙃 WRONG DIRECTION, GENIUS! 🧭",
+  "😎 WE'RE NOT EVEN SWEATING! 💅",
+  "🍿 SEASON FINALE: YOU LOSE! 📺",
+  "🤪 WAS THAT ATTACK OR COMEDY?",
+  "🪖 YOUR TROOPS WANT A REFUND! 💸",
+  "⏳ LOSING IN SLOW MOTION! 🎬",
+  "🐑 FOLLOWED THE PLAN OFF A CLIFF! 😂",
+  "🔮 WE PREDICTED THAT. EASILY! 😏",
+  "😤 MAD? GOOD. PLAY WORSE! 😝",
+  "🎺 DEFEAT SOUNDS GREAT ON YOU! 🎶",
+  "🧱 BRICK WALL MEETS PAPER ARMY! 📄",
+  "👋 WAVE GOODBYE TO THAT UNIT! 😂",
+  "🤣 STOP, IT HURTS TO LAUGH! 🫵",
+  "📉 STOCKS DOWN. SO IS YOUR ARMY!",
+  "🫣 EMBARRASSING! I'D HIDE TOO! 🙈",
+  "⚡ OVER BEFORE IT STARTED! 😴",
+  "🐌 STILL LOADING YOUR STRATEGY? ⏳",
+  "🎓 SCHOOL'S IN. YOU'RE THE LESSON!",
+  "😂 YOUR ARMY, MY COMEDY SHOW! 🎭",
+  "🚪 DON'T LET THE DOOR HIT YOU! 👋",
+  "🧊 COLD FEET? OR JUST COLD PLAY? 😝",
+  "🪦 GRAVEYARD'S GETTING CROWDED! 😂",
+  "🤏 TINY MOVES, TINY CHANCES! 🙃",
+  "🏁 RACE YOU TO YOUR DEFEAT! 🏃",
+  "🥴 WOBBLING ALREADY? IT'S EARLY! 😂"
+];
+/* The DEPLOYMENT set — ONE HUNDRED shared insults, used only while
+   taunting during the deployment phase (mind games start at the
+   draft): both factions' old deployment sets combined into one
+   pool and topped up to a hundred morale-breakers — placement
+   mockery, cowardice call-outs and grave-planning jokes, all mean
+   and funny under the same tone lock as the battle set, all built
+   to break the enemy's morale before turn one. Both factions draw
+   from this same pool; same rule as the battle set: never the
+   same line twice in a row. */
+var TAUNT_PHRASES_DEPLOY = [
+  "📍 THAT'S where you're putting him?! 😂",
+  "🙈 HIDING AT THE BACK ALREADY? 🐔",
+  "🐌 STILL DEPLOYING? ANY DAY NOW! ⏳",
+  "📋 COPYING MY PLACEMENT? FLATTERING! 😏",
+  "🤡 FRONT ROW? BOLD. STUPID, BUT BOLD!",
+  "🗑️ THAT FORMATION BELONGS IN THE BIN!",
+  "🧩 THE PIECES DON'T SAVE A BAD PLAN! 😝",
+  "👀 I SAW THAT. EVERYONE SAW THAT. 😂",
+  "🏳️ SURRENDERING EARLY? PLACING LIKE IT!",
+  "🐔 BACK ROW BANDITS! SCARED ALREADY? 😂",
+  "🎯 THANKS FOR THE FREE TARGETS! 🙏",
+  "🧠 DID A COIN PICK THAT SPOT? 🪙",
+  "📐 CROOKED LINES, CROOKED PLAN! 😝",
+  "😴 WAKE ME WHEN YOU'VE DEPLOYED! ⏰",
+  "🫣 HIDING YOUR BEST UNIT? WE KNOW! 👀",
+  "🚪 ALL THAT SPACE AND YOU CHOSE THERE?!",
+  "🍿 DEPLOYMENT'S THE BEST PART SO FAR! 😂",
+  "🤔 THINKING HARD OR HARDLY THINKING? 😏",
+  "🐢 MY GRANDMA DEPLOYS FASTER! 👵",
+  "🎲 RANDOM PLACEMENTS? BOLD STRATEGY! 🙃",
+  "🪦 YOU'RE DIGGING GRAVES, NOT LINES! 😂",
+  "👑 KING HIDING ALREADY? SHAME! 🙈",
+  "🧱 A WALL OF FUTURE CASUALTIES! 😝",
+  "📉 THAT LINE'S FALLING APART ALREADY!",
+  "🤪 IS THIS A FORMATION OR A MISTAKE?",
+  "🙄 OH GREAT, THE COWARD FORMATION! 🐔",
+  "🔍 STILL LOOKING FOR A GOOD SPOT? LOL",
+  "🎭 NICE LINE-UP. SHAME ABOUT THE PLAN!",
+  "🚜 PLOUGHED FIELD LOOKS BETTER! 😂",
+  "😬 OOH. THAT SPOT? REALLY? YIKES!",
+  "🫠 YOUR FRONT LINE'S ALREADY MELTING!",
+  "⚰️ PRE-BOOKED THE GRAVEYARD SPOTS? 😂",
+  "🧸 SAFETY FIRST, VICTORY NEVER! 🐔",
+  "📦 BOXED YOURSELF IN ALREADY? GENIUS!",
+  "👋 BYE! THAT UNIT'S ALREADY GONE! 😝",
+  "🤏 SO CLOSE TO A GOOD PLACEMENT! 😂",
+  "🪖 TROOPS DESERVE A BETTER GENERAL! 🙄",
+  "🎪 A CIRCUS LINE-UP! WHERE'S THE CLOWN? 🤡",
+  "🐌 HURRY UP, THE WAR'S AGING! ⏳",
+  "😏 NICE TRY. WE READ IT ALREADY! 📖",
+  "🙃 UPSIDE-DOWN STRATEGY AGAIN? 😂",
+  "🧀 HOLES EVERYWHERE. LIKE CHEESE! 🕳️",
+  "🚨 WHO LET YOU DEPLOY UNSUPERVISED?! 😂",
+  "📚 READ THE MANUAL. PAGE ONE. PLEASE!",
+  "🫡 SALUTE THE WORST LINE-UP EVER! 😝",
+  "🐑 SHEEP IN A ROW. HOW BRAVE! 😂",
+  "🎯 LINED UP PERFECTLY... TO LOSE! 🙃",
+  "⏰ DEPLOYING SINCE FOREVER. STILL BAD!",
+  "🤣 I'D MOVE THAT ONE BACK. TRUST ME!",
+  "🏆 WORST DEPLOYMENT AWARD: YOU! 😂",
+  "⚰️ WE PLACED OUR GRAVES FIRST! 😂",
+  "💀 DEAD CENTRE. PERFECT SPOT! 🎯",
+  "🪦 EVERY PLOT RESERVED FOR YOU! 😝",
+  "🦴 BONES DOWN. YOUR MOVE, MORTAL! 😂",
+  "👻 WE DEPLOY FROM BEYOND! SPOOKY! 😏",
+  "🧟 RISEN AND ALREADY IN POSITION! 💀",
+  "⚰️ THAT SPOT? WE HAUNTED IT FIRST!",
+  "💀 NO HEARTBEAT, NO HESITATION! 😤",
+  "🪦 YOUR FRONT ROW? FUTURE TENANTS! 😂",
+  "🦴 RATTLED OUT IN PERFECT LINES! 😝",
+  "🌚 WE PLOT WHILE YOU PLACE! 💀",
+  "👻 INVISIBLE? NO. JUST PATIENT! 😂",
+  "⚰️ COFFINS OPEN. ARMY OUT. DONE! 😎",
+  "💀 SIX FEET OF PURE STRATEGY! 😝",
+  "🧟 EVEN OUR CORPSES DEPLOY FASTER! 🐌",
+  "🪦 GRAVE PLANNING BEATS YOUR PLAN! 😂",
+  "🦴 EVERY BONE IN ITS PLACE! ✨",
+  "💀 DEAD SET ON WINNING THIS! 😤",
+  "⚰️ YOUR LINE-UP DIGS ITS OWN GRAVE!",
+  "👻 BOO! PLACEMENT JUMPSCARE! 😂",
+  "🌚 THE CRYPT EMPTIES. YOU TREMBLE! 💀",
+  "🪦 HEADSTONES MARK OUR TERRITORY! 😝",
+  "💀 ETERNALLY READY. YOU? STILL THINKING?",
+  "🦴 ASSEMBLED FROM SPARE PARTS! 😂",
+  "😱 YOUR ARMY'S ALREADY SHAKING! SEE IT?",
+  "🧠 MORALE BROKEN BEFORE TURN ONE! 😂",
+  "🏳️ WHITE FLAG GOES THERE, RIGHT? 😝",
+  "😭 CRYING ALREADY? WE HAVEN'T STARTED!",
+  "🫨 THAT TREMBLING? THAT'S YOUR LINE! 😂",
+  "📉 MORALE'S TANKING. NICE DEPLOYMENT!",
+  "🤡 PLACED LIKE YOU'VE GIVEN UP! 😝",
+  "💔 HEARTS BROKEN. BATTLE NOT STARTED!",
+  "😰 SWEATING OVER A PLACEMENT? LOL 😂",
+  "🎯 EVERY SPOT YOU PICK: WRONG. 😏",
+  "🙃 DEPLOYED UPSIDE-DOWN. AGAIN. 😂",
+  "👻 YOUR COURAGE LEFT THE BOARD! 👋",
+  "😂 WE BROKE YOU IN THE DRAFT! 📋",
+  "🧊 FROZEN WITH FEAR AT SETUP! CUTE!",
+  "📢 HEAR THAT? YOUR ARMY'S WHIMPERING!",
+  "🏃 HALF YOUR LINE WANTS TO RUN! 😝",
+  "😵 SPIRITS CRUSHED. ZERO TURNS PLAYED!",
+  "🪖 YOUR TROOPS ARE VOTING TO LEAVE! 🗳️",
+  "🤣 DEPLOYMENT: THE ONLY FIGHT YOU LOSE FIRST!",
+  "💀 GAME OVER BEFORE GAME STARTED! 😂",
+  "😏 NERVOUS? YOU SHOULD BE. VERY! 😝",
+  "🎭 THAT'S NOT A FORMATION, IT'S A CRY FOR HELP!",
+  "📉 CONFIDENCE: ZERO. PLACEMENTS: WORSE!",
+  "😂 BROKEN MORALE LOOKS GOOD ON YOU!",
+  "🚪 YOUR ARMY'S EYEING THE EXIT! 👀",
+  "🫣 EVEN YOUR KING'S HIDING HIS FACE!"
+];
+function showTauntBanner(p, phrase) {
+  var el = document.getElementById("taunt-overlay");
+  if (!el) return;
+  el.innerHTML = "";
+  var card = document.createElement("div");
+  card.className = "taunt-card";
+  var big = document.createElement("div");
+  big.className = "taunt-big";
+  // Letters still cascade in one by one, but they are grouped into
+  // whole-word spans that can never split: the line wraps only at
+  // spaces, so no word ever breaks across lines on a narrow screen.
+  var words = phrase.split(" ");
+  var li = 0;
+  for (var w = 0; w < words.length; w++) {
+    if (w > 0) big.appendChild(document.createTextNode(" "));
+    var wspan = document.createElement("span");
+    wspan.className = "taunt-word";
+    var wchars = Array.from(words[w]);
+    for (var c = 0; c < wchars.length; c++) {
+      var s = document.createElement("span");
+      s.className = "taunt-letter";
+      s.textContent = wchars[c];
+      s.style.animationDelay = (li * 0.045) + "s";
+      wspan.appendChild(s);
+      li++;
+    }
+    big.appendChild(wspan);
+  }
+  var sub = document.createElement("div");
+  sub.className = "taunt-sub";
+  sub.textContent = (p === 0 ? "⚔️😂 " : "💀😂 ") + (p === 0 ? "The Living" : "The Undead") + " taunt " + (p === 0 ? "the Undead" : "the Living") + "! 😝";
+  card.appendChild(big);
+  card.appendChild(sub);
+  el.appendChild(card);
+  el.className = "taunt-overlay p" + p;
+  el.hidden = false;
+  if (TAUNT.bannerTimer !== null) clearTimeout(TAUNT.bannerTimer);
+  TAUNT.bannerTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; TAUNT.bannerTimer = null; }, 3900);
+}
+function triggerTaunt(p) {
+  if (p !== 0 && p !== 1) return;
+  if (typeof env === "undefined" || !env) return;
+  if (env.t - TAUNT.start[p] < 1.5) return; // anti-spam: no machine-gunning, but chaining is very much allowed
+  TAUNT.start[p] = env.t;
+  if (typeof AUDIO !== "undefined" && AUDIO.taunt) AUDIO.taunt(p);
+  // Mind games start at the draft: while either player is still
+  // deploying, the banner draws from the shared deployment set (a
+  // hundred morale-breaking placement insults); once the battle
+  // begins it draws from the shared battle set. No faction-specific
+  // lines anywhere — both armies jeer from the same two pools.
+  // Each pool remembers each faction's last line, so neither side
+  // ever repeats itself back to back.
+  var deploying = (typeof S !== "undefined" && S && S.phase === "deploy");
+  var set = deploying ? TAUNT_PHRASES_DEPLOY : TAUNT_PHRASES;
+  var lastKey = deploying ? "lastDeployPhrase" : "lastPhrase";
+  var pi = TAUNT[lastKey][p];
+  while (set.length > 1 && pi === TAUNT[lastKey][p]) pi = Math.floor(Math.random() * set.length);
+  TAUNT[lastKey][p] = pi;
+  showTauntBanner(p, set[pi]);
+}
 
 /* ===== Crows — a murder over the battlefield =====
    A flock circles high over the field at all times, riding the wind in
@@ -5439,6 +6365,12 @@ function initGL(){
     var rad=camAngle*Math.PI/180, sx=Math.sin(rad), cz=Math.cos(rad);
     if(camTop){ camera.position.set(camFocusX+sx*2.6,camDist+3,camFocusZ+cz*2.6); }
     else { camera.position.set(camFocusX+sx*camDist*0.76,camDist*0.66,camFocusZ+cz*camDist*0.76); }
+    // No camera shake during a taunt. The camera used to judder at
+    // ~7Hz for the whole four seconds on top of the units bouncing
+    // and the banner shaking — three unsynchronised shakes at once,
+    // which read on a phone as the screen malfunctioning. The camera
+    // now holds perfectly steady through a taunt; the units and the
+    // banner carry the jeer on their own.
     camera.lookAt(camFocusX,0.2,camFocusZ);
   }
   var clock=(typeof performance!=="undefined")?{last:performance.now()}:null;
@@ -5597,8 +6529,15 @@ function animateUnit(grp,t,idx,dt){
   // breathing & weight shift — the whole figure is alive, never a statue:
   // a deep visible breath while it stands its square and checks its weapon
   var bobK=Math.abs(Math.sin(t*2.7+ph)); // a snappy sprite bounce, not a slow sway
-  grp.position.y=grp.userData.baseY+bobK*0.03;
-  grp.rotation.z=Math.sin(t*0.9+ph)*0.02;
+  // TAUNT envelope — while his army is taunting, a standing unit bounces
+  // on the spot and rocks side to side (arms and head join in below).
+  // Kept gentle on purpose: this bounce plus a shaking camera plus a
+  // shaking banner used to stack into a screen that looked broken.
+  var tEnv=0, tP=grp.userData.p;
+  if(!grp.userData.anim&&(tP===0||tP===1)){ var tAge=t-TAUNT.start[tP]; if(tAge>=0&&tAge<TAUNT.dur){ tEnv=Math.sin((tAge/TAUNT.dur)*Math.PI); } }
+  grp.position.y=grp.userData.baseY+bobK*0.03+(tEnv>0?Math.abs(Math.sin(t*9+ph))*0.09*tEnv:0);
+  grp.rotation.z=Math.sin(t*0.9+ph)*0.02+(tEnv>0?Math.sin(t*9+ph)*0.035*tEnv:0);
+  if(!grp.userData.anim)grp.rotation.x=(tEnv>0?Math.sin(t*6+ph)*0.03*tEnv:0); // mid-taunt he rocks forward and back, leaning into the jeer
   if(!grp.userData.anim){ var bsq=grp.userData.sc||1, sqq=1+Math.sin(t*2.7+ph)*0.018; grp.scale.set(bsq,bsq*sqq,bsq); }
   if(grp.userData.anim&&grp.userData.weaponDirty)restoreWeaponFull(grp); // an attack/move takes the weapon exactly as built
   if(!grp.userData.anim&&idx!==null&&idx!==undefined){
@@ -5630,6 +6569,43 @@ function animateUnit(grp,t,idx,dt){
     if(!ar)ar=grp.userData.armRest={rx:parts.armR.rotation.x,lx:parts.armL.rotation.x};
     parts.armR.rotation.x=ar.rx+Math.sin(t*0.9+ph)*0.06-((grp.userData.inspectEnv||0)*0.35); // mid-check the spear arm lifts with the weapon
     parts.armL.rotation.x=ar.lx+Math.sin(t*0.9+ph+0.7)*0.05;
+  }
+  // TAUNT — both arms thrown up and shaken at the enemy he already
+  // faces (weapons ride in the hands, so they shake too), head thrown
+  // back jeering. The arms' rest angles are captured once, so when the
+  // jeer ends the shoulders settle back exactly as they were.
+  if(parts.armR&&parts.armL&&!grp.userData.anim){
+    if(tEnv>0){
+      var azr=grp.userData.armZRest;
+      if(!azr)azr=grp.userData.armZRest={rz:parts.armR.rotation.z,lz:parts.armL.rotation.z};
+      parts.armR.rotation.z=azr.rz+(2.05+Math.sin(t*10+ph)*0.22)*tEnv;
+      parts.armL.rotation.z=azr.lz-(2.0+Math.sin(t*10+ph+1.3)*0.22)*tEnv;
+      // …and pump up and down on top of the wave (the breath/inspect
+      // block above assigned rotation.x this frame, so this rides on
+      // it and is overwritten clean next frame — nothing to restore).
+      parts.armR.rotation.x+=Math.sin(t*9+ph)*0.14*tEnv;
+      parts.armL.rotation.x+=Math.sin(t*9+ph+0.9)*0.14*tEnv;
+      grp.userData.tauntZDirty=true;
+      if(parts.head){ parts.head.rotation.x-=0.22*tEnv; parts.head.rotation.z+=Math.sin(t*8+ph)*0.07*tEnv; }
+    } else if(grp.userData.tauntZDirty&&grp.userData.armZRest){
+      parts.armR.rotation.z=grp.userData.armZRest.rz;
+      parts.armL.rotation.z=grp.userData.armZRest.lz;
+      grp.userData.tauntZDirty=false;
+    }
+  }
+  // TAUNTED — while the ENEMY army is mid-taunt, a standing unit
+  // trembles with irritation: a small tremor through the whole
+  // figure, and his head shakes a furious little "no" at the jeering.
+  // Pure envelope, like the taunt itself — it stops dead the moment
+  // the jeer does, and it costs nothing when nobody is taunting.
+  if(!grp.userData.anim&&(tP===0||tP===1)){
+    var vAge=t-TAUNT.start[1-tP];
+    if(vAge>=0&&vAge<TAUNT.dur){
+      var vEnv=Math.sin((vAge/TAUNT.dur)*Math.PI);
+      grp.rotation.z+=Math.sin(t*20+ph)*0.010*vEnv;
+      grp.position.y+=Math.abs(Math.sin(t*14+ph))*0.008*vEnv;
+      if(parts.head)parts.head.rotation.y+=Math.sin(t*7+ph)*0.07*vEnv;
+    }
   }
   if(parts.rifle && !grp.userData.anim && !(grp.userData.inspectEnv>0.001)){
     var rest=parts.rifle.userData.rest;
