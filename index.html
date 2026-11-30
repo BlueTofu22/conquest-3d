@@ -5299,12 +5299,12 @@ function animateUnit(grp,t,idx,dt){
     parts.head.rotation.x=lk.pitch*(1-iEnv)+iEnv*0.46; // mid-check the gaze drops to the weapon in his hands
     parts.head.rotation.z=Math.sin(t*0.55+ph)*0.05; // a living tilt as it scans the field
     if(parts.chest)parts.chest.rotation.y=lk.yaw*0.18*(1-iEnv*0.7); // the shoulders follow the gaze a little
-    if(parts.horseHead)parts.horseHead.rotation.y=lk.yaw*0.45; // the horse half-follows its rider's gaze
+    if(parts.horseHead){ parts.horseHead.rotation.y=lk.yaw*0.45; grp.userData.horseYaw=lk.yaw*0.45; } // the horse half-follows its rider's gaze (kept in horseYaw — the sway below adds to it instead of overwriting it)
     if(parts.rifle && ut!=="rif")parts.rifle.rotation.y=lk.yaw*0.30; // (riflemen: the inspection owns the rifle)
   }
   if(parts.sword && ut!=="inf"){ parts.sword.rotation.x=Math.sin(t*1.1+ph)*0.09; }
   if(parts.tail){ parts.tail.rotation.x=0.25+Math.sin(t*2.6+ph)*0.28; parts.tail.rotation.y=Math.sin(t*1.8+ph)*0.2; }
-  if(parts.horseHead && !grp.userData.anim){ parts.horseHead.rotation.x=Math.sin(t*0.8+ph)*0.05+(grp.userData.inspectEnv||0)*0.14; parts.horseHead.rotation.y=Math.sin(t*0.5+ph)*0.06; } // the horse dips its head while the rider checks the lance
+  if(parts.horseHead && !grp.userData.anim){ parts.horseHead.rotation.x=Math.sin(t*0.8+ph)*0.05+(grp.userData.inspectEnv||0)*0.14; parts.horseHead.rotation.y=(grp.userData.horseYaw||0)+Math.sin(t*0.5+ph)*0.06; } // the horse dips its head while the rider checks the lance — the sway rides on top of the gaze-follow above, never replacing it
   // arms are never locked: shoulders roll faintly with the breath, and a
   // rifleman now and then lifts his piece a touch to check it over
   if(parts.armR&&parts.armL&&!grp.userData.anim){
