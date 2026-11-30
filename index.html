@@ -13,6 +13,10 @@
     --bg:#e9ebdf; --panel:#ffffff; --panel2:#f2efe3; --ink:#1c201a; --muted:#5b655a; --line:#c9ccba;
     --bronze:#9a6b1f; --crimson:#b3352b; --undead:#232328; --undead-ink:#232328; --gold:#e9b949; --ghost:#8f8f98;
     --move:#2e7d46; --atk:#c0392b;
+    /* Card explanations wear the game's struck-gold styling — a rich gold box
+       with dark readable text, matching the coin and the Living gold — in both
+       colour schemes. */
+    --card:#eabd4e; --card-ink:#38270a; --card-muted:#6d5518; --card-bronze:#7c5a10; --card-line:#a87f22;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#10130f; --panel:#1d211c; --panel2:#262a23; --ink:#eceee4; --muted:#a3ab9e; --line:#3a4036; --bronze:#d2a24a; --undead-ink:#e6e6ea; }
@@ -28,17 +32,6 @@
   @media (max-width:860px){#gl{height:62vh;min-height:360px}}
   @media (orientation:landscape) and (max-height:520px){#gl{height:80vh;min-height:300px}}
   @media (orientation:portrait) and (max-width:860px){#gl{height:56vh;min-height:340px}}
-  .rotate-prompt{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;width:min(88%,360px);background:rgba(18,20,16,.93);color:#f2efe3;border:1px solid var(--gold);border-radius:12px;padding:14px 16px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,.55)}
-  .rotate-prompt p{margin:8px 0 12px;line-height:1.45}
-  @media (orientation:portrait) and (max-width:920px){.rotate-prompt{display:block}.stage.portrait-ok .rotate-prompt{display:none}}
-  /* Screen mode (field-bar Screen select): Auto follows the device; Landscape and Portrait force the framing. */
-  body.scr-portrait .layout{grid-template-columns:1fr}
-  body.scr-portrait .stage{max-width:660px;margin:0 auto}
-  body.scr-portrait #gl{height:60vh;min-height:380px}
-  body.scr-portrait .rotate-prompt{display:none}
-  body.scr-landscape .rotate-prompt{display:none}
-  body.scr-landscape #gl{height:min(84vh,920px)}
-  @media (max-width:860px){body.scr-landscape #gl{height:auto;aspect-ratio:16/10;min-height:260px}}
   .stage-bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--panel2);border-top:1px solid var(--line)}
   .stage-bar button{flex:1 1 auto}
   .audio-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:8px 10px;background:var(--panel2);border-top:1px solid var(--line);font-size:.92rem}
@@ -59,7 +52,9 @@
   aside.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 10px 26px rgba(0,0,0,.10)}
   aside.panel h2{margin:0 0 8px;font-size:1.15rem;letter-spacing:.02em}
   .panel-logo{text-align:center;margin-bottom:6px}
-  .panel-logo img{width:112px;height:112px;border-radius:14px}
+  .panel-logo img{width:112px;height:112px;display:block;margin:0 auto}
+  .panel-logo .game-title{margin:2px 0 0;font-size:1.8rem;font-weight:800;letter-spacing:.24em;text-transform:uppercase;line-height:1.1;color:var(--ink)}
+  .panel-logo .game-tagline{margin:3px 0 2px;font-size:.95rem;font-style:italic;color:var(--muted)}
   .muted{color:var(--muted)} .small{font-size:.88rem}
   .turn-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-left:6px solid var(--bronze);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-weight:700}
   .turn-banner .dot{width:14px;height:14px;border-radius:50%;margin-top:3px;flex:none}
@@ -74,18 +69,58 @@
   .btn.locked{background:var(--bronze);border-color:var(--bronze);color:#fff;font-weight:700}
   .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
   .btn-row .btn{flex:1 1 auto}
-  .choice-card{display:block;width:100%;text-align:left;font:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0;cursor:pointer;min-height:44px;color:var(--ink)}
+  .choice-card{display:block;width:100%;text-align:left;font:inherit;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);border:1px solid var(--card-line);border-radius:8px;padding:12px 14px;margin:8px 0;cursor:pointer;min-height:44px;color:var(--card-ink);box-shadow:inset 0 1px 0 rgba(255,246,200,.65),0 2px 6px rgba(60,40,0,.18)}
   .choice-card strong{display:block;font-size:1.02rem;margin-bottom:4px}
-  .choice-card span{font-size:.9rem;color:var(--muted)}
-  .choice-card.sel,.choice-card.selected{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel2))}
+  .choice-card span{font-size:.9rem;color:var(--card-muted)}
+  .choice-card.sel,.choice-card.selected{border-color:#6e4f0c;border-width:2px;background:linear-gradient(165deg,#ffe89a,#f0bd45 55%,#d99b24)}
   .pick-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
   .pick-head strong{margin:0}
-  .piece-lg{display:inline-flex;width:64px;height:64px;flex:none;border-radius:50%;overflow:hidden;border:2px solid var(--line)}
-  .piece-lg img{width:100%;height:100%;object-fit:cover;display:block}
-  .piece-lg.p0{border-color:var(--crimson)} .piece-lg.p1{border-color:#55555c}
-  .pick-tag{display:inline-block;margin-top:6px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bronze)}
-  .setup-summary{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:.92rem;line-height:1.6;background:var(--panel2)}
-  .ai-note{border:1px solid var(--bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:color-mix(in srgb,var(--bronze) 8%,var(--panel))}
+  .piece-lg{display:inline-flex;width:62px;height:94px;flex:none;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(180deg,#343830,#20241e);align-items:flex-end;justify-content:center}
+  .piece-lg svg{width:100%;height:100%;display:block}
+  .piece-lg.p0{border-color:var(--crimson);background:radial-gradient(ellipse 90% 62% at 50% 30%,#5a2d24,#2b1a15 78%)}
+  .piece-lg.p1{border-color:#55555c;background:radial-gradient(ellipse 90% 62% at 50% 30%,#33333c,#121215 78%)}
+  /* Faction symbols: each faction's whole ARMY in one small card — the
+     king prominent at the centre with his soldiers around him (cavalry,
+     rifleman, shield infantry, disruptor, spy), drawn as smooth shaded
+     figures with real proportions and strong silhouettes that stay
+     readable at card size, in faction colours: Living crimson and gold,
+     Undead black and bone white. They are never idle: the scene sways,
+     the soldiers bob like a host shifting on the march, the king's head
+     turns, his chest breathes, his cloak stirs, his sword arm shifts,
+     and dead eyes glow — every part on its own loop at its own period,
+     so the motion never falls into lockstep and never freezes. */
+  .king-figure{display:block;width:62px;height:94px;flex:none}
+  .king-figure svg{display:block;width:100%;height:100%;overflow:visible;animation:armySway 7s ease-in-out infinite}
+  .king-figure.king-undead svg{animation-duration:8.5s}
+  .king-figure .k-head,.king-figure .k-torso,.king-figure .k-cloak,.king-figure .k-swordarm,.king-figure .k-eyes,.king-figure .a-bob1,.king-figure .a-bob2,.king-figure .a-bob3,.king-figure .a-cav,.king-figure .a-rif{transform-box:fill-box}
+  .king-figure .k-head{transform-origin:50% 88%;animation:kingHeadTurn 6s ease-in-out infinite}
+  .king-figure.king-undead .k-head{animation-duration:7.4s}
+  .king-figure .k-torso{transform-origin:50% 100%;animation:kingBreathe 3.6s ease-in-out infinite}
+  .king-figure.king-undead .k-torso{animation-duration:4.4s}
+  .king-figure .k-cloak{transform-origin:50% 0%;animation:cloakShift 5.5s ease-in-out infinite}
+  .king-figure.king-undead .k-cloak{animation-duration:6.8s}
+  .king-figure .k-swordarm{transform-origin:35% 84%;animation:swordShift 5s ease-in-out infinite}
+  .king-figure.king-undead .k-swordarm{animation-duration:6.2s}
+  .king-figure .k-eyes{animation:kingGlow 3.8s ease-in-out infinite}
+  .king-figure .a-bob1{animation:armyBob 2.8s ease-in-out infinite}
+  .king-figure .a-bob2{animation:armyBob 3.4s ease-in-out -.9s infinite}
+  .king-figure .a-bob3{animation:armyBob 3.1s ease-in-out -1.7s infinite}
+  .king-figure .a-cav{animation:armyBobCav 3.4s ease-in-out -.9s infinite}
+  .king-figure.king-undead .a-cav{animation-duration:3.9s}
+  .king-figure .a-rif{animation:armyBobRif 3.1s ease-in-out -1.7s infinite}
+  .king-figure.king-undead .a-rif{animation-duration:3.6s}
+  @keyframes armySway{0%,100%{transform:translateY(0) rotate(-.3deg)}50%{transform:translateY(-1.2px) rotate(.35deg)}}
+  @keyframes armyBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+  @keyframes armyBobCav{0%,100%{transform:translate(-8px,-16px)}50%{transform:translate(-8px,-17.6px)}}
+  @keyframes armyBobRif{0%,100%{transform:translate(13px,-7px)}50%{transform:translate(13px,-8.6px)}}
+  @keyframes kingHeadTurn{0%,100%{transform:rotate(-2.4deg) translateX(-.7px)}32%{transform:rotate(.4deg) translateX(0)}64%{transform:rotate(2.6deg) translateX(.8px)}82%{transform:rotate(1.1deg) translateX(.3px)}}
+  @keyframes kingBreathe{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.02) translateY(-.6px)}}
+  @keyframes cloakShift{0%,100%{transform:rotate(-1.6deg) skewX(-1deg)}38%{transform:rotate(.5deg) skewX(.3deg)}68%{transform:rotate(1.9deg) skewX(1.2deg)}}
+  @keyframes swordShift{0%,100%{transform:rotate(-2.4deg) translateY(0)}45%{transform:rotate(1.2deg) translateY(-.7px)}72%{transform:rotate(3deg) translateY(-1.2px)}}
+  @keyframes kingGlow{0%,100%{opacity:.5}50%{opacity:1}}
+  .pick-tag{display:inline-block;margin-top:6px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--card-bronze)}
+  .setup-summary{border:1px solid var(--card-line);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:.92rem;line-height:1.6;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
+  .ai-note{border:1px solid var(--card-bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
   .online-status{font-size:.88rem;color:var(--muted);margin:8px 0}
   .online-status.ok{color:#2e7d46}
   .online-status.bad{color:var(--atk)}
@@ -95,6 +130,12 @@
   .pool-btn.selected{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel2))}
   .pool-btn:disabled{opacity:.4;cursor:default}
   .pool-btn svg{width:26px;height:26px}
+  .deploy-dock{margin-top:12px;background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.10)}
+  .deploy-dock[hidden]{display:none}
+  .deploy-dock .dock-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-weight:700}
+  .deploy-dock .dock-head .sub{font-weight:400;font-size:.85rem;color:var(--muted)}
+  .deploy-dock .pool{grid-template-columns:repeat(5,1fr);margin:8px 0 6px}
+  @media (max-width:560px){.deploy-dock .pool{grid-template-columns:repeat(3,1fr)}}
   .scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
   .score{border:1px solid var(--line);border-radius:8px;padding:9px 11px}
   .score .name{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:7px}
@@ -109,8 +150,8 @@
   .limit-label{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-top:4px}
   .limit-warning{border:1px solid #d07f1f;border-radius:8px;padding:8px 10px;font-size:.88rem;margin:8px 0}
   .limit-warning.urgent{border-color:var(--atk);color:var(--atk)}
-  .hint-box{border:1px solid var(--bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:color-mix(in srgb,var(--bronze) 8%,var(--panel))}
-  .disrupt-note{border:1px solid var(--ghost);border-radius:8px;padding:8px 10px;font-size:.88rem;margin:8px 0}
+  .hint-box{border:1px solid var(--card-bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);line-height:1.5}
+  .disrupt-note{border:1px solid var(--card-bronze);border-radius:8px;padding:8px 10px;font-size:.88rem;margin:8px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
   ul.log{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;font-size:.88rem}
   ul.log li{padding:6px 2px;border-bottom:1px solid var(--line)}
   .who0{color:var(--crimson);font-weight:700}.who1{color:var(--undead-ink);font-weight:700}
@@ -133,9 +174,21 @@
   .coin-legend span{display:inline-flex;align-items:center;gap:6px}
   .coin-legend svg{width:19px;height:19px;color:var(--bronze)}
   @media (prefers-reduced-motion: reduce){.limit-fill{transition:none}}
-  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--muted);padding:8px 2px 0}
+  .legend{font-size:.88rem;color:var(--card-ink);background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);border:1px solid var(--card-line);border-radius:10px;padding:12px 14px;margin-top:10px;box-shadow:inset 0 1px 0 rgba(255,246,200,.65)}
+  .legend h3{margin:0 0 6px;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--card-bronze)}
+  .legend h3.cam{margin-top:12px}
+  .legend .sym-row{display:flex;flex-wrap:wrap;gap:6px 16px}
+  .legend .sym-row span{display:inline-flex;align-items:center}
+  .legend p{margin:4px 0;line-height:1.45}
   .legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-  .legend svg.sym{width:18px;height:18px;margin-right:5px;vertical-align:-4px}
+  .legend svg.sym{width:18px;height:18px;margin-right:5px;vertical-align:-4px;flex:none}
+  .board-log{margin-top:10px;background:#191d17;border:1px solid #3a4036;border-top:3px solid var(--gold);border-radius:10px;padding:9px 12px 10px;color:#e9ebdb}
+  .board-log-head{font-size:.8rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+  .board-log-list{list-style:none;margin:0;padding:0;max-height:138px;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:.88rem;line-height:1.4}
+  .board-log-list li{padding:3px 0;border-bottom:1px solid rgba(233,235,219,.09)}
+  .board-log-list li:last-child{border-bottom:none}
+  .board-log-list .who0{color:#ff8a7a}.board-log-list .who1{color:#f0eee2}
+  .board-log-empty{color:#9aa48f;font-style:italic}
   .room-code{font-size:1.7rem;font-weight:700;letter-spacing:.35em;text-align:center;border:1px dashed var(--bronze);border-radius:8px;padding:10px;margin:10px 0;color:var(--bronze)}
   .code-input{font:inherit;font-size:1.15rem;letter-spacing:.3em;text-transform:uppercase;text-align:center;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink)}
   section.rules{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:22px;line-height:1.55}
@@ -145,25 +198,24 @@
   .rules-lede{font-size:1.02rem}
   .ref-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
   @media (max-width:760px){.ref-cards{grid-template-columns:1fr}}
-  .ref-card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .ref-card{background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);border:1px solid var(--card-line);border-radius:8px;padding:12px 14px;box-shadow:inset 0 1px 0 rgba(255,246,200,.65)}
   .ref-card h4{margin:0 0 6px}.ref-card p{margin:4px 0;font-size:.93rem}
-  .rules-callout{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+  .ref-card p strong:first-child{color:var(--card-bronze)}
+  .rules-callout{background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);border:1px solid var(--card-line);border-radius:8px;padding:10px 14px;margin:10px 0}
   .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
   @media (max-width:700px){.opt-grid{grid-template-columns:1fr}}
-  .opt-card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-  .opt-card h4{margin:0 0 6px}.opt-card .adv{font-weight:700;color:var(--bronze)}
+  .opt-card{background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);border:1px solid var(--card-line);border-radius:8px;padding:12px 14px}
+  .opt-card h4{margin:0 0 6px}.opt-card .adv{font-weight:700;color:var(--card-bronze)}
   .ref-table{width:100%;border-collapse:collapse;font-size:.92rem;margin:10px 0}
   .ref-table th,.ref-table td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
   .spirit{font-style:italic}
-  .creator-credit{max-width:540px;margin:30px auto 4px;padding:24px 20px 22px;text-align:center;background:var(--panel2);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.10)}
+  .creator-credit{max-width:540px;margin:30px auto 4px;padding:24px 20px 22px;text-align:center;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);border:1px solid var(--card-line);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,246,200,.65),0 10px 24px rgba(60,40,0,.22)}
   .creator-credit .credit-logo{display:block;width:80px;height:auto;margin:2px auto 10px}
-  .creator-credit .credit-label{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
-  .creator-credit .credit-name{margin:4px 0 0;font-size:1.9rem;font-weight:700;letter-spacing:.08em;line-height:1.15;color:var(--bronze)}
+  .creator-credit .credit-label{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--card-bronze)}
+  .creator-credit .credit-name{margin:4px 0 0;font-size:1.9rem;font-weight:700;letter-spacing:.08em;line-height:1.15;color:var(--card-ink)}
   .creator-credit .credit-rule{display:flex;align-items:center;gap:10px;margin:12px auto 0;max-width:240px}
-  .creator-credit .credit-rule::before,.creator-credit .credit-rule::after{content:"";flex:1;height:1px;background:var(--bronze);opacity:.7}
-  .creator-credit .credit-rule span{width:7px;height:7px;background:var(--bronze);transform:rotate(45deg);flex:none}
-  footer{margin-top:34px;text-align:center;color:var(--muted);font-size:.9rem}
-  footer .footer-note{margin:14px auto 0;max-width:640px;line-height:1.5}
+  .creator-credit .credit-rule::before,.creator-credit .credit-rule::after{content:"";flex:1;height:1px;background:var(--card-bronze);opacity:.8}
+  .creator-credit .credit-rule span{width:7px;height:7px;background:var(--card-bronze);transform:rotate(45deg);flex:none}
 </style>
 </head>
 <body>
@@ -173,11 +225,6 @@
       <div class="stage">
         <canvas id="gl" aria-label="3D battlefield. Tap a square or unit to play."></canvas>
         <div id="glError">The 3D battlefield could not start on this device. The full rules are below, and the game needs a browser with WebGL enabled.</div>
-        <div class="rotate-prompt" id="rotatePrompt">
-          <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#e9b949" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M18.6 4.6a8 8 0 1 1-1.1 6.4"/><path d="M21.4 3.4v4.2h-4.2"/></svg>
-          <p><strong>Conquest fights best in landscape.</strong><br/>Rotate your device to see the whole battlefield at once.</p>
-          <button class="btn" id="rotateDismiss" type="button">Play in portrait anyway</button>
-        </div>
         <div class="stage-bar">
           <button class="btn" id="btnViewLiving" type="button">View from Living side</button>
           <button class="btn" id="btnViewUndead" type="button">View from Undead side</button>
@@ -212,13 +259,6 @@
               <option value="graveyard">Graveyard — Undead</option>
             </select>
           </label>
-          <label for="screenSel">Screen
-            <select id="screenSel">
-              <option value="auto" selected>Auto — follow device</option>
-              <option value="landscape">Landscape</option>
-              <option value="portrait">Portrait</option>
-            </select>
-          </label>
           <span class="season-note muted small" id="seasonNote"></span>
         </div>
         <div class="audio-bar" id="audio-bar">
@@ -234,17 +274,29 @@
           </label>
         </div>
       </div>
+      <div class="deploy-dock" id="deploy-dock" hidden></div>
       <div class="legend">
+        <h3>Symbols</h3>
+        <div class="sym-row">
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16L12 19.5z" fill="#e9b949" stroke="#17110a" stroke-width="1.6" stroke-linejoin="round"/></svg>Selected unit — gold chevron overhead</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="#2e7d46"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>Move square — ring-dot</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#c0392b" stroke-width="2.2"><circle cx="12" cy="12" r="6.4"/><path d="M12 1.6v4.6M12 17.8v4.6M1.6 12h4.6M17.8 12h4.6"/></g><circle cx="12" cy="12" r="1.7" fill="#c0392b"/></svg>Attack target — crosshair</span>
-        <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 2h5.6v8.4h4L12 20.6 5.2 10.4h4z" fill="#c0392b" stroke="#17110a" stroke-width="1.3" stroke-linejoin="round"/></svg>Trample landing — stomp arrow, the jump kills</span>
+        <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 2h5.6v8.4h4L12 20.6 5.2 10.4h4z" fill="#c0392b" stroke="#17110a" stroke-width="1.3" stroke-linejoin="round"/></svg>Trample landing — stomp arrow: the jump kills, friend or foe</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#8a8f88" stroke-width="3.4" stroke-linecap="round"/></svg>Blocked attack — ✕</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l8.2 2.6v6.4c0 5.1-3.5 8.8-8.2 11.4C7.3 19.6 3.8 15.9 3.8 10.8V4.4z" fill="#d2a24a" stroke="#17110a" stroke-width="1.3" stroke-linejoin="round"/></svg>Shield Formation — shield floats over the unit</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.2l1.9 4.3 4-2.3-.9 5.3 4.9 3.5-4.9 3.5.9 5.3-4-2.3L12 22.8l-1.9-4.3-4 2.3.9-5.3L2.1 12 7 8.5 6.1 3.2l4 2.3z" fill="#9d6bff" stroke="#17110a" stroke-width="1.1" stroke-linejoin="round"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/></svg>Disrupted — burst overhead, cannot attack</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#ff8c1a" stroke-width="2.7" stroke-linecap="round"><path d="M20.2 12a8.2 8.2 0 1 1-2.4-5.8"/><path d="M20.9 2.6v4.2h-4.2"/></g></svg>Unloaded rifleman — reload arrow overhead</span>
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#d21f12" stroke-width="2"><path d="M2 12c3-6.2 6.5-8.2 10-8.2S19 5.8 22 12c-3 6.2-6.5 8.2-10 8.2S5 18.2 2 12z"/><circle cx="12" cy="12" r="3.1" fill="#d21f12" stroke="none"/></g></svg>Exposed Spy — the red eye</span>
-        <span>Camera: use the view buttons, step round the field with Rotate left / right (45&deg; steps), or drag sideways on the battlefield — let go and it settles smoothly into the nearest steady view. It never free-spins. Turn <strong>Rotation Lock</strong> on to hold the view fixed, like the rotation lock on a phone — rotate buttons, drag-to-rotate and the arrow keys are then ignored, while the side / top views and zoom still work.</span>
+        </div>
+        <h3 class="cam">Camera</h3>
+        <p><strong>View:</strong> the view buttons, or Rotate left / right in 45&deg; steps. Or drag sideways on the battlefield and let go — it settles into the nearest steady view. It never free-spins.</p>
+        <p><strong>Zoom:</strong> buttons, mouse wheel or two-finger pinch — from one unit filling the view (zoomed right in, the camera homes on your selected unit) out to the whole battlefield.</p>
+        <p><strong>Scroll:</strong> drag up or down on the battlefield to scroll the page.</p>
+        <p><strong>Rotation Lock:</strong> holds the view fixed — rotate buttons, drag-rotate and arrow keys are ignored. Side / top views and zoom still work.</p>
+      </div>
+      <div class="board-log" id="board-log" aria-label="Battle log">
+        <div class="board-log-head">Battle Log</div>
+        <ul class="board-log-list" id="board-log-list"><li class="board-log-empty">The log starts with the coin toss and deployment.</li></ul>
       </div>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -252,64 +304,54 @@
 
       <section class="rules" aria-label="Official rules and gameplay manual">
         <h2>Official Rules &amp; Gameplay Manual</h2>
-        <p class="rules-lede">Two mirrored armies, 13 units a side, on a 10 × 10 battlefield. Deploy anywhere, take one action per turn, and win by wiping out the enemy — or by holding more units when Turn 100 ends the battle. No hit points: a legal attack always eliminates its target — melee and rifle fire alike (see the Rifleman card in §1). Every casualty is permanent.</p>
+        <p class="rules-lede">Two armies, 13 units each, on a 10 × 10 board. One action per turn. Win by wiping out the enemy — or by holding more units when Turn 100 ends. No hit points: a legal attack always kills. Every kill is permanent.</p>
 
         <h3>1. One Mirror Army</h3>
-        <p>Conquest is a <strong>mirror match</strong>: the Living and the Undead field <strong>the exact same army</strong> — same five units, same counts, same movement, same attacks and same special rules. There are no faction bonuses and no different traits: <strong>6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies — 13 units a side</strong>. Pick a side; the army underneath is identical.</p>
-        <p class="muted small">Every card below covers both factions together, because there is only one set of rules to learn. Where a card says Move, Attack or Special, it applies exactly the same to the Living and the Undead version of that unit.</p>
+        <p>Both sides field the <strong>exact same army</strong>: <strong>6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies</strong>. No faction bonuses — pick a side, the army is identical.</p>
 
         <div class="ref-cards">
           <div class="ref-card">
             <h4>Infantry &times;6</h4>
-            <p><strong>Best at:</strong> Holding the line. Six strong, they anchor Shield Formations that rifle fire can't touch, block advances and grind out melee kills — and they're the only unit that fights at full strength inside a Disruptor's shadow.</p>
-            <p><strong>Role:</strong> Formation, defence, battlefield control.</p>
-            <p><strong>Move:</strong> 1 square in any direction (diagonals included), into an empty square. Cannot jump.</p>
-            <p><strong>Attack:</strong> Eliminates one adjacent enemy, then <strong>stays in its own square</strong> — it does not move into the victim's square.</p>
-            <p><strong>Shield Formation:</strong> 3+ friendly infantry in one unbroken straight line (horizontal or vertical — no gaps, diagonals or L-shapes) gain the bronze shield badge. In formation they are <strong>immune to ALL rifleman shots</strong>, from any direction — and a rifleman who tries anyway still loses his turn. Enemy cavalry also <strong>cannot jump over or trample them</strong> (The Line Holds). Melee still kills them normally. Drop below 3 connected and the formation — and its protection — is gone.</p>
-            <p><strong>Eliminated by:</strong> Infantry and cavalry in melee; riflemen only when it's outside a formation. <strong>Never disrupted</strong> by a Disruptor.</p>
+            <p><strong>Move:</strong> 1 square, any direction. Cannot jump.</p>
+            <p><strong>Attack:</strong> Melee — kills an adjacent enemy and <strong>stays in its own square</strong>.</p>
+            <p><strong>Trait — Shield Formation:</strong> 3+ in one straight line (no gaps, no diagonals) are <strong>immune to all rifle shots</strong>, and cavalry <strong>cannot jump or trample them</strong> (The Line Holds). Below 3 in a line, the protection is gone.</p>
+            <p><strong>Never disrupted.</strong></p>
+            <p><strong>Beaten by:</strong> Melee — and rifles only when it stands outside a formation.</p>
           </div>
           <div class="ref-card">
             <h4>Cavalry &times;2</h4>
-            <p><strong>Best at:</strong> Speed and striking power. It leaps the front line to reach what's hiding behind it, chases down exposed units, and drives into the victim's square with every kill.</p>
-            <p><strong>Role:</strong> Mobility, penetration, disruption.</p>
-            <p><strong>Move:</strong> 1–2 squares in any direction. A 2-square move may <strong>jump one occupied square</strong> (friend or enemy); the landing square must be empty. Exception: it can <strong>never jump an infantry in a Shield Formation</strong>.</p>
-            <p><strong>Melee Charge:</strong> Eliminate an adjacent enemy (diagonals included) and <strong>advance into its square</strong> — the only melee unit that takes ground with a kill.</p>
-            <p><strong>Trample:</strong> A 2-square move that <strong>jumps over an enemy</strong> — the jumped enemy is eliminated as part of the move, and the cavalry lands beyond it on an empty square (shown with a red dot and ring). No second attack after landing. Works on infantry, cavalry, riflemen and Spies.</p>
-            <p><strong>Limits:</strong> Each mode is the cavalry's whole action — one or the other, never both, and it has no ranged attack. A Trample can <strong>never kill a Disruptor</strong> (jumping one is just a normal jump) and never a formation infantry. While adjacent to an enemy Disruptor it can use <strong>neither mode</strong> — it can still move, and both return once it leaves.</p>
-            <p><strong>Eliminated by:</strong> Infantry and cavalry in melee, rifleman shots. Like everyone except a Spy, it <strong>cannot eliminate a Disruptor</strong>.</p>
+            <p><strong>Move:</strong> 1–2 squares, any direction. A 2-square move may <strong>jump one unit</strong> — but only if the <strong>square beyond it is empty</strong>: no empty landing square, no jump. Never over formation infantry.</p>
+            <p><strong>Attack — Melee Charge:</strong> Kills an adjacent enemy and <strong>moves into its square</strong> — <strong>riflemen included</strong>: a cavalry in charge range beats a rifleman.</p>
+            <p><strong>Attack — Trample:</strong> A 2-square jump <strong>over a unit kills it</strong> — <strong>your own units included</strong>. Only works when the <strong>square beyond the victim is empty</strong>. No second attack. Never a Disruptor, never formation infantry.</p>
+            <p><strong>Trait:</strong> One attack mode per turn — Charge or Trample, never both. Next to an enemy Disruptor it cannot attack at all (it can still move).</p>
+            <p><strong>Beaten by:</strong> Melee and rifle fire. Cannot kill a Disruptor.</p>
           </div>
           <div class="ref-card">
             <h4>Rifleman &times;2</h4>
-            <p><strong>Best at:</strong> Killing from safety — the only ranged unit in the game. A legal shot always kills, but never twice in a row: after firing, he must move or reload before he can fire again.</p>
-            <p><strong>Role:</strong> Ranged support and battlefield control.</p>
-            <p><strong>Move:</strong> 1 square in any direction (diagonals included), into an empty square.</p>
-            <p><strong>Attack:</strong> Shoots one enemy <strong>1–2 squares away in any direction, diagonals included</strong>. Needs a <strong>clear line of sight</strong> — any unit in between blocks the shot. A legal shot <strong>always kills</strong>; the rifleman stays in his square, and firing leaves his rifle unloaded.</p>
-            <p><strong>Reload:</strong> Starts <strong>loaded</strong>. While <strong>unloaded</strong> (orange badge) he cannot fire at all. He reloads two ways: <strong>any move reloads him automatically</strong>, or he <strong>reloads in place</strong>, spending his whole action. The state persists — nothing but his own move or reload action changes it.</p>
-            <p><strong>Hard limits:</strong> <strong>Shield Formations block all shots</strong> — a blocked attempt still costs your turn. He <strong>cannot shoot a Spy</strong> unless it's Exposed, and <strong>cannot eliminate a Disruptor</strong>. While adjacent to an enemy Disruptor he cannot attack at all, though he can still move.</p>
-            <p><strong>Eliminated by:</strong> Infantry and cavalry in melee, enemy riflemen.</p>
+            <p><strong>Move:</strong> 1 square, any direction. Moving reloads him.</p>
+            <p><strong>Attack:</strong> Shoots an enemy <strong>1–2 squares away</strong>, any direction, with a <strong>clear line</strong> — any unit in between blocks it. A hit <strong>always kills</strong>. He stays in his square.</p>
+            <p><strong>Trait — Reload:</strong> Firing leaves him <strong>unloaded</strong> (orange badge): he cannot fire again until he <strong>moves</strong> (auto-reload) or spends a turn <strong>reloading in place</strong>.</p>
+            <p><strong>Cannot hurt:</strong> Shield Formations (a blocked shot still costs the turn), Disruptors, hidden Spies. Next to an enemy Disruptor he cannot attack.</p>
+            <p><strong>Beaten by:</strong> Melee — a cavalry charge or trample in range kills him — and enemy riflemen.</p>
           </div>
           <div class="ref-card">
             <h4>Disruptor &times;1</h4>
-            <p><strong>Best at:</strong> Shutting down the enemy's strongest attackers just by standing next to them — no action spent, no exception. The hardest unit on the board to remove.</p>
-            <p><strong>Role:</strong> Anti-attack specialist.</p>
-            <p><strong>Move:</strong> Exactly 1 square in any direction (diagonals included), into an empty square.</p>
-            <p><strong>Attack:</strong> None — a Disruptor <strong>never attacks</strong>. Its power is entirely passive and costs no action to maintain.</p>
-            <p><strong>Disruption:</strong> Enemy <strong>riflemen and cavalry</strong> in any of its <strong>8 adjacent squares</strong> are suppressed (violet burst badge): they <strong>cannot attack</strong> while they stay there, but <strong>can still move</strong> — suppression ends the moment they leave. Infantry are unaffected, a Spy is never disrupted, and friendly units are never affected.</p>
-            <p><strong>Eliminated by:</strong> A <strong>Spy — and only a Spy</strong>. Melee, rifle fire and even a cavalry Trample cannot kill it. That's why each side fields two Spies.</p>
+            <p><strong>Move:</strong> 1 square, any direction.</p>
+            <p><strong>Attack:</strong> None. It <strong>never attacks</strong>.</p>
+            <p><strong>Trait — Disruption:</strong> Enemy <strong>riflemen and cavalry</strong> on its 8 neighbouring squares <strong>cannot attack</strong> (violet burst badge). They can still move; it ends when they move away. Infantry and Spies are never disrupted.</p>
+            <p><strong>Beaten by:</strong> A <strong>Spy — only a Spy</strong>. Nothing else can kill it: no melee, no shots, no Trample.</p>
           </div>
           <div class="ref-card">
             <h4>Spy &times;2</h4>
-            <p><strong>Best at:</strong> Killing the enemy Disruptor — the one target nothing else can touch — and hunting enemy Spies once they are Exposed. Riflemen can't shoot it and a Disruptor can't suppress it, so it walks straight through the enemy's defences.</p>
-            <p><strong>Role:</strong> Disruptor hunter and Exposed-Spy hunter — a melee unit. After the Disruptor kill: an Exposed hunter.</p>
-            <p><strong>Move:</strong> 1–2 squares in any direction, into an empty square — but it can <strong>never jump or pass through an occupied square</strong>.</p>
-            <p><strong>Attack:</strong> A melee attack, like infantry and cavalry. While the enemy Disruptor lives, two targets: an <strong>adjacent enemy Disruptor</strong> — the Spy eliminates it and <strong>moves into its square</strong> — and an <strong>adjacent enemy Spy that is Exposed</strong>: <strong>spies hunt spies, but only once the target has revealed itself</strong> — a hidden Spy can never be targeted by another Spy. The attacking Spy may be hidden or Exposed; the target must be Exposed, and the killer moves into its square. It cannot attack anything else yet. <strong>Once Exposed</strong> itself, it can also attack adjacent infantry, cavalry and riflemen, moving into the victim's square.</p>
-            <p><strong>Shadow Hunter &amp; Exposed:</strong> <strong>Never disrupted</strong>, and riflemen cannot shoot a Spy that isn't Exposed. The moment a Spy kills the Disruptor, that Spy — and only that Spy — becomes <strong>Exposed</strong> (red eye badge) for the rest of the battle: it gains the wider hunt above but <strong>can now be eliminated by every unit, riflemen included</strong>. The other Spy stays hidden. Killing an enemy Spy does <strong>not</strong> expose the killer — only the Disruptor kill does that.</p>
-            <p><strong>Eliminated by:</strong> <strong>Infantry and cavalry can kill a Spy in melee at any time — hidden or Exposed.</strong> Before Exposed, they are the <em>only</em> units that can kill it: a hidden Spy <strong>cannot</strong> be killed by an enemy Spy, and riflemen cannot shoot it. Once Exposed — <strong>any unit at all</strong>, enemy Spies and riflemen included. Lose both Spies before the kill and the enemy Disruptor can never be removed.</p>
+            <p><strong>Move:</strong> 1–2 squares, any direction. Never jumps.</p>
+            <p><strong>Attack:</strong> Melee — kills the <strong>enemy Disruptor</strong>, or an <strong>Exposed enemy Spy</strong>, and takes its square. Nothing else until it is Exposed.</p>
+            <p><strong>Trait — Exposed:</strong> The Spy that kills the Disruptor becomes <strong>Exposed</strong> (red eye badge). It can then hunt infantry, cavalry and riflemen — but <strong>every unit can kill it</strong>, riflemen included. Never disrupted.</p>
+            <p><strong>Fragile:</strong> <strong>Dies to any melee unit beside it.</strong> Hidden or Exposed, infantry and cavalry kill it on contact — only rifles and enemy Spies cannot touch a hidden Spy.</p>
           </div>
         </div>
 
         <h3>2. Coin Toss &amp; Opening Choice</h3>
-        <p>Both players call heads or tails — <strong>Heads is the Skull, Tails is the Crossed Swords</strong>. The winner chooses the opening advantage — and the choice is final once declared. Two things are always true: the <strong>first deployer takes the first battle turn</strong>, and the <strong>second deployer places the final unit</strong>.</p>
+        <p>One player calls it — <strong>Heads is the Skull, Tails is the Crossed Swords</strong>. The winner picks the opening, and the pick is final. The <strong>first deployer takes the first battle turn</strong>; the <strong>second deployer places the final unit</strong>.</p>
         <div class="opt-grid">
           <div class="opt-card">
             <h4>Option A — Deploy First</h4>
@@ -318,48 +360,44 @@
           </div>
           <div class="opt-card">
             <h4>Option B — Deploy Second</h4>
-            <p>Your opponent deploys first and strikes first — but you place last, with full sight of their completed formation.</p>
-            <p class="adv">Advantage: Final deployment — you can respond to the opponent's formation.</p>
+            <p>Your opponent deploys first and strikes first — but you place last, seeing their whole formation.</p>
+            <p class="adv">Advantage: The final placement.</p>
           </div>
         </div>
 
         <h3>3. Deployment</h3>
-        <p>Deployment is the first test of a commander — like a draft, every placement reveals an intention.</p>
         <ul>
-          <li>Players <strong>alternate</strong> deployment turns, placing <strong>two units per turn</strong> — except the seventh and final turn, which places <strong>one</strong>.</li>
-          <li>Any combination of your remaining unit types, placed <strong>anywhere</strong> on the 10 × 10 board — one unit per square, and squares must be unoccupied.</li>
-          <li>You can watch your opponent deploy and adapt. Once placed, a unit <strong>cannot be repositioned</strong> during deployment.</li>
-          <li>After seven turns each, all <strong>26 units</strong> are on the board and the battle begins.</li>
+          <li>Players take turns placing <strong>two units at a time</strong> — the seventh and last turn places <strong>one</strong>.</li>
+          <li>Place <strong>anywhere</strong> on the board, one unit per square.</li>
+          <li>Once placed, a unit <strong>cannot move</strong> during deployment. Watch the enemy and answer their formation.</li>
+          <li>After seven turns each, all <strong>26 units</strong> are down and the battle begins.</li>
         </ul>
 
         <h3>4. Battle Turns &amp; How to Win</h3>
-        <p>Each turn you take <strong>exactly one action</strong> — <strong>move</strong> one unit, <strong>attack</strong> with one unit, or <strong>reload</strong> an unloaded rifleman where he stands — never more than one. Every action passes the turn to your opponent, and an <strong>illegal or blocked attack still consumes your turn</strong>.</p>
-        <p>You win by <strong>eliminating all opposing units</strong>, by <strong>forcing a surrender</strong> — or at the turn limit:</p>
+        <p>One action per turn: <strong>move</strong>, <strong>attack</strong>, or <strong>reload</strong> — then the turn passes. Even a <strong>blocked attack costs your turn</strong>.</p>
+        <p>Win by <strong>wiping out the enemy</strong>, by <strong>surrender</strong> — or at the turn limit:</p>
         <div class="rules-callout">
-          <p><strong>The 100-turn limit.</strong> A battle turn is one full round — both players act — and <strong>Turn 100 is the last</strong>. The game shows “Battle turn X of 100” throughout, with a warning as the limit approaches. If Turn 100 ends with units on both sides, <strong>more units remaining wins</strong>; every unit counts as one, unit type does <strong>not</strong> break the tie, and <strong>level numbers is a draw</strong>. An elimination win before the limit always counts first — so plan for the deadline: protect a lead late, and force kills if you're behind.</p>
+          <p><strong>The 100-turn limit.</strong> A turn is one full round — both players act. <strong>Turn 100 is the last.</strong> If it ends with both sides standing, <strong>more units left wins</strong>; equal units is a <strong>draw</strong>. Unit type never breaks the tie.</p>
         </div>
-        <p>No single unit type is essential: lose your cavalry, riflemen, Disruptor or both Spies and you can still win — even with infantry alone.</p>
 
         <h3>5. Movement</h3>
         <ul>
-          <li>Units move horizontally, vertically or diagonally, up to their unit's range (see the cards in §1).</li>
-          <li>Movement <strong>cannot pass through or land on</strong> an occupied square, and units cannot leave the battlefield.</li>
-          <li><strong>Cavalry exception:</strong> moving two squares, cavalry may <strong>jump</strong> one occupied square — either player's. The landing square must be empty. Jumping a friendly unit affects nothing; jumping an <strong>enemy</strong> unit is a <strong>Trample</strong> — one of cavalry's two attack modes (see the Cavalry card in §1) — and eliminates it, with the cavalry landing on the empty square beyond and taking no further attack that turn — except a Disruptor, which can never be trampled (jumping one is just a normal jump), and except an enemy infantry in a Shield Formation, which can never even be jumped (<strong>The Line Holds</strong>, see the Infantry card in §1).</li>
-          <li><strong>Spy exception — the reverse:</strong> a Spy also moves up to two squares, but can <strong>never</strong> jump. An occupied square in its path closes that route.</li>
+          <li>Units move in any direction — straight or diagonal — up to their range (see the cards in §1).</li>
+          <li>No moving through or onto an occupied square. No leaving the board.</li>
+          <li><strong>Cavalry:</strong> a 2-square move may <strong>jump</strong> one unit, and only when the <strong>square beyond it is empty</strong>. Whoever is jumped is <strong>Trampled</strong> and dies — an enemy, or <strong>your own unit</strong> caught under the leap. Exceptions: a Disruptor (never trampled) and formation infantry (never even jumped — <strong>The Line Holds</strong>).</li>
+          <li><strong>Spy:</strong> also moves 2, but can <strong>never jump</strong>.</li>
         </ul>
 
         <h3>6. Quick Reference</h3>
-        <table class="ref-table">
-          <thead><tr><th>Unit</th><th>Move</th><th>Attack</th><th>After a kill</th></tr></thead>
-          <tbody>
-            <tr><td>Infantry ×6</td><td>1 square</td><td>Melee, adjacent. In a Shield Formation (3+ in a line) rifle fire can’t touch it and cavalry can’t jump it</td><td>Stays put</td></tr>
-            <tr><td>Cavalry ×2</td><td>1–2 squares, may jump one unit</td><td>Melee Charge (adjacent) or Trample (jump an enemy) — never a Disruptor or formation infantry</td><td>Takes the victim’s square, or lands past it</td></tr>
-            <tr><td>Rifleman ×2</td><td>1 square — moving reloads him</td><td>Shoots 1–2 squares with a clear line, only while loaded. Formations block every shot; can’t kill a Disruptor or a hidden Spy</td><td>Stays put, now unloaded</td></tr>
-            <tr><td>Disruptor ×1</td><td>1 square</td><td>Never attacks. Enemy riflemen &amp; cavalry next to it can’t attack</td><td>— only a Spy can kill it</td></tr>
-            <tr><td>Spy ×2</td><td>1–2 squares, never jumps</td><td>Melee: the Disruptor, or an Exposed enemy Spy. After killing the Disruptor it’s Exposed and can hunt infantry, cavalry &amp; riflemen too</td><td>Takes the victim’s square</td></tr>
-          </tbody>
-        </table>
-        <p class="muted small">One action per turn — move, attack or reload — and every kill is permanent. Most units left when Turn 100 ends wins. Full detail lives in the unit cards in §1; this table is just the short version.</p>
+        <div class="ref-card">
+          <p><strong>Infantry ×6</strong> — Moves 1 square and kills in melee. Three or more in an unbroken straight line form a Shield Formation: rifle fire cannot touch them, and cavalry cannot jump them.</p>
+          <p><strong>Cavalry ×2</strong> — Moves 1–2 squares. A charge kills an adjacent enemy, riflemen included. A jump tramples the unit beneath it — friend or foe — but only when the square beyond is empty.</p>
+          <p><strong>Rifleman ×2</strong> — Moves 1 square and fires 1–2 squares with a clear line of sight. Every shot leaves him unloaded: move to reload, or spend a turn reloading in place.</p>
+          <p><strong>Disruptor ×1</strong> — Moves 1 square and never attacks. Enemy riflemen and cavalry beside it cannot attack. Only a Spy can kill it.</p>
+          <p><strong>Spy ×2</strong> — Moves 1–2 squares and never jumps. It kills the Disruptor, and dies to any melee unit beside it. Once Exposed, it can hunt infantry, cavalry and riflemen — and every unit can kill it in return.</p>
+          <p><strong>How to win</strong> — Destroy every enemy unit, or have more units left when Turn 100 ends. Equal numbers is a draw.</p>
+        </div>
+        <p class="muted small">The whole game on one card. For the full detail on any unit, see its card in §1.</p>
 
         <h3>Playstyles known so far</h3>
         <p>Different ways to approach the battle. Pick one, combine them, or invent your own.</p>
@@ -382,9 +420,6 @@
           <div class="credit-rule" aria-hidden="true"><span></span></div>
         </div>
       </section>
-  <footer>
-    <p class="footer-note">Conquest — same rules, same armies, same 100-turn war, fought on a living battlefield. Pass and play on one device, challenge the AI, or open an online room and send the code to a friend on any device.</p>
-  </footer>
 </div>
 
 <script src="assets/three.min.js"></script>
@@ -1264,10 +1299,213 @@
           '<div class="coin-face back">' + COIN_FACE_TAILS_SVG + '<span class="coin-face-label">Tails</span></div>' +
           "</div></div>";
       }
-      /* Faction portraits for the setup cards live in assets/ (king-living.webp, king-undead.webp). */
-      var KINGS = {
-        0: '<img src="assets/king-living.webp" alt="" draggable="false">',
-        1: '<img src="assets/king-undead.webp" alt="" draggable="false">'
+      /* Faction symbols: each faction's whole ARMY crammed into its one
+         small faction card — the king prominent at the centre, sword held
+         UP, with his soldiers around him: cavalry with lance at the back,
+         a rifleman, shield infantry at the front, a robed disruptor and a
+         hooded spy. Smooth shaded vector figures with real proportions
+         and strong silhouettes that stay readable at card size — Living
+         in crimson and gold, Undead in black and bone white. Every part
+         is animated on its own CSS loop — the host bobs like an army
+         shifting on the march, the king breathes, turns his head, stirs
+         his cloak and shifts his sword arm, and dead eyes glow — so the
+         armies are always moving and never sit idle. */
+      var ARMY_LIVING_SVG =
+        '<svg viewBox="-6 -8 132 196" aria-hidden="true" focusable="false">' +
+        '<defs>' +
+        '<radialGradient id="lvAura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(240,130,60,.38)"/><stop offset=".6" stop-color="rgba(180,60,35,.16)"/><stop offset="1" stop-color="rgba(180,60,35,0)"/></radialGradient>' +
+        '<linearGradient id="lvGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d06e"/><stop offset=".55" stop-color="#c1912f"/><stop offset="1" stop-color="#7c5510"/></linearGradient>' +
+        '<linearGradient id="lvSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dde1e8"/><stop offset=".45" stop-color="#969ea9"/><stop offset="1" stop-color="#4d545f"/></linearGradient>' +
+        '<linearGradient id="lvCrimson" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a33327"/><stop offset="1" stop-color="#5e1a14"/></linearGradient>' +
+        '<linearGradient id="lvCloakG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93312a"/><stop offset="1" stop-color="#3a0e09"/></linearGradient>' +
+        '<linearGradient id="lvSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfa97f"/><stop offset="1" stop-color="#a26a42"/></linearGradient>' +
+        '<linearGradient id="lvBlade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2f5f8"/><stop offset=".5" stop-color="#aeb6bf"/><stop offset="1" stop-color="#79828d"/></linearGradient>' +
+        '<linearGradient id="lvHorse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4030"/><stop offset="1" stop-color="#2a1c11"/></linearGradient>' +
+        '</defs>' +
+        '<ellipse cx="60" cy="181" rx="46" ry="5" fill="rgba(0,0,0,.45)"/>' +
+        '<ellipse cx="60" cy="88" rx="56" ry="72" fill="url(#lvAura)"/>' +
+        '<g class="a-cav">' +
+        '<path d="M8 102 C2 112 2 126 6 136 L12 132 C9 122 10 111 13 104 Z" fill="url(#lvHorse)"/>' +
+        '<path d="M6 108 C6 99 15 94 26 94 L45 94 C53 94 57 100 56 108 L55 115 L7 115 Z" fill="url(#lvHorse)"/>' +
+        '<path d="M45 94 L58 79 C61 76 65 78 64 83 L59 95 Z" fill="url(#lvHorse)"/><path d="M57 79 L59 73 L62 78 Z" fill="url(#lvHorse)"/>' +
+        '<path d="M12 115 L11 150 L16 150 L18 115 Z M27 115 L27 150 L32 150 L33 115 Z M42 115 L43 150 L48 150 L48 115 Z" fill="url(#lvHorse)"/>' +
+        '<path d="M14 95 L48 95 L50 107 L12 107 Z" fill="url(#lvCrimson)"/><path d="M12 107 L50 107" stroke="url(#lvGold)" stroke-width="1.6"/>' +
+        '<path d="M25 94 L23 110 L29 110 L31 98 L37 110 L43 110 L41 94 Z" fill="#2c2320"/>' +
+        '<path d="M26 72 C26 66 30 62 34 62 C38 62 42 66 42 72 L43 94 L25 94 Z" fill="url(#lvSteel)"/>' +
+        '<path d="M17 74 L27 74 L27 89 C27 94 22 97 17 95 Z" fill="url(#lvCrimson)" stroke="url(#lvGold)" stroke-width="1.2"/>' +
+        '<circle cx="34" cy="55" r="7" fill="url(#lvSkin)"/><path d="M27 55 C27 48 41 48 41 55 L42 58 L26 58 Z" fill="url(#lvSteel)"/><path d="M34 49 C33 43 36 39 41 38 L42 44 C38 45 36 47 36 50 Z" fill="#93312a"/>' +
+        '<rect x="48" y="42" width="3" height="98" fill="#6b4a2f"/><path d="M46.5 42 L52.5 42 L49.5 31 Z" fill="url(#lvSteel)"/>' +
+        '<path d="M41 74 C45 78 47 82 47 87 L42 86 C41 82 40 78 39 76 Z" fill="url(#lvSteel)"/>' +
+        '</g>' +
+        '<g class="a-rif">' +
+        '<path d="M84 126 L83 152 L88 152 L90 133 L94 152 L99 152 L98 126 Z" fill="#33302c"/>' +
+        '<path d="M82 94 C82 87 86 82 91 82 C96 82 100 87 100 94 L101 126 L81 126 Z" fill="url(#lvCrimson)"/>' +
+        '<path d="M81 112 L101 112 L101 116 L81 116 Z" fill="#2c2320"/>' +
+        '<circle cx="91" cy="74" r="7.5" fill="url(#lvSkin)"/><path d="M83 72 C83 66 99 66 99 72 L99 74 L83 74 Z" fill="#26221e"/><rect x="81" y="73.5" width="21" height="2.6" fill="#26221e"/>' +
+        '<g transform="rotate(6 98 108)"><rect x="96" y="44" width="4.5" height="64" fill="#4a3220"/><rect x="97.5" y="34" width="2" height="16" fill="url(#lvSteel)"/></g>' +
+        '<path d="M98 94 C103 98 105 104 104 111 L97 109 C97 103 96 98 95 95 Z" fill="#7c2a20"/>' +
+        '</g>' +
+        '<g class="k-cloak"><path d="M37 54 C29 92 27 132 31 170 L89 170 C93 132 91 92 83 54 C73 45 47 45 37 54 Z" fill="url(#lvCloakG)"/><path d="M41 66 C36 96 35 128 37 160 M79 66 C84 96 85 128 83 160" stroke="rgba(0,0,0,.35)" stroke-width="2.4" fill="none"/></g>' +
+        '<g><path d="M45 126 L43 166 L53 166 L55 130 Z" fill="url(#lvSteel)"/><path d="M65 130 L67 166 L77 166 L75 126 Z" fill="url(#lvSteel)"/>' +
+        '<path d="M41 166 L55 166 L58 176 L39 176 Z" fill="#2c2320"/><path d="M65 166 L79 166 L81 176 L62 176 Z" fill="#2c2320"/></g>' +
+        '<g class="k-torso">' +
+        '<path d="M39 62 C39 51 48 44 60 44 C72 44 81 51 81 62 L83 106 C83 117 74 122 60 122 C46 122 37 117 37 106 Z" fill="url(#lvSteel)"/>' +
+        '<path d="M45 52 C42 68 42 88 44 102" stroke="rgba(255,255,255,.35)" stroke-width="3" fill="none"/>' +
+        '<path d="M43 62 C51 74 69 74 77 62" stroke="url(#lvGold)" stroke-width="3" fill="none"/><circle cx="60" cy="76" r="4.6" fill="url(#lvGold)" stroke="#6d4c0d" stroke-width="1.1"/><circle cx="60" cy="76" r="1.9" fill="#8e2320"/>' +
+        '<path d="M37 104 L83 104 L82 113 L38 113 Z" fill="#5e1a14"/><rect x="53" y="105" width="14" height="8" fill="url(#lvGold)"/>' +
+        '<path d="M41 46 C50 39 70 39 79 46 L82 54 C70 48 50 48 38 54 Z" fill="#4c3823"/>' +
+        '<ellipse cx="34" cy="60" rx="11" ry="12" fill="url(#lvSteel)"/><path d="M24 52 L20 40 L29 48 M34 47 L35 35 L40 46 M44 50 L49 41 L48 53" fill="url(#lvSteel)" stroke="rgba(15,15,20,.45)" stroke-width="1"/>' +
+        '<path d="M30 66 C24 80 22 92 24 104 L36 104 C35 92 36 80 39 70 Z" fill="#7c2a20"/>' +
+        '<path d="M22 101 L38 101 L38 110 L22 110 Z" fill="#7c2a20"/><path d="M20 108 C18 115 22 121 28 119 L30 109 Z" fill="url(#lvSkin)"/>' +
+        '</g>' +
+        '<g class="k-swordarm">' +
+        '<path d="M93 58 L93 -4" stroke="rgba(233,185,73,.30)" stroke-width="7" stroke-linecap="round"/>' +
+        '<ellipse cx="86" cy="60" rx="11" ry="12" fill="url(#lvSteel)"/><path d="M76 52 L72 40 L81 48 M86 47 L87 35 L92 46 M96 50 L101 41 L100 53" fill="url(#lvSteel)" stroke="rgba(15,15,20,.45)" stroke-width="1"/>' +
+        '<path d="M85 64 C91 60 94 55 95 49 L103 54 C101 64 97 71 91 76 Z" fill="#7c2a20"/>' +
+        '<path d="M88 50 L88 -2 L93 -12 L98 -2 L98 50 Z" fill="url(#lvBlade)" stroke="rgba(20,20,26,.4)" stroke-width=".8" stroke-linejoin="round"/><path d="M93 44 L93 -2" stroke="rgba(255,255,255,.55)" stroke-width="1.1"/>' +
+        '<rect x="80" y="50" width="26" height="5.5" rx="2.8" fill="url(#lvGold)"/>' +
+        '<rect x="90.5" y="55.5" width="5" height="11" fill="#2c2320"/>' +
+        '<circle cx="93" cy="61" r="6" fill="#565e68"/><path d="M88 58 L98 58 M88 63 L98 63" stroke="rgba(12,12,16,.5)" stroke-width="1.2"/>' +
+        '<circle cx="93" cy="70" r="3.6" fill="url(#lvGold)"/>' +
+        '</g>' +
+        '<g class="k-head">' +
+        '<rect x="53" y="32" width="14" height="12" fill="#b57e52"/>' +
+        '<path d="M46 14 C46 6 52 2 60 2 C68 2 74 6 74 14 L73 27 C73 37 67 43 60 43 C53 43 47 37 47 27 Z" fill="url(#lvSkin)"/>' +
+        '<path d="M47 26 C50 36 54 40 60 40 C66 40 70 36 73 26 L72 37 C69 44 65 47 60 47 C55 47 51 44 48 37 Z" fill="#3d2c1c"/>' +
+        '<path d="M49 19 L57 19 M63 19 L71 19" stroke="#2e2013" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<ellipse cx="53" cy="23" rx="2" ry="1.5" fill="#241708"/><ellipse cx="67" cy="23" rx="2" ry="1.5" fill="#241708"/><circle cx="53" cy="23" r="2" fill="rgba(255,150,50,.3)"/><circle cx="67" cy="23" r="2" fill="rgba(255,150,50,.3)"/><circle cx="53" cy="23" r=".9" fill="#ffb347"/><circle cx="67" cy="23" r=".9" fill="#ffb347"/>' +
+        '<path d="M60 24 L58.6 30 L61.4 30" stroke="rgba(90,50,25,.6)" stroke-width="1.3" fill="none"/>' +
+        '<path d="M44 12 L47 -6 L54 7 L60 -9 L66 7 L73 -6 L76 12 L74 17 L46 17 Z" fill="url(#lvGold)" stroke="#6d4c0d" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<circle cx="60" cy="11" r="2.4" fill="#8e2320"/><circle cx="50" cy="12.4" r="1.5" fill="#8e2320"/><circle cx="70" cy="12.4" r="1.5" fill="#8e2320"/>' +
+        '</g>' +
+        '<g class="a-bob1">' +
+        '<rect x="45" y="62" width="3" height="112" fill="#6b4a2f"/><path d="M43.5 62 L49.5 62 L46.5 50 Z" fill="url(#lvSteel)"/>' +
+        '<path d="M14 170 L30 170 L31 178 L12 178 Z" fill="#2c2320"/><path d="M32 170 L44 170 L45 178 L31 178 Z" fill="#2c2320"/>' +
+        '<circle cx="25" cy="94" r="8" fill="url(#lvSkin)"/><path d="M17 94 C17 86 33 86 33 94 L34 97 L16 97 Z" fill="url(#lvSteel)"/><rect x="24" y="94" width="2" height="7" fill="#4d545f"/>' +
+        '<ellipse cx="43" cy="110" rx="7" ry="8" fill="url(#lvSteel)"/>' +
+        '<path d="M7 106 L43 106 L43 140 C43 155 35 165 25 169 C15 165 7 155 7 140 Z" fill="url(#lvSteel)" stroke="rgba(15,15,20,.45)" stroke-width="1"/>' +
+        '<path d="M22 110 L28 110 L28 162 L22 162 Z M11 128 L39 128 L39 134 L11 134 Z" fill="url(#lvCrimson)" opacity=".85"/>' +
+        '<circle cx="25" cy="131" r="4.5" fill="url(#lvGold)"/>' +
+        '</g>' +
+        '<g class="a-bob2">' +
+        '<path d="M77 118 C77 107 83 100 94 100 C105 100 111 107 111 118 L115 174 L73 174 Z" fill="#2e2230"/>' +
+        '<path d="M94 104 L94 170" stroke="rgba(233,185,73,.35)" stroke-width="1.6"/>' +
+        '<path d="M94 76 C85 76 81 85 82 96 L106 96 C107 85 103 76 94 76 Z" fill="#241a26"/>' +
+        '<ellipse cx="94" cy="89" rx="6" ry="7" fill="#0d0a10"/><circle cx="91.5" cy="88" r="1.3" fill="#ffb347"/><circle cx="96.5" cy="88" r="1.3" fill="#ffb347"/>' +
+        '<rect x="113" y="82" width="3" height="92" fill="#4a3220"/><circle cx="114.5" cy="77" r="9" fill="rgba(233,185,73,.25)"/><circle cx="114.5" cy="77" r="5.5" fill="url(#lvGold)"/>' +
+        '<path d="M108 116 C112 122 114 128 114 134 L107 133 C106 127 105 121 104 118 Z" fill="#241a26"/>' +
+        '<path d="M73 128 L86 125 L88 137 L75 140 Z" fill="#5e1a14" stroke="url(#lvGold)" stroke-width=".8"/><circle cx="81" cy="131" r="1.6" fill="url(#lvGold)"/>' +
+        '<path d="M79 116 C76 121 75 126 76 131 L83 129 C82 124 83 119 85 116 Z" fill="#241a26"/>' +
+        '</g>' +
+        '<g class="a-bob3">' +
+        '<path d="M43 152 C43 139 50 131 61 131 C72 131 79 139 79 152 L81 174 L41 174 Z" fill="#23211e"/>' +
+        '<circle cx="61" cy="122" r="10.5" fill="#23211e"/><ellipse cx="61" cy="124" rx="6.5" ry="7" fill="#0d0b09"/><circle cx="58.5" cy="123" r="1.2" fill="#ffb347"/><circle cx="63.5" cy="123" r="1.2" fill="#ffb347"/>' +
+        '<path d="M76 148 C82 146 87 142 89 137 L94 141 C91 149 85 154 78 156 Z" fill="#23211e"/>' +
+        '<path d="M93 133 L103 127 L104 131 L95 139 Z" fill="url(#lvBlade)"/><path d="M88 138 L95 135 L97 139 L90 142 Z" fill="#2c2320"/>' +
+        '<ellipse cx="47" cy="173" rx="9" ry="5" fill="#191713"/><path d="M36 172 L46 172 L47 178 L35 178 Z" fill="#141210"/>' +
+        '<path d="M70 168 C73 172 78 174 82 173 L81 168 C77 166 73 166 70 168 Z" fill="url(#lvSkin)"/>' +
+        '</g>' +
+        '</svg>';
+      var ARMY_UNDEAD_SVG =
+        '<svg viewBox="-6 -8 132 196" aria-hidden="true" focusable="false">' +
+        '<defs>' +
+        '<radialGradient id="udAura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(190,215,255,.3)"/><stop offset=".6" stop-color="rgba(120,140,180,.12)"/><stop offset="1" stop-color="rgba(120,140,180,0)"/></radialGradient>' +
+        '<linearGradient id="udGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d06e"/><stop offset=".55" stop-color="#c1912f"/><stop offset="1" stop-color="#7c5510"/></linearGradient>' +
+        '<linearGradient id="udBone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2ecdc"/><stop offset=".6" stop-color="#c4bba2"/><stop offset="1" stop-color="#7e7663"/></linearGradient>' +
+        '<linearGradient id="udIron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#83838f"/><stop offset=".5" stop-color="#43434c"/><stop offset="1" stop-color="#1b1b20"/></linearGradient>' +
+        '<linearGradient id="udCloakG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e36"/><stop offset="1" stop-color="#08080b"/></linearGradient>' +
+        '<linearGradient id="udBlade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d5d5db"/><stop offset=".55" stop-color="#8d8d96"/><stop offset="1" stop-color="#5c5148"/></linearGradient>' +
+        '<linearGradient id="udHorse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26262e"/><stop offset="1" stop-color="#0c0c10"/></linearGradient>' +
+        '</defs>' +
+        '<ellipse cx="60" cy="181" rx="46" ry="5" fill="rgba(0,0,0,.55)"/>' +
+        '<ellipse cx="60" cy="88" rx="56" ry="72" fill="url(#udAura)"/>' +
+        '<g class="a-cav">' +
+        '<path d="M8 102 C2 112 2 126 6 136 L12 132 C9 122 10 111 13 104 Z" fill="url(#udHorse)"/>' +
+        '<path d="M6 108 C6 99 15 94 26 94 L45 94 C53 94 57 100 56 108 L55 115 L7 115 Z" fill="url(#udHorse)"/>' +
+        '<path d="M45 94 L58 79 C61 76 65 78 64 83 L59 95 Z" fill="url(#udHorse)"/><path d="M57 79 L59 73 L62 78 Z" fill="url(#udHorse)"/>' +
+        '<path d="M12 115 L11 150 L16 150 L18 115 Z M27 115 L27 150 L32 150 L33 115 Z M42 115 L43 150 L48 150 L48 115 Z" fill="url(#udHorse)"/>' +
+        '<path d="M14 95 L48 95 L50 107 L12 107 Z" fill="#101013"/><path d="M12 107 L50 107" stroke="url(#udBone)" stroke-width="1.6"/>' +
+        '<path d="M25 94 L23 110 L29 110 L31 98 L37 110 L43 110 L41 94 Z" fill="#0c0c0f"/>' +
+        '<path d="M26 72 C26 66 30 62 34 62 C38 62 42 66 42 72 L43 94 L25 94 Z" fill="url(#udIron)"/>' +
+        '<path d="M17 74 L27 74 L27 89 C27 94 22 97 17 95 Z" fill="#101013" stroke="url(#udBone)" stroke-width="1.2"/><circle cx="22" cy="82" r="3" fill="url(#udBone)"/>' +
+        '<circle cx="34" cy="55" r="7" fill="url(#udBone)"/><circle cx="31.5" cy="55" r="1.6" fill="#0a0a0c"/><circle cx="36.5" cy="55" r="1.6" fill="#0a0a0c"/><path d="M27 55 C27 48 41 48 41 55 L42 58 L26 58 Z" fill="url(#udIron)"/><path d="M34 49 C33 43 36 39 41 38 L42 44 C38 45 36 47 36 50 Z" fill="#0c0c0f"/>' +
+        '<rect x="48" y="42" width="3" height="98" fill="#2a2320"/><path d="M46.5 42 L52.5 42 L49.5 31 Z" fill="url(#udBone)"/>' +
+        '<path d="M41 74 C45 78 47 82 47 87 L42 86 C41 82 40 78 39 76 Z" fill="url(#udIron)"/>' +
+        '</g>' +
+        '<g class="a-rif">' +
+        '<path d="M84 126 L83 152 L88 152 L90 133 L94 152 L99 152 L98 126 Z" fill="#101013"/>' +
+        '<path d="M82 94 C82 87 86 82 91 82 C96 82 100 87 100 94 L101 126 L81 126 Z" fill="#17171b"/>' +
+        '<path d="M81 112 L101 112 L101 116 L81 116 Z" fill="#000000"/>' +
+        '<circle cx="91" cy="74" r="7.5" fill="url(#udBone)"/><circle cx="88" cy="74" r="1.7" fill="#0a0a0c"/><circle cx="94" cy="74" r="1.7" fill="#0a0a0c"/><path d="M83 72 C83 66 99 66 99 72 L99 74 L83 74 Z" fill="#0c0c0f"/><rect x="81" y="73.5" width="21" height="2.6" fill="#0c0c0f"/>' +
+        '<g transform="rotate(6 98 108)"><rect x="96" y="44" width="4.5" height="64" fill="#241c14"/><rect x="97.5" y="34" width="2" height="16" fill="url(#udBlade)"/></g>' +
+        '<path d="M98 94 C103 98 105 104 104 111 L97 109 C97 103 96 98 95 95 Z" fill="#17171b"/>' +
+        '</g>' +
+        '<g class="k-cloak"><path d="M37 54 C29 92 27 130 30 168 L38 160 L46 169 L54 161 L62 170 L70 161 L78 169 L86 160 L90 168 C93 130 91 92 83 54 C73 45 47 45 37 54 Z" fill="url(#udCloakG)"/><path d="M41 66 C36 96 35 126 37 156 M79 66 C84 96 85 126 83 156" stroke="rgba(220,225,235,.10)" stroke-width="2.4" fill="none"/></g>' +
+        '<g><path d="M45 126 L43 166 L53 166 L55 130 Z" fill="url(#udIron)"/><path d="M65 130 L67 166 L77 166 L75 126 Z" fill="url(#udIron)"/>' +
+        '<path d="M46 140 L54 140 M66 140 L76 140" stroke="url(#udBone)" stroke-width="2"/>' +
+        '<path d="M41 166 L55 166 L58 176 L39 176 Z" fill="#131316"/><path d="M65 166 L79 166 L81 176 L62 176 Z" fill="#131316"/></g>' +
+        '<g class="k-torso">' +
+        '<path d="M39 62 C39 51 48 44 60 44 C72 44 81 51 81 62 L83 106 C83 117 74 122 60 122 C46 122 37 117 37 106 Z" fill="url(#udIron)"/>' +
+        '<path d="M46 56 C53 52 67 52 74 56 M45 66 C53 62 67 62 75 66 M46 76 C53 72 67 72 74 76" stroke="url(#udBone)" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+        '<path d="M43 62 C51 74 69 74 77 62" stroke="#8a6d2f" stroke-width="2.6" fill="none"/><circle cx="60" cy="76" r="4.4" fill="#1c1c22" stroke="#8a6d2f" stroke-width="1.1"/><circle cx="60" cy="76" r="1.8" fill="#cfe8ff"/>' +
+        '<path d="M37 104 L83 104 L82 113 L38 113 Z" fill="#101013"/><rect x="53" y="105" width="14" height="8" fill="#3c3c45"/>' +
+        '<path d="M41 46 C50 39 70 39 79 46 L82 54 C70 48 50 48 38 54 Z" fill="#0c0c0f"/>' +
+        '<ellipse cx="34" cy="60" rx="11" ry="12" fill="url(#udIron)"/><path d="M24 52 L20 40 L29 48 M34 47 L35 35 L40 46 M44 50 L49 41 L48 53" fill="url(#udIron)" stroke="rgba(0,0,0,.6)" stroke-width="1"/><circle cx="34" cy="56" r="3.2" fill="url(#udBone)"/>' +
+        '<path d="M30 66 C24 80 22 92 24 104 L36 104 C35 92 36 80 39 70 Z" fill="#17171b"/>' +
+        '<path d="M22 101 L38 101 L38 110 L22 110 Z" fill="#17171b"/><path d="M20 108 C19 114 23 119 28 118 L30 109 Z" fill="url(#udBone)"/>' +
+        '</g>' +
+        '<g class="k-swordarm">' +
+        '<path d="M93 58 L93 -4" stroke="rgba(190,215,255,.20)" stroke-width="7" stroke-linecap="round"/>' +
+        '<ellipse cx="86" cy="60" rx="11" ry="12" fill="url(#udIron)"/><path d="M76 52 L72 40 L81 48 M86 47 L87 35 L92 46 M96 50 L101 41 L100 53" fill="url(#udIron)" stroke="rgba(0,0,0,.6)" stroke-width="1"/><circle cx="86" cy="56" r="3.2" fill="url(#udBone)"/>' +
+        '<path d="M85 64 C91 60 94 55 95 49 L103 54 C101 64 97 71 91 76 Z" fill="#17171b"/>' +
+        '<path d="M88 50 L88 -2 L93 -12 L98 -2 L98 50 Z" fill="url(#udBlade)" stroke="rgba(0,0,0,.55)" stroke-width=".8" stroke-linejoin="round"/><path d="M96 28 L94 34 M96 6 L94 11" stroke="#7a4a28" stroke-width="1.4"/>' +
+        '<rect x="80" y="50" width="26" height="5.5" rx="2.8" fill="#3c3c45"/>' +
+        '<rect x="90.5" y="55.5" width="5" height="11" fill="#0c0c0f"/>' +
+        '<circle cx="93" cy="61" r="6" fill="url(#udBone)"/><path d="M88 58 L98 58 M88 63 L98 63" stroke="rgba(40,34,24,.6)" stroke-width="1.2"/>' +
+        '<circle cx="93" cy="70" r="3.6" fill="#33333b"/>' +
+        '</g>' +
+        '<g class="k-head">' +
+        '<rect x="53" y="32" width="14" height="12" fill="#a89e88"/>' +
+        '<path d="M45 13 C45 5 52 1 60 1 C68 1 75 5 75 13 L74 25 C74 31 72 35 69 37 L69 44 L51 44 L51 37 C48 35 46 31 46 25 Z" fill="url(#udBone)"/>' +
+        '<ellipse cx="52.6" cy="22" rx="4.4" ry="5" fill="#070708"/><ellipse cx="67.4" cy="22" rx="4.4" ry="5" fill="#070708"/>' +
+        '<g class="k-eyes"><circle cx="52.6" cy="22.4" r="1.8" fill="#eaf6ff"/><circle cx="67.4" cy="22.4" r="1.8" fill="#eaf6ff"/></g>' +
+        '<path d="M60 27 L57.4 33 L62.6 33 Z" fill="#070708"/>' +
+        '<path d="M52 38 L68 38 M53.5 38 L53.5 43 M58 38 L58 43.6 M62 38 L62 43.6 M66.5 38 L66.5 43" stroke="rgba(60,53,40,.75)" stroke-width="1.3"/>' +
+        '<path d="M64 8 L67 16 L64 21" stroke="rgba(70,62,48,.6)" stroke-width="1.2" fill="none"/>' +
+        '<path d="M43 11 L45 -11 L53 6 L60 -14 L67 6 L75 -11 L77 11 L75 16 L45 16 Z" fill="url(#udGold)" stroke="#6d4c0d" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<circle cx="60" cy="10" r="2.3" fill="#101014"/><circle cx="50" cy="11.4" r="1.5" fill="#101014"/><circle cx="70" cy="11.4" r="1.5" fill="#101014"/>' +
+        '</g>' +
+        '<g class="a-bob1">' +
+        '<rect x="45" y="62" width="3" height="112" fill="#2a2320"/><path d="M43.5 62 L49.5 62 L46.5 50 Z" fill="url(#udBone)"/>' +
+        '<path d="M14 170 L30 170 L31 178 L12 178 Z" fill="#131316"/><path d="M32 170 L44 170 L45 178 L31 178 Z" fill="#131316"/>' +
+        '<circle cx="25" cy="94" r="8" fill="url(#udBone)"/><circle cx="22" cy="94" r="1.7" fill="#0a0a0c"/><circle cx="28" cy="94" r="1.7" fill="#0a0a0c"/><path d="M17 94 C17 86 33 86 33 94 L34 97 L16 97 Z" fill="url(#udIron)"/><rect x="24" y="94" width="2" height="7" fill="#1b1b20"/>' +
+        '<ellipse cx="43" cy="110" rx="7" ry="8" fill="url(#udIron)"/>' +
+        '<path d="M7 106 L43 106 L43 140 C43 155 35 165 25 169 C15 165 7 155 7 140 Z" fill="url(#udIron)" stroke="rgba(0,0,0,.6)" stroke-width="1"/>' +
+        '<circle cx="25" cy="126" r="6.5" fill="url(#udBone)"/><circle cx="22.8" cy="125" r="1.5" fill="#0a0a0c"/><circle cx="27.2" cy="125" r="1.5" fill="#0a0a0c"/><path d="M14 148 L36 148 M17 143 L33 153 M33 143 L17 153" stroke="url(#udBone)" stroke-width="2.4" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob2">' +
+        '<path d="M77 118 C77 107 83 100 94 100 C105 100 111 107 111 118 L115 174 L73 174 Z" fill="#0c0c0f"/>' +
+        '<path d="M94 104 L94 170" stroke="rgba(220,228,240,.22)" stroke-width="1.6"/>' +
+        '<path d="M94 76 C85 76 81 85 82 96 L106 96 C107 85 103 76 94 76 Z" fill="#060608"/>' +
+        '<ellipse cx="94" cy="89" rx="6" ry="7" fill="#020203"/><g class="k-eyes"><circle cx="91.5" cy="88" r="1.3" fill="#eaf6ff"/><circle cx="96.5" cy="88" r="1.3" fill="#eaf6ff"/></g>' +
+        '<rect x="113" y="82" width="3" height="92" fill="#1d1712"/><circle cx="114.5" cy="77" r="9" fill="rgba(190,215,255,.18)"/><circle cx="114.5" cy="77" r="5.5" fill="#dfe9f5"/>' +
+        '<path d="M108 116 C112 122 114 128 114 134 L107 133 C106 127 105 121 104 118 Z" fill="#060608"/>' +
+        '<path d="M73 128 L86 125 L88 137 L75 140 Z" fill="#101013" stroke="#8a6d2f" stroke-width=".8"/><circle cx="81" cy="131" r="1.6" fill="#8a6d2f"/>' +
+        '<path d="M79 116 C76 121 75 126 76 131 L83 129 C82 124 83 119 85 116 Z" fill="#060608"/>' +
+        '</g>' +
+        '<g class="a-bob3">' +
+        '<path d="M43 152 C43 139 50 131 61 131 C72 131 79 139 79 152 L81 174 L41 174 Z" fill="#0a0a0d"/>' +
+        '<circle cx="61" cy="122" r="10.5" fill="#0a0a0d"/><ellipse cx="61" cy="124" rx="6.5" ry="7" fill="#020203"/><g class="k-eyes"><circle cx="58.5" cy="123" r="1.2" fill="#eaf6ff"/><circle cx="63.5" cy="123" r="1.2" fill="#eaf6ff"/></g>' +
+        '<path d="M76 148 C82 146 87 142 89 137 L94 141 C91 149 85 154 78 156 Z" fill="#0a0a0d"/>' +
+        '<path d="M93 133 L103 127 L104 131 L95 139 Z" fill="url(#udBlade)"/><path d="M88 138 L95 135 L97 139 L90 142 Z" fill="#0c0c0f"/>' +
+        '<ellipse cx="47" cy="173" rx="9" ry="5" fill="#060608"/><path d="M36 172 L46 172 L47 178 L35 178 Z" fill="#050506"/>' +
+        '<path d="M70 168 C73 172 78 174 82 173 L81 168 C77 166 73 166 70 168 Z" fill="url(#udBone)"/>' +
+        '</g>' +
+        '</svg>';
+
+      var ARMIES = {
+        0: '<span class="king-figure king-living" role="img" aria-label="The Living army in one card — the king in crimson and gold at the centre, sword held up, with his whole army around him: cavalry with a lance, a rifleman, shield infantry, a robed disruptor and a hooded spy, all stirring and shifting, never idle">' + ARMY_LIVING_SVG + '</span>',
+        1: '<span class="king-figure king-undead" role="img" aria-label="The Undead army in one card — the skeleton king in black and bone white at the centre, sword held up, with his whole risen army around him: cavalry with a lance, a rifleman, shield infantry, a robed disruptor and a hooded spy, all stirring and shifting, never idle">' + ARMY_UNDEAD_SVG + '</span>'
       };
       /* Panel pool icons — line icons in the same hand as ICONS above. */
       var POOL_ICONS = {
@@ -1329,11 +1567,16 @@
       }
       S = freshState();
 
-      function log(html) { S.log.unshift(html); if (S.log.length > 60) S.log.pop(); }
+      function log(html) { S.log.unshift(html); if (S.log.length > 150) S.log.pop(); }
       function who(p) { return '<span class="who' + p + '">' + PLAYER_SHORT[p] + "</span>"; }
       // p is a faction index (0 Living, 1 Undead); these map it back to the player who picked it.
       function playerOfFaction(p) { return S.playerFaction.indexOf(p); }
-      function playerLabel(p) { return "Player " + (playerOfFaction(p) + 1) + " · " + PLAYER_NAMES[p]; }
+      function playerLabel(p) {
+        // In a solo game, name the sides the way the player thinks of them:
+        // "You" and "The AI" — never a bare "Player 2" for the computer.
+        if (S.mode === "1p") return (playerOfFaction(p) === 0 ? "You" : "The AI") + " · " + PLAYER_NAMES[p];
+        return "Player " + (playerOfFaction(p) + 1) + " · " + PLAYER_NAMES[p];
+      }
       function callerFaction() { return S.playerFaction[S.tossCaller]; }
 
       /* ================= Rules engine ================= */
@@ -1382,15 +1625,17 @@
             if (S.board[nIdx]) {
               // Occupied: cavalry may jump it at dist 1 when heading to dist 2;
               // a Spy may NOT jump — any occupied square blocks its path.
-              // Nobody may land on an occupied square by moving.
-              // THE LINE HOLDS: an enemy infantry standing in a Shield
-              // Formation cannot be jumped at all — the whole 2-square move
-              // in that direction is illegal, so the line cannot be
-              // trampled either. A lone infantry, and every other unit,
-              // can still be jumped as normal.
+              // Nobody may land on an occupied square by moving — so a
+              // cavalry jump (and any Trample) is only ever legal when
+              // the square BEYOND the jumped unit is empty.
+              // THE LINE HOLDS: an infantry standing in a Shield
+              // Formation — friend or foe — cannot be jumped at all: the
+              // whole 2-square move in that direction is illegal, so the
+              // line cannot be trampled either. A lone infantry, and
+              // every other unit, can still be jumped as normal.
               if (u.t === "cav" && dist === 1) {
                 var midU = S.board[nIdx];
-                if (midU && midU.p !== u.p && midU.t === "inf" && shieldMembers(midU.p).has(nIdx)) break;
+                if (midU && midU.t === "inf" && shieldMembers(midU.p).has(nIdx)) break;
                 continue;
               }
               break;
@@ -1424,23 +1669,34 @@
       }
       function isDisrupted(idx) { return isDisruptedOn(S.board, idx); }
 
-      // Trample: when cavalry makes a 2-square move and jumps over an
-      // ENEMY unit on the square in between, that unit is eliminated as
-      // part of the move and the cavalry lands on its destination square
-      // as normal — it is a move, not an attack, so the cavalry does not
-      // also attack that turn. Trample can eliminate infantry, cavalry,
-      // riflemen and Spies. It can NEVER eliminate a Disruptor — only a
-      // Spy can kill one, so jumping over a Disruptor tramples nothing
-      // and is just a normal jump. A disrupted cavalry cannot trample,
-      // consistent with it not being able to attack. THE LINE HOLDS: an
-      // infantry in a Shield Formation can never be trampled — legalMoves
-      // already refuses the jump itself, and this check keeps the rule
-      // true however a move reaches this function (AI simulation, a
-      // remote guest's move, a direct doMove). A formation is judged on
-      // the board passed in, at the moment of the move: drop below 3
-      // connected infantry and the protection is gone at once. Returns
-      // the index of the trampled unit, or -1 when the move tramples
-      // nothing.
+      // Trample: when cavalry makes a 2-square move and jumps over a
+      // unit on the square in between, that unit is eliminated as part
+      // of the move and the cavalry lands on its destination square as
+      // normal — it is a move, not an attack, so the cavalry does not
+      // also attack that turn. FRIENDLY FIRE: the jumped unit dies
+      // whoever it belongs to — a knight that leaps its OWN infantry,
+      // cavalry, rifleman or Spy tramples it exactly as it would an
+      // enemy, so a careless charge through your own lines costs you
+      // the unit. (Sim-tested, 500 games a side against the old rule:
+      // win split 36.2%/36.8% vs 36.8%/37.4%, draws 27.0% vs 25.8%,
+      // tramples 1.24/game both ways, and exactly ONE friendly trample
+      // in 500 games — the rule is symmetric, the AI prices its own
+      // blood at full value and essentially never pays it, and the
+      // balance does not move.) Trample can eliminate infantry, cavalry, riflemen and
+      // Spies of either side. It can NEVER eliminate a Disruptor — only
+      // a Spy can kill one, so jumping over a Disruptor tramples
+      // nothing and is just a normal jump. A disrupted cavalry cannot
+      // trample, consistent with it not being able to attack. THE LINE
+      // HOLDS: an infantry in a Shield Formation can never be trampled
+      // or even jumped — legalMoves already refuses the jump itself,
+      // and this check keeps the rule true however a move reaches this
+      // function (AI simulation, a remote guest's move, a direct
+      // doMove). A formation is judged on the board passed in, at the
+      // moment of the move: drop below 3 connected infantry and the
+      // protection is gone at once. And a jump only exists at all when
+      // the landing square beyond the victim is empty — legalMoves
+      // never offers an occupied landing. Returns the index of the
+      // trampled unit, or -1 when the move tramples nothing.
       function trampleOn(board, fromIdx, toIdx) {
         var u = board[fromIdx];
         if (!u || u.t !== "cav") return -1;
@@ -1448,7 +1704,7 @@
         if (Math.max(Math.abs(dr), Math.abs(dc)) !== 2) return -1; // only a full 2-square jump
         var mid = (rowOf(fromIdx) + dr / 2) * BS + (colOf(fromIdx) + dc / 2);
         var v = board[mid];
-        if (!v || v.p === u.p || v.t === "dis") return -1;
+        if (!v || v.t === "dis") return -1;
         if (v.t === "inf" && shieldMembersOn(board, v.p).has(mid)) return -1; // The Line Holds
         if (isDisruptedOn(board, fromIdx)) return -1;
         return mid;
@@ -1619,9 +1875,46 @@
         if (typeof syncUnits === "function") syncUnits();
         if (typeof syncSceneTheme === "function") syncSceneTheme();
         renderPanel();
-        sendState();
+        renderDeployDock();
         scheduleAI();
         audioEvents();
+        sendState();
+        renderBoardLog();
+      }
+      /* The battle log lives in its own strip fixed at the bottom of the
+         board (see #board-log in the page), so it is on screen from the
+         coin toss onward — deployment placements included — and never
+         scrolls away with the command panel. Newest entry first. */
+      function renderBoardLog() {
+        var el = document.getElementById("board-log-list");
+        if (!el) return;
+        if (!S.log.length) {
+          el.innerHTML = '<li class="board-log-empty">The log starts with the coin toss and deployment.</li>';
+          return;
+        }
+        el.innerHTML = S.log.map(function (e) { return "<li>" + e + "</li>"; }).join("");
+      }
+
+      /* The deploy dock sits directly under the board. During deployment,
+         on the local player's turn, the unit cards live here — choosing a
+         unit never means scrolling down to the side panel. The cards mirror
+         the panel's pool buttons and share their click handler; the panel
+         keeps its own copy for the full deploy view. */
+      function renderDeployDock() {
+        var el = document.getElementById("deploy-dock");
+        if (!el) return;
+        if (S.phase !== "deploy" || !humanTurn()) { el.hidden = true; el.innerHTML = ""; return; }
+        var p = S.current;
+        var toPlace = Math.min(2 - S.placedThisTurn, poolTotal(p));
+        el.hidden = false;
+        el.innerHTML = '<div class="dock-head"><span>' + playerLabel(p) + ' — choose a unit</span>' +
+          '<span class="sub">Place ' + toPlace + " more this turn · " + poolTotal(p) + " left · then tap a square</span></div>" +
+          '<div class="pool">' + ["inf", "cav", "rif", "dis", "spy"].map(function (t) {
+            var left = S.pools[p][t];
+            return '<button class="pool-btn p' + p + (S.deployType === t ? " selected" : "") + '" data-act="type" data-v="' + t + '"' + (left === 0 ? " disabled" : "") + ">" +
+              POOL_ICONS[t] + typeName(p, t) + '<span class="count">× ' + left + " left</span></button>";
+          }).join("") + "</div>" +
+          '<div class="btn-row"><button class="btn" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo placement</button></div>";
       }
 
       /* ================= Sound event watchers =================
@@ -1640,9 +1933,23 @@
         for (i = 0; i < CELLS; i++) {
           if (S.board[i] && isDisrupted(i)) now[i] = 1;
         }
+        var anyNewDisrupted = false;
         for (k in now) {
-          if (!sndPrevDisrupted[k]) { AUDIO.sfx("pageFlip"); break; }
+          if (!sndPrevDisrupted[k]) {
+            anyNewDisrupted = true;
+            var du = S.board[k];
+            // Log each fresh disruption once. The dz flag rides on the unit
+            // itself (and through online state sync), so the same disruption
+            // is never announced twice; it clears when the unit steps out of
+            // the Disruptor's shadow, so a later re-disruption logs again.
+            if (du && !du.dz) {
+              du.dz = true;
+              log(who(du.p) + " " + typeName(du.p, du.t).toLowerCase() + " at " + coord(parseInt(k, 10)) + " is disrupted — it cannot attack.");
+            }
+          }
         }
+        if (anyNewDisrupted) AUDIO.sfx("pageFlip");
+        for (i = 0; i < CELLS; i++) { var cu = S.board[i]; if (cu && cu.dz && !now[i]) delete cu.dz; }
         sndPrevDisrupted = now;
         // A Shield Formation forming — a faction's shield set gaining a
         // member it did not have last render — sounds the shield wall.
@@ -1697,15 +2004,15 @@
       function renderPanel() {
         var h = "";
         if (S.phase === "setup") {
-          h += '<div class="panel-logo"><img src="' + "assets/logo-crossed-swords.webp" + '" alt="Conquest logo — two crossed silver swords on black" width="112" height="112" /></div>';
+          h += '<div class="panel-logo"><img src="' + "assets/logo-knight-banner.webp" + '" alt="Conquest logo — white silhouette of a knight holding a planted banner with his sword raised, the banner bearing the Mr. Tofu sigil in black: a cat in profile holding a cigar" width="112" height="112" /><div class="game-title">CONQUEST</div><p class="game-tagline">Conquer your enemies</p></div>';
           h += "<h2>Game mode</h2>";
-          h += '<button class="choice-card' + (S.mode === "2p" ? " selected" : "") + '" data-act="mode" data-v="2p"><strong>2 Players — pass and play</strong><span>Two commanders, one device. Take turns on this screen, exactly as before.</span>' + (S.mode === "2p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
-          h += '<button class="choice-card' + (S.mode === "1p" ? " selected" : "") + '" data-act="mode" data-v="1p"><strong>1 Player — vs AI</strong><span>Play solo against the computer. You are Player 1; the AI commands the other faction and takes its turns automatically.</span>' + (S.mode === "1p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
-          h += '<button class="choice-card' + (S.mode === "online" ? " selected" : "") + '" data-act="mode" data-v="online"><strong>Online — play a friend anywhere</strong><span>Over the internet via a free game relay, no account needed. One player creates a room and shares the code; the other joins with it.</span>' + (S.mode === "online" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+          h += '<button class="choice-card' + (S.mode === "2p" ? " selected" : "") + '" data-act="mode" data-v="2p"><strong>2 Players — pass and play</strong><span>Two commanders, one device. Take turns on this screen.</span>' + (S.mode === "2p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+          h += '<button class="choice-card' + (S.mode === "1p" ? " selected" : "") + '" data-act="mode" data-v="1p"><strong>1 Player — vs AI</strong><span>Solo against the computer. You are Player 1; the AI plays the other side and takes its own turns.</span>' + (S.mode === "1p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+          h += '<button class="choice-card' + (S.mode === "online" ? " selected" : "") + '" data-act="mode" data-v="online"><strong>Online — play a friend anywhere</strong><span>Play a friend over the internet, no account needed. One player creates a room and shares the code; the other joins with it.</span>' + (S.mode === "online" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           if (S.mode === "1p") {
             h += '<h2 style="margin-top:16px;">AI difficulty</h2>';
-            [["easy", "Easy", "For learning the game. The AI still takes free kills and punishes units left right next to it, but it does not plan ahead — outplay it and you will win."],
-              ["medium", "Medium", "A tough fight. The AI takes winning trades, protects its riflemen, builds Shield Formations, hunts exposed units and sets up kills a turn ahead. Leave a unit hanging and you will lose it."],
+            [["easy", "Easy", "For learning. Takes free kills, but does not plan ahead."],
+              ["medium", "Medium", "A tough fight. Takes winning trades, guards its riflemen, builds Shield Formations, sets up kills a turn ahead."],
               ["hard", "Hard — Brutal", "It's meant to kick your ass in every way possible."]].forEach(function (d) {
               var selD = S.aiDifficulty === d[0];
               h += '<button class="choice-card' + (selD ? " selected" : "") + '" data-act="difficulty" data-v="' + d[0] + '"><strong>' + d[1] + '</strong><span>' + d[2] + '</span>' + (selD ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
@@ -1729,20 +2036,20 @@
           }
           h += '<h2 style="margin-top:16px;">' + (S.mode === "1p" ? "Choose your faction" : "Choose your factions") + "</h2>";
           h += S.mode === "1p"
-            ? "<p><strong>Pick the army you will command</strong> — the AI takes the other. Both armies are identical unit for unit: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies — 13 units each.</p>"
-            : "<p><strong>Player 1 picks a faction first</strong> — Player 2 takes the other army. Both armies are identical unit for unit: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies — 13 units each.</p>";
+            ? "<p><strong>Pick your army</strong> — the AI takes the other. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies.</p>"
+            : "<p><strong>Player 1 picks first</strong> — Player 2 takes the other army. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies.</p>";
           [0, 1].forEach(function (f) {
             var sel = S.factionPick === f;
             h += '<button class="choice-card' + (sel ? " selected" : "") + '" data-act="faction" data-v="' + f + '">' +
-              '<span class="pick-head"><span class="piece-lg p' + f + '">' + KINGS[f] + "</span>" +
+              '<span class="pick-head"><span class="piece-lg p' + f + '">' + ARMIES[f] + "</span>" +
               "<strong>" + PLAYER_NAMES[f] + "</strong></span>" +
               "<span>" + (f === 0
-                ? "The new king's army, holding the throne against the dead. Same units, same rules as the Undead."
-                : "The fallen king's army, risen to take back his crown. Same units, same rules as the Living.") + "</span>" +
+                ? "The new king's army, holding the throne against the dead."
+                : "The fallen king's army, risen to take back his crown.") + "</span>" +
               (sel ? '<span class="pick-tag">' + (S.mode === "1p" ? "Your faction" : "Player 1's faction") + "</span>" : "") + "</button>";
           });
           h += '<h2 style="margin-top:16px;">Board theme</h2>';
-          h += "<p>Choose the board look — <strong>looks only</strong>, the game plays exactly the same either way.</p>";
+          h += "<p>Board look only — <strong>the game plays the same</strong> either way.</p>";
           [["battlefield", "Battlefield — Living", "Grass and mud — warm earthy greens and browns, a war-torn field."],
             ["graveyard", "Graveyard — Undead", "Black, white and grey — tombstones, mist and bone, dark and eerie."]].forEach(function (th) {
             var selT = (S.boardTheme || "battlefield") === th[0];
@@ -1750,16 +2057,16 @@
           });
           h += "<h2 style=\"margin-top:16px;\">Who calls the coin toss?</h2>";
           h += S.mode === "1p"
-            ? "<p>Pick who calls Heads or Tails — you, or the AI. The caller makes the call and flips the coin — the other side holds the opposite face.</p>"
-            : "<p>Pick which player calls Heads or Tails. The caller makes the call and flips the coin — the other player holds the opposite side.</p>";
+            ? "<p>Who calls it — you, or the AI? The caller calls Heads or Tails and flips. The other side holds the opposite face.</p>"
+            : "<p>Who calls it? The caller calls Heads or Tails and flips. The other player holds the opposite face.</p>";
           [0, 1].forEach(function (pl) {
             var f = S.playerFaction[pl];
             var selC = S.tossCaller === pl;
             var whoC = S.mode === "1p" ? (pl === 0 ? "You call" : "The AI calls") : "Player " + (pl + 1) + " calls";
             var whoD = S.mode === "1p"
-              ? (pl === 0 ? "You (" + PLAYER_NAMES[f] + ") call Heads or Tails and flip the coin. The AI (" + PLAYER_NAMES[1 - f] + ") holds the other side."
-                          : "The AI (" + PLAYER_NAMES[f] + ") calls Heads or Tails and flips the coin. You (" + PLAYER_NAMES[1 - f] + ") hold the other side.")
-              : "Player " + (pl + 1) + " (" + PLAYER_NAMES[f] + ") calls Heads or Tails and flips the coin. Player " + (2 - pl) + " (" + PLAYER_NAMES[1 - f] + ") holds the other side.";
+              ? (pl === 0 ? "You call and flip. The AI holds the other side."
+                          : "The AI calls and flips. You hold the other side.")
+              : "Player " + (pl + 1) + " calls and flips. Player " + (2 - pl) + " holds the other side.";
             h += '<button class="choice-card' + (selC ? " selected" : "") + '" data-act="caller" data-v="' + pl + '">' +
               "<strong>" + whoC + "</strong>" +
               "<span>" + whoD + "</span>" +
@@ -1778,9 +2085,9 @@
         }
         else if (S.phase === "toss") {
           var cf = callerFaction(), of = 1 - cf;
-          h += '<div class="panel-logo"><img src="' + "assets/logo-crossed-swords.webp" + '" alt="Conquest logo — two crossed silver swords on black" width="112" height="112" /></div>';
+          h += '<div class="panel-logo"><img src="' + "assets/logo-knight-banner.webp" + '" alt="Conquest logo — white silhouette of a knight holding a planted banner with his sword raised, the banner bearing the Mr. Tofu sigil in black: a cat in profile holding a cigar" width="112" height="112" /><div class="game-title">CONQUEST</div><p class="game-tagline">Conquer your enemies</p></div>';
           h += "<h2>The Coin Toss</h2>";
-          h += '<p>Before deployment, the toss decides who picks the opening advantage. <strong>' + playerLabel(cf) + ' calls</strong> — ' + playerLabel(of) + ' takes the other side.</p>';
+          h += '<p>The winner of the toss picks the opening. <strong>' + playerLabel(cf) + ' calls</strong> — ' + playerLabel(of) + ' holds the other side.</p>';
           h += '<div class="coin-stage">' + coinHtml();
           h += '<div class="coin-legend"><span>' + COIN_HEADS_SVG + ' Heads — Skull</span><span>' + COIN_TAILS_SVG + ' Tails — Crossed Swords</span></div>';
           if (S.flipping) h += '<p class="muted">The coin is in the air…</p>';
@@ -1801,14 +2108,14 @@
         else if (S.phase === "choice") {
           var w = S.tossWinner;
           h += "<h2>" + playerLabel(w) + " wins the toss</h2>";
-          h += "<p>The winner chooses the opening advantage. The choice cannot be changed once declared.</p>";
+          h += "<p>The winner picks the opening. The pick is final.</p>";
           if (S.mode === "1p" && playerOfFaction(w) === 1) {
-            h += '<div class="ai-note">The AI won the toss and is choosing its opening…</div>';
+            h += '<div class="ai-note">The AI won the toss — it picks the opening itself. You will not be asked.</div>';
           } else if (S.mode === "online" && playerOfFaction(w) !== NET.myPlayer()) {
-            h += '<div class="ai-note">Your opponent won the toss and is choosing the opening…</div>';
+            h += '<div class="ai-note">Your opponent won the toss and is picking the opening…</div>';
           } else {
-            h += '<button class="choice-card" data-act="choose" data-v="first"><strong>Deploy First</strong><span>Deploy first — and take the first battle turn. Advantage: the first action of the war.</span></button>';
-            h += '<button class="choice-card" data-act="choose" data-v="second"><strong>Deploy Second</strong><span>Your opponent deploys first and strikes first, but you place last — with full sight of their completed formation. Advantage: the final word in deployment.</span></button>';
+            h += '<button class="choice-card" data-act="choose" data-v="first"><strong>Deploy First</strong><span>You place first — and take the first battle turn.</span></button>';
+            h += '<button class="choice-card" data-act="choose" data-v="second"><strong>Deploy Second</strong><span>Your opponent places first, but you place last — seeing their whole formation.</span></button>';
           }
           if (S.mode === "online") h += onlineBarHtml();
         }
@@ -1826,7 +2133,7 @@
               POOL_ICONS[t] + typeName(p, t) + '<span class="count">× ' + left + " left</span></button>";
           }).join("") + "</div>";
           h += '<div class="btn-row"><button class="btn" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo placement</button></div>";
-          h += '<p class="small muted">Deployment alternates two units at a time — the seventh and final turn places a single unit. Watch your opponent\'s formation and answer it. Placed units cannot be repositioned.</p>';
+          h += '<p class="small muted">Turns alternate: two units a turn, one on the last turn. Placed units cannot move. Watch the enemy formation and answer it.</p>';
           h += scoreboardHtml();
           if (S.mode === "online") h += onlineBarHtml();
         }
@@ -1845,14 +2152,14 @@
                 hintFor(su, S.selected) + "</div>";
             }
           } else {
-            h += '<p class="small muted">Tap one of your units to see its moves and attacks. Every marker carries a symbol as well as a colour, so the board reads by shape: a gold chevron floats over your selected unit, green ring-dot squares are moves, red crosshairs are attacks, a grey ✕ marks a blocked attack — attempting it still costs your turn. A cavalry move shown with a red stomp-arrow is a Trample: the jump kills the enemy it leaps over — but cavalry can never jump over an infantry in a Shield Formation (The Line Holds), so a formed line cannot be trampled. A unit with a violet burst badge is disrupted by an adjacent enemy Disruptor and cannot attack until it moves away. Spies hunt spies — a Spy can kill an adjacent enemy Spy in melee only once that Spy is Exposed; a hidden Spy cannot be targeted by a Spy. A Spy with a red eye badge is Exposed — it killed the enemy Disruptor, it can hunt normal units, and any unit can kill it. Riflemen shoot 1–2 squares with clear line of sight, and a legal shot always kills. After firing, a rifleman is unloaded — he wears an orange reload badge and must move (which reloads him) or spend a turn reloading before he can fire again.</p>';
+            h += '<p class="small muted">Tap one of your units to see its moves and attacks. Green = move · red = attack · grey ✕ = blocked — trying it still costs your turn. The Symbols card under the board explains every badge.</p>';
           }
           var selU = S.selected !== null ? S.board[S.selected] : null;
           if (isUnloaded(selU) && selU.p === bp && !(S.mode === "1p" && bp === aiFaction()) && !(S.mode === "online" && bp !== myFaction())) {
             h += '<div class="btn-row"><button class="btn primary" data-act="reload">Reload rifle — end turn loaded</button></div>';
           }
           if (S.armedBlocked !== null) {
-            h += '<div class="hint-box">That shot is blocked. Tap the target again to loose anyway — it will fail and end your turn.</div>';
+            h += '<div class="hint-box">That attack is blocked. Tap the target again to try anyway — it will fail and cost your turn.</div>';
           }
           h += '<div class="btn-row"><button class="btn danger' + (S.surrenderArmed ? " armed" : "") + '" data-act="surrender">' +
             (S.surrenderArmed ? "Tap again to confirm surrender" : "Surrender") + "</button></div>";
@@ -1870,19 +2177,18 @@
           h += '<div class="btn-row"><button class="btn primary" data-act="restart">Play again</button></div>';
           if (S.mode === "online") h += onlineBarHtml();
         }
-        h += logHtml();
         panelEl.innerHTML = h;
       }
 
       function hintFor(u, idx) {
         var base;
-        if (u.t === "inf") base = "Moves 1 square; attacks adjacent enemies and holds its square after a kill. Three or more in one continuous straight line form a Shield Formation (bronze badge), which blocks ALL rifleman shots at them — and THE LINE HOLDS: enemy cavalry cannot jump over a formation member, so it cannot be trampled either. Melee still kills them normally. Never disrupted — it can walk into a Disruptor's shadow and hunt the units sheltering there. Only a Spy can eliminate a Disruptor.";
-        else if (u.t === "cav") base = "Moves 1–2 squares and may jump one occupied square when moving 2 (jumping a friendly unit kills nothing). TWO ATTACK MODES — each is its whole action: (1) MELEE CHARGE — attack an adjacent enemy and advance into its square after the kill. (2) TRAMPLE — as his move, a 2-square jump over an enemy eliminates that unit as part of the move and the cavalry lands on the empty square beyond (the destination shows a red ring); the trample is the action — no attack after landing. Trample can kill infantry, cavalry, riflemen and Spies, but never a Disruptor, and never an infantry in a Shield Formation: THE LINE HOLDS — that jump is illegal; the line must be gone around, moved past 1 square at a time, or fought head-on with a Melee Charge. Disrupted by an adjacent enemy Disruptor — it can use neither attack mode while in its shadow. Only a Spy can eliminate a Disruptor.";
-        else if (u.t === "rif") base = "Moves 1 square; shoots 1–2 squares in any direction, including diagonally, with clear line of sight, and holds its square after a kill. A legal shot always eliminates its target. RELOAD: after firing he is unloaded and cannot fire again until he reloads — any move he makes reloads him automatically, or he can spend his whole turn reloading where he stands with the Reload button. While unloaded he wears an orange reload badge and has no attack targets at all. Shield Formation blocks all shots; it cannot eliminate a Disruptor or a Spy that is not Exposed, and it is disrupted by an adjacent enemy Disruptor. " + (u.u ? "State: Unloaded — move or reload to fire again." : "State: Loaded — ready to fire.");
-        else if (u.t === "dis") base = "Moves exactly 1 square. It cannot attack — but enemy Riflemen and Cavalry in its eight adjacent squares cannot attack while adjacent (they can still move). Infantry and Spies are never disrupted. Only an enemy Spy can eliminate it.";
-        else if (u.x) base = "EXPOSED — this Spy killed the enemy Disruptor and wears the red eye mark. It can now attack adjacent infantry, cavalry and riflemen and takes their square, like a melee unit — and it can be hunted in return: an enemy Spy can kill an Exposed Spy, and EVERY unit can now eliminate it, riflemen included — it has lost its protection from rifle fire. Never disrupted.";
-        else base = "Moves 1–2 squares but cannot jump or pass through occupied squares. A melee unit: it can attack an adjacent enemy Disruptor, or an adjacent enemy Spy that is EXPOSED — spies hunt spies only once the target has revealed itself; a hidden Spy cannot be targeted by a Spy — and takes the victim's square. Killing an enemy Spy does not expose it. The Spy that kills the Disruptor becomes EXPOSED (red eye mark): it can then also hunt infantry, cavalry and riflemen — but every unit, riflemen and enemy Spies included, can kill it. Never disrupted. Before it is Exposed, only Infantry and Cavalry can eliminate it in melee; riflemen cannot shoot one that is not Exposed. You field two — losing one does not end the hunt.";
-        if (idx !== undefined && isDisrupted(idx)) base += " This unit is DISRUPTED by an adjacent enemy Disruptor — it cannot attack right now, but it can still move away.";
+        if (u.t === "inf") base = "Move: 1 square. Attack: melee, kills an adjacent enemy and stays in place. Trait: 3+ in a straight line form a Shield Formation — rifle shots cannot hurt them, cavalry cannot jump them. Never disrupted. Beaten by: melee (rifles only outside a formation).";
+        else if (u.t === "cav") base = "Move: 1–2 squares; may jump one unit, only if the square beyond it is empty. Melee Charge: kills an adjacent enemy — riflemen included — and takes its square. Trample: a 2-square jump over a unit kills it, your own units too — never a Disruptor, never formation infantry. One attack per turn. Beaten by: melee and rifle fire.";
+        else if (u.t === "rif") base = "Move: 1 square — moving reloads him. Attack: shoots 1–2 squares with a clear line; a hit always kills. After firing he is unloaded: move, or Reload, before firing again. Cannot hurt: Shield Formations, Disruptors, hidden Spies. " + (u.u ? "Now: UNLOADED — move or Reload to fire again." : "Now: loaded, ready to fire.");
+        else if (u.t === "dis") base = "Move: 1 square. Attack: none — it never attacks. Trait: enemy riflemen and cavalry next to it cannot attack (they can still move). Beaten by: a Spy only.";
+        else if (u.x) base = "EXPOSED — this Spy killed the Disruptor. It can now hunt infantry, cavalry and riflemen too — but every unit can kill it, riflemen included. Never disrupted.";
+        else base = "Move: 1–2 squares; cannot jump. Attack: melee — the enemy Disruptor, or an Exposed enemy Spy; takes the victim's square. Killing the Disruptor makes it Exposed. Never disrupted. Fragile — Dies to any melee unit beside it.";
+        if (idx !== undefined && isDisrupted(idx)) base += " Now: DISRUPTED — cannot attack until it moves away from the Disruptor.";
         return base;
       }
 
@@ -1922,10 +2228,11 @@
         }, dur);
       }
       function doChoose(v) {
+        if (S.phase !== "choice" || S.tossWinner === null) return; // the opening is chosen exactly once, by the toss winner only
         S.firstDeployer = v === "first" ? S.tossWinner : 1 - S.tossWinner;
         S.current = S.firstDeployer;
         S.phase = "deploy";
-        log(who(S.tossWinner) + " chooses to deploy " + v + ". " + who(S.firstDeployer) + " deploys first and will strike first.");
+        log(who(S.tossWinner) + " chooses to deploy " + v + " — " + who(S.firstDeployer) + " strikes first.");
         render();
       }
       function deployAt(idx) {
@@ -1933,6 +2240,7 @@
         if (S.board[idx] || S.pools[p][S.deployType] <= 0) return false;
         S.board[idx] = { p: p, t: S.deployType };
         AUDIO.sfx("deploy");
+        log(who(p) + " " + typeName(p, S.deployType).toLowerCase() + " placed at " + coord(idx) + ".");
         S.pools[p][S.deployType]--;
         S.placedStack.push(idx);
         S.placedThisTurn++;
@@ -1982,7 +2290,7 @@
         aiTimer = setTimeout(function () {
           aiTimer = null;
           aiStep();
-        }, S.phase === "deploy" ? 800 : 1000);
+        }, S.phase === "deploy" ? 800 : (S.phase === "choice" ? 700 : 1000));
       }
       function aiStep() {
         if (!isAiTurn()) { render(); return; }
@@ -2138,8 +2446,7 @@
         else pick = greedyDeployPick(p) || templateDeployPick(p) || randomDeployPick(p);
         if (!pick) { render(); return; }
         S.deployType = pick.t;
-        deployAt(pick.idx);
-        log(who(p) + " (AI) deploys a " + typeName(p, pick.t).toLowerCase() + " at " + coord(pick.idx) + ".");
+        deployAt(pick.idx); // deployAt logs the placement, like every other placement
         render();
       }
       function cloneBoard() { return S.board.map(cloneUnit); }
@@ -2197,7 +2504,8 @@
           if (u.t === "cav" || u.t === "spy") { sim[a.to] = u; sim[a.from] = null; }
         }
         else if (a.kind === "move") {
-          // A cavalry Trample removes the jumped-over enemy as part of the move.
+          // A cavalry Trample removes the jumped-over unit as part of
+          // the move — enemy or friendly, whoever was under the leap.
           var tr = trampleOn(board, a.from, a.to);
           if (tr !== -1) sim[tr] = null;
           // RELOAD: a rifleman's move reloads him — he ends it LOADED.
@@ -2233,14 +2541,16 @@
           }
           // A Trample is a capture too: a cavalry jump that lands a kill
           // counts as a reply, priced by the victim minus the knight if
-          // it is recaptured on its landing square.
+          // it is recaptured on its landing square. Only an ENEMY victim
+          // counts — a jump that tramples the knight's own side is a
+          // blunder, never a capture.
           for (var ci = 0; ci < CELLS; ci++) {
             var cu = board[ci]; if (!cu || cu.p !== byP || cu.t !== "cav") continue;
             var cmvs = legalMoves(ci);
             for (var cj = 0; cj < cmvs.length; cj++) {
               var ctr = trampleOn(board, ci, cmvs[cj]);
               if (ctr === -1) continue;
-              var cvic = board[ctr]; if (!cvic) continue;
+              var cvic = board[ctr]; if (!cvic || cvic.p === byP) continue;
               var csim = applyActionToBoard(board, { kind: "move", from: ci, to: cmvs[cj] });
               var crecap = attacksOnSquare(csim, foe, cmvs[cj]) > 0 || trampleThreatsOn(csim, cmvs[cj], byP) > 0;
               var cnet = unitValue(cvic.t) - (crecap ? unitValue("cav") : 0);
@@ -2604,15 +2914,23 @@
           if (dAfter < dBefore) mv += hard ? 10 : 5; // the wall advances, it doesn't just stand there
         }
         if (unit.t === "cav") {
-          // Trample: a two-square jump over an enemy kills it as part of
-          // the move — price it like the capture it is, target value
-          // against the knight's own value if the landing square is hot.
+          // Trample: a two-square jump over a unit kills it as part of
+          // the move. Over an ENEMY, price it like the capture it is,
+          // target value against the knight's own value if the landing
+          // square is hot. Over one of its OWN units it is friendly
+          // fire — price the loss at full value and worse, so the AI
+          // only ever pays its own blood when there is truly no other
+          // way to move.
           var trV = trampleOn(S.board, a.from, a.to);
           if (trV !== -1) {
             var trVictim = S.board[trV];
-            var trNet = unitValue(trVictim.t) - ((destDanger || trDestDanger) ? uv : 0);
-            mv += 90 + unitValue(trVictim.t) * 0.9 + trNet * (hard ? 1.15 : 0.8);
-            if (foeCount === 1) mv += 2000; // this trample is the winning kill
+            if (trVictim.p === p) {
+              mv -= 120 + unitValue(trVictim.t) * 1.6;
+            } else {
+              var trNet = unitValue(trVictim.t) - ((destDanger || trDestDanger) ? uv : 0);
+              mv += 90 + unitValue(trVictim.t) * 0.9 + trNet * (hard ? 1.15 : 0.8);
+              if (foeCount === 1) mv += 2000; // this trample is the winning kill
+            }
           }
           var mobility = withBoard(sim2, function () { return legalMoves(a.to).length; });
           mv += mobility * 1.6 + 5;
@@ -2648,11 +2966,14 @@
             return attacksOnSquare(sim, 1 - aiFaction(), dest) === 0 || unitValue(t.t) >= unitValue(u.t);
           });
           if (clean.length && Math.random() < 0.8) return clean[Math.floor(Math.random() * clean.length)];
-          // Easy values a Trample as well: a clean one — the knight is
-          // not recaptured or trampled back on its landing square — is
+          // Easy values a Trample as well: a clean one — an ENEMY under
+          // the hooves (never its own unit) and the knight not
+          // recaptured or trampled back on its landing square — is
           // taken like a clean kill.
           var cleanTr = moves.filter(function (a) {
-            if (trampleOn(S.board, a.from, a.to) === -1) return false;
+            var tri = trampleOn(S.board, a.from, a.to);
+            if (tri === -1) return false;
+            var tv = S.board[tri]; if (!tv || tv.p === aiFaction()) return false;
             var simT = applyActionToBoard(S.board, a);
             return attacksOnSquare(simT, 1 - aiFaction(), a.to) === 0 && trampleThreatsOn(simT, a.to, aiFaction()) === 0;
           });
@@ -3019,7 +3340,7 @@
           var loser = 1 - S.winner;
           var wc = S.winner === 0 ? c0 : c1, lc = S.winner === 0 ? c1 : c0;
           S.winReason = "The 100-turn limit was reached. " + PLAYER_SHORT[S.winner] + " wins on units remaining, " + wc + " to " + lc + ".";
-          log("Turn limit reached — " + who(S.winner) + " wins on units remaining, " + wc + " to " + lc + " against " + PLAYER_SHORT[loser] + ".");
+          log("Turn limit reached — " + who(S.winner) + " wins on units remaining, " + wc + " to " + lc + ".");
         }
       }
 
@@ -3031,6 +3352,7 @@
         if (S.current === S.firstDeployer) {
           S.battleTurn++;
           if (S.battleTurn > TURN_LIMIT) resolveTurnLimit();
+          else log("— Turn " + S.battleTurn + " —");
         }
       }
 
@@ -3069,11 +3391,11 @@
           S.board[targetIdx] = atk;
           S.board[attackerIdx] = null;
           S.lastAction = [targetIdx];
-          log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " eliminates " + PLAYER_SHORT[tgt.p] + " " + typeName(tgt.p, tgt.t).toLowerCase() + " at " + to + " and advances from " + from + "." +
-            (exposedNow ? " The Spy is now EXPOSED — it wears the red eye mark, it can hunt infantry, cavalry and riflemen, and every unit can kill it, riflemen and enemy Spies included." : ""));
+          log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " kills " + PLAYER_SHORT[tgt.p] + " " + typeName(tgt.p, tgt.t).toLowerCase() + " at " + to + " and takes its square." +
+            (exposedNow ? " The Spy is now EXPOSED — every unit can kill it." : ""));
         } else {
-          log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " at " + from + " eliminates " + PLAYER_SHORT[tgt.p] + " " + typeName(tgt.p, tgt.t).toLowerCase() + " at " + to + " and holds its square at " + from + "." +
-            (atk.t === "rif" ? " His rifle is now unloaded — he must move or spend a turn reloading before he can fire again." : ""));
+          log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " at " + from + " kills " + PLAYER_SHORT[tgt.p] + " " + typeName(tgt.p, tgt.t).toLowerCase() + " at " + to + "." +
+            (atk.t === "rif" ? " Rifle unloaded." : ""));
         }
         if (!checkWin()) endBattleTurn();
       }
@@ -3082,7 +3404,7 @@
         var atk = S.board[attackerIdx];
         if (typeof beginBlockedAnim === "function") beginBlockedAnim(attackerIdx, targetIdx, atk, reason);
         AUDIO.sfx(atk.t === "rif" ? "blockedShot" : "blockedHit");
-        log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " at " + coord(attackerIdx) + " fires at " + coord(targetIdx) + " — " + reason + ". The shot fails and the turn is spent.");
+        log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " at " + coord(attackerIdx) + " attacks " + coord(targetIdx) + " — blocked: " + reason + ". The turn is spent.");
         S.lastAction = [attackerIdx, targetIdx];
         endBattleTurn();
       }
@@ -3094,8 +3416,9 @@
         // never unloads him (there is no Set-Up rule).
         var moveReloaded = isUnloaded(u);
         if (u.t === "rif") u.u = false;
-        // Trample: a cavalry 2-square jump over an enemy eliminates the
-        // jumped unit as part of the move (never a Disruptor, and never
+        // Trample: a cavalry 2-square jump over a unit eliminates the
+        // jumped unit as part of the move — an enemy, or one of its OWN
+        // side caught under the leap (never a Disruptor, and never
         // while the cavalry is disrupted).
         var tr = trampleOn(S.board, fromIdx, toIdx);
         var victim = tr !== -1 ? S.board[tr] : null;
@@ -3110,11 +3433,11 @@
         if (tr !== -1) S.board[tr] = null;
         S.lastAction = victim ? [toIdx, tr] : [toIdx];
         if (victim) {
-          log(who(u.p) + " " + typeName(u.p, u.t).toLowerCase() + " charges " + coord(fromIdx) + " → " + coord(toIdx) + ", trampling " + PLAYER_SHORT[victim.p] + " " + typeName(victim.p, victim.t).toLowerCase() + " at " + coord(tr) + " under its hooves.");
+          log(who(u.p) + " " + typeName(u.p, u.t).toLowerCase() + " tramples " + (victim.p === u.p ? "its own " : PLAYER_SHORT[victim.p] + " ") + typeName(victim.p, victim.t).toLowerCase() + " at " + coord(tr) + " (" + coord(fromIdx) + " → " + coord(toIdx) + ")" + (victim.p === u.p ? " — caught under its own cavalry's leap." : "."));
           if (!checkWin()) endBattleTurn();
         } else {
           log(who(u.p) + " " + typeName(u.p, u.t).toLowerCase() + " moves " + coord(fromIdx) + " → " + coord(toIdx) + "." +
-            (moveReloaded ? " The move reloads his rifle — he is loaded and ready to fire." : ""));
+            (moveReloaded ? " Rifle reloaded." : ""));
           endBattleTurn();
         }
       }
@@ -3130,7 +3453,7 @@
         if (typeof beginReloadAnim === "function") beginReloadAnim(idx);
         u.u = false;
         S.lastAction = [idx];
-        log(who(u.p) + " rifleman at " + coord(idx) + " spends the turn reloading where he stands — rifle loaded, ready to fire.");
+        log(who(u.p) + " rifleman at " + coord(idx) + " reloads — ready to fire.");
         endBattleTurn();
       }
 
@@ -3184,7 +3507,7 @@
       }
 
 
-      panelEl.addEventListener("click", function (e) {
+      function panelClick(e) {
         var btn = e.target.closest("[data-act]");
         if (!btn || btn.disabled) return;
         var act = btn.getAttribute("data-act"), v = btn.getAttribute("data-v");
@@ -3207,7 +3530,7 @@
         else if (act === "board-theme") { S.boardTheme = v === "graveyard" ? "graveyard" : "battlefield"; render(); }
         else if (act === "start-toss") {
           S.phase = "toss";
-          log("Factions chosen — " + who(S.playerFaction[0]) + " is Player 1, " + who(S.playerFaction[1]) + " is Player 2. Player " + (S.tossCaller + 1) + " (" + PLAYER_SHORT[callerFaction()] + ") calls the coin toss.");
+          log(who(S.playerFaction[0]) + " vs " + who(S.playerFaction[1]) + " — " + playerLabel(callerFaction()) + " calls the coin toss.");
           render();
         }
         else if (act === "call") {
@@ -3274,7 +3597,10 @@
           if (notifyPeer) netSendReset();
           render();
         }
-      });
+      }
+      panelEl.addEventListener("click", panelClick);
+      var deployDockEl = document.getElementById("deploy-dock");
+      if (deployDockEl) deployDockEl.addEventListener("click", panelClick);
 
       panelEl.addEventListener("input", function (e) {
         if (e.target && e.target.id === "join-code") NET.joinCode = e.target.value.toUpperCase();
@@ -3295,13 +3621,20 @@
 var renderer, scene, camera, raycaster, pointerV;
 var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null;
 var tileShadeMats={light:[],dark:[]};
-var camDist=17.5, dragging=false, dragMoved=0, lastPX=0, lastPY=0;
+var camDist=17.5, camTargetDist=17.5, dragging=false, dragMoved=0, lastPX=0, lastPY=0;
+/* Zoom range: in close enough that one unit fills the view and every detail
+   reads; out far enough that the whole battlefield and its surroundings sit
+   comfortably in frame. Buttons, mouse wheel and two-finger pinch all drive
+   camTargetDist, and camDist eases after it — smooth at both extremes. */
+var ZOOM_MIN=2.3, ZOOM_MAX=42;
+var camFocusX=0, camFocusZ=0; // eased look-at point: board centre normally, the selected unit when zoomed right in
+function clampZoom(d){ return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,d)); }
 /* Camera rotation: camAngle eases toward camTargetAngle; both are degrees around the board.
    0 = Living side, 90 = east flank, 180 = Undead side, 270 = west flank. Steps are 45 degrees. */
 var camAngle=0, camTargetAngle=0, camTop=false, dragStartAngle=0, dragRotating=false;
 var camLocked=false; // Rotation Lock: when true, rotate buttons / drag-to-rotate / arrow keys are ignored; preset views & zoom still work
 var PLAYER_COLORS=[0xa51d22,0x17171c], PLAYER_DARK=[0x5e1013,0x0a0a0d];
-var env={ trees:[], clouds:[], grass:[], mists:[], braziers:[], rain:null, rainPos:null, sun:null, hemi:null, t:0,
+var env={ trees:[], clouds:[], grass:[], mists:[], flags:[], rain:null, rainPos:null, sun:null, hemi:null, t:0,
   foliage:[], cloudMats:[], muds:[], hills:[], ground:null, grassMat:null,
   snow:null, snowPos:null, leaves:null, leavesPos:null, flash:0, nextFlash:9, tombstones:null, plinth:null, plinthTrim:null, stone:null };
 /* Seasons & weather */
@@ -4043,46 +4376,96 @@ function softBlob(cx,x,y,r,rgb,alpha){ var g=cx.createRadialGradient(x,y,0,x,y,r
 function speckle(cx,s,n,cols,aMax,szMax){ for(var i=0;i<n;i++){ cx.fillStyle=cols[Math.floor(Math.random()*cols.length)]; cx.globalAlpha=0.04+Math.random()*aMax; var sz=1+Math.random()*(szMax||2.4); cx.fillRect(Math.random()*s,Math.random()*s,sz,sz); } cx.globalAlpha=1; }
 function rrPath(cx,x,y,w,h,r){ cx.beginPath(); cx.moveTo(x+r,y); cx.lineTo(x+w-r,y); cx.arcTo(x+w,y,x+w,y+r,r); cx.lineTo(x+w,y+h-r); cx.arcTo(x+w,y+h,x+w-r,y+h,r); cx.lineTo(x+r,y+h); cx.arcTo(x,y+h,x,y+h-r,r); cx.lineTo(x,y+r); cx.arcTo(x,y,x+r,y,r); cx.closePath(); }
 function tileTexture(variant){
-  var s=256, cv=cnv(s), cx=cv.getContext("2d");
-  var grd=cx.createRadialGradient(s*0.42,s*0.38,10,s*0.5,s*0.5,s*0.75);
-  grd.addColorStop(0,"#f7f2e6"); grd.addColorStop(0.7,"#e9e1cf"); grd.addColorStop(1,"#d8cdb4");
+  /* Painted at 512 so a square still reads as real worn stone when the
+     camera is close enough for one unit to fill the view: layered tonal
+     patches, pitting, chisel marks, hairline cracks and a boot-worn rim,
+     all under the engraved border. The same canvas doubles as the bump
+     map, so the detail has genuine relief in the light. */
+  var s=512, cv=cnv(s), cx=cv.getContext("2d");
+  var grd=cx.createRadialGradient(s*0.42,s*0.38,20,s*0.5,s*0.5,s*0.75);
+  grd.addColorStop(0,"#f8f3e8"); grd.addColorStop(0.7,"#eae2d1"); grd.addColorStop(1,"#d6c9ae");
   cx.fillStyle=grd; cx.fillRect(0,0,s,s);
-  for(var i=0;i<16;i++){ softBlob(cx,Math.random()*s,Math.random()*s,22+Math.random()*60,Math.random()<0.5?"150,118,74":"104,102,96",0.05+Math.random()*0.07); }
-  if(variant%3===1){ for(var m=0;m<7;m++)softBlob(cx,Math.random()*s,Math.random()*s,16+Math.random()*34,"96,70,40",0.10+Math.random()*0.10); }
-  if(variant%4===2){ for(var g2=0;g2<130;g2++){ cx.fillStyle="rgba(86,104,52,"+(0.10+Math.random()*0.16)+")"; cx.fillRect(Math.random()*70,s-Math.random()*46,1.6,3+Math.random()*4); } }
-  speckle(cx,s,2400,["#8a7a5c","#6e6250","#fffaf0","#5d5344"],0.10,2.2);
-  cx.strokeStyle="rgba(74,60,40,0.5)"; cx.lineWidth=5; rrPath(cx,17,17,s-34,s-34,16); cx.stroke();
-  cx.strokeStyle="rgba(255,250,236,0.35)"; cx.lineWidth=2; rrPath(cx,21.5,21.5,s-43,s-43,13); cx.stroke();
-  cx.strokeStyle="rgba(74,60,40,0.28)"; cx.lineWidth=2.5; rrPath(cx,30,30,s-60,s-60,10); cx.stroke();
-  if(variant%2===0){ cx.save(); cx.translate(s/2,s/2); cx.rotate(Math.PI/4); cx.strokeStyle="rgba(90,74,48,0.20)"; cx.lineWidth=4; cx.strokeRect(-34,-34,68,68); cx.strokeStyle="rgba(90,74,48,0.13)"; cx.lineWidth=2.5; cx.strokeRect(-48,-48,96,96); cx.restore(); }
-  var cracks=2+(variant%3);
-  for(var c2=0;c2<cracks;c2++){ cx.strokeStyle="rgba(52,42,30,"+(0.4+Math.random()*0.25)+")"; cx.lineWidth=1.4+Math.random()*1.4; cx.beginPath();
+  for(var i=0;i<30;i++){ softBlob(cx,Math.random()*s,Math.random()*s,40+Math.random()*120,Math.random()<0.5?"150,118,74":"104,102,96",0.05+Math.random()*0.07); }
+  for(var t2=0;t2<10;t2++){ softBlob(cx,Math.random()*s,Math.random()*s,60+Math.random()*130,Math.random()<0.5?"196,182,148":"168,158,132",0.05+Math.random()*0.05); }
+  if(variant%3===1){ for(var m=0;m<12;m++)softBlob(cx,Math.random()*s,Math.random()*s,30+Math.random()*66,"96,70,40",0.10+Math.random()*0.10); }
+  if(variant%4===2){ for(var g2=0;g2<260;g2++){ cx.fillStyle="rgba(86,104,52,"+(0.10+Math.random()*0.16)+")"; cx.fillRect(Math.random()*140,s-Math.random()*92,3,6+Math.random()*8); } }
+  speckle(cx,s,9000,["#8a7a5c","#6e6250","#fffaf0","#5d5344"],0.10,3.6);
+  speckle(cx,s,5200,["#4e4436","#77694f"],0.08,1.8);
+  // Pitting: tiny stone pores — a dark heart with a lit lip, so close up
+  // the surface feels quarried, not printed.
+  for(var p2=0;p2<420;p2++){ var px2=Math.random()*s, py2=Math.random()*s, pr=0.8+Math.random()*2.4;
+    cx.fillStyle="rgba(52,44,32,"+(0.16+Math.random()*0.22)+")"; cx.beginPath(); cx.arc(px2,py2,pr,0,Math.PI*2); cx.fill();
+    cx.fillStyle="rgba(255,250,238,"+(0.10+Math.random()*0.14)+")"; cx.beginPath(); cx.arc(px2-pr*0.4,py2+pr*0.55,pr*0.7,0,Math.PI*2); cx.fill(); }
+  // Chisel work: short, confident strokes in loose rows, like a mason
+  // dressed the face by hand.
+  cx.lineCap="round";
+  for(var ch=0;ch<110;ch++){ var cxp=Math.random()*s, cyp=Math.random()*s, ca=Math.random()*Math.PI, cl=6+Math.random()*16;
+    cx.strokeStyle="rgba(96,82,58,"+(0.05+Math.random()*0.09)+")"; cx.lineWidth=1.6+Math.random()*1.8;
+    cx.beginPath(); cx.moveTo(cxp,cyp); cx.lineTo(cxp+Math.cos(ca)*cl,cyp+Math.sin(ca)*cl); cx.stroke(); }
+  // The engraved border, cut deeper and cleaner than before, with a
+  // boot-polished highlight just inside it and chips knocked out of it.
+  cx.strokeStyle="rgba(74,60,40,0.55)"; cx.lineWidth=9; rrPath(cx,33,33,s-66,s-66,30); cx.stroke();
+  cx.strokeStyle="rgba(255,250,236,0.38)"; cx.lineWidth=3.5; rrPath(cx,41,41,s-82,s-82,25); cx.stroke();
+  cx.strokeStyle="rgba(74,60,40,0.30)"; cx.lineWidth=4.5; rrPath(cx,58,58,s-116,s-116,19); cx.stroke();
+  for(var cp=0;cp<7;cp++){ var ce=Math.random()<0.5?33:s-33, along=40+Math.random()*(s-80), horiz=Math.random()<0.5;
+    cx.fillStyle="rgba(58,46,30,"+(0.25+Math.random()*0.25)+")"; cx.beginPath();
+    if(horiz)cx.ellipse(along,ce,5+Math.random()*9,3+Math.random()*4,0,0,Math.PI*2); else cx.ellipse(ce,along,3+Math.random()*4,5+Math.random()*9,0,0,Math.PI*2); cx.fill(); }
+  if(variant%2===0){ cx.save(); cx.translate(s/2,s/2); cx.rotate(Math.PI/4); cx.strokeStyle="rgba(90,74,48,0.20)"; cx.lineWidth=7; cx.strokeRect(-66,-66,132,132); cx.strokeStyle="rgba(90,74,48,0.13)"; cx.lineWidth=4.5; cx.strokeRect(-94,-94,188,188); cx.restore(); }
+  var cracks=3+(variant%3);
+  for(var c2=0;c2<cracks;c2++){ cx.strokeStyle="rgba(52,42,30,"+(0.4+Math.random()*0.25)+")"; cx.lineWidth=2.2+Math.random()*2.4; cx.beginPath();
     var px=Math.random()*s, py=Math.random()<0.5?0:s; if(Math.random()<0.5){ px=Math.random()<0.5?0:s; py=Math.random()*s; }
-    cx.moveTo(px,py); var steps=5+Math.floor(Math.random()*4);
-    for(var st=0;st<steps;st++){ px+=(Math.random()-0.5)*54; py+=(Math.random()-0.5)*54; cx.lineTo(px,py); } cx.stroke(); }
+    cx.moveTo(px,py); var steps=6+Math.floor(Math.random()*5);
+    for(var st=0;st<steps;st++){ px+=(Math.random()-0.5)*104; py+=(Math.random()-0.5)*104; cx.lineTo(px,py); } cx.stroke(); }
+  // Hairline fractures webbing off the main cracks — only visible close up.
+  for(var hc=0;hc<9;hc++){ cx.strokeStyle="rgba(52,42,30,"+(0.16+Math.random()*0.16)+")"; cx.lineWidth=1+Math.random()*1.1; cx.beginPath();
+    var hx=Math.random()*s, hy=Math.random()*s; cx.moveTo(hx,hy);
+    for(var hs=0;hs<4;hs++){ hx+=(Math.random()-0.5)*64; hy+=(Math.random()-0.5)*64; cx.lineTo(hx,hy); } cx.stroke(); }
   if(variant%3===0){ var sx2=s*(0.25+Math.random()*0.5), sy2=s*(0.25+Math.random()*0.5);
-    softBlob(cx,sx2,sy2,44+Math.random()*30,"26,20,16",0.42); softBlob(cx,sx2,sy2,20+Math.random()*14,"10,8,6",0.4); }
+    softBlob(cx,sx2,sy2,86+Math.random()*58,"26,20,16",0.42); softBlob(cx,sx2,sy2,38+Math.random()*26,"10,8,6",0.4); }
   var eg=cx.createRadialGradient(s/2,s/2,s*0.36,s/2,s/2,s*0.52);
   eg.addColorStop(0,"rgba(60,48,32,0)"); eg.addColorStop(1,"rgba(60,48,32,0.34)");
   cx.fillStyle=eg; cx.fillRect(0,0,s,s);
-  var tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(1/0.96,1/0.96); tx.offset.set(0.5,0.5); tx.anisotropy=4; return tx;
+  var tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(1/0.96,1/0.96); tx.offset.set(0.5,0.5);
+  tx.anisotropy=(typeof renderer!=="undefined"&&renderer&&renderer.capabilities)?Math.min(16,renderer.capabilities.getMaxAnisotropy()):8; return tx;
 }
 function groundTexture(rep){
-  var s=512, cv=cnv(s), cx=cv.getContext("2d");
+  /* 1024 across, so the earth around the board — and the table's margin
+     stone, which reuses this — holds its detail at close zoom too:
+     churned mud, grass worn through, stones and boot-scored streaks. */
+  var s=1024, cv=cnv(s), cx=cv.getContext("2d");
   cx.fillStyle="#e7e3d3"; cx.fillRect(0,0,s,s);
-  for(var i=0;i<60;i++){ var warm=Math.random()<0.45;
-    softBlob(cx,Math.random()*s,Math.random()*s,20+Math.random()*70,warm?"110,88,52":(Math.random()<0.5?"96,104,64":"128,116,84"),0.06+Math.random()*0.09); }
-  for(var m2=0;m2<16;m2++)softBlob(cx,Math.random()*s,Math.random()*s,14+Math.random()*40,"88,64,38",0.08+Math.random()*0.08);
-  speckle(cx,s,5200,["#7a6a48","#5c6636","#94835e","#4c442e"],0.12,2.6);
-  for(var g3=0;g3<500;g3++){ cx.fillStyle="rgba(92,110,54,"+(0.08+Math.random()*0.14)+")"; cx.fillRect(Math.random()*s,Math.random()*s,1.4,3+Math.random()*4); }
-  var tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(rep,rep); tx.anisotropy=4; return tx;
+  for(var i=0;i<110;i++){ var warm=Math.random()<0.45;
+    softBlob(cx,Math.random()*s,Math.random()*s,40+Math.random()*140,warm?"110,88,52":(Math.random()<0.5?"96,104,64":"128,116,84"),0.06+Math.random()*0.09); }
+  for(var m2=0;m2<30;m2++)softBlob(cx,Math.random()*s,Math.random()*s,26+Math.random()*80,"88,64,38",0.08+Math.random()*0.08);
+  speckle(cx,s,16000,["#7a6a48","#5c6636","#94835e","#4c442e"],0.12,4);
+  speckle(cx,s,7000,["#3f3828","#8d7c58"],0.08,2);
+  for(var st2=0;st2<260;st2++){ var sxp=Math.random()*s, syp=Math.random()*s, pr2=1+Math.random()*3.4;
+    cx.fillStyle="rgba(70,60,44,"+(0.14+Math.random()*0.2)+")"; cx.beginPath(); cx.arc(sxp,syp,pr2,0,Math.PI*2); cx.fill();
+    cx.fillStyle="rgba(255,250,238,"+(0.08+Math.random()*0.1)+")"; cx.beginPath(); cx.arc(sxp-pr2*0.4,syp+pr2*0.5,pr2*0.65,0,Math.PI*2); cx.fill(); }
+  cx.lineCap="round";
+  for(var sc=0;sc<130;sc++){ var qx=Math.random()*s, qy=Math.random()*s, qa=Math.random()*Math.PI, ql=14+Math.random()*44;
+    cx.strokeStyle="rgba(84,66,40,"+(0.05+Math.random()*0.08)+")"; cx.lineWidth=2+Math.random()*3;
+    cx.beginPath(); cx.moveTo(qx,qy); cx.lineTo(qx+Math.cos(qa)*ql,qy+Math.sin(qa)*ql); cx.stroke(); }
+  for(var g3=0;g3<1100;g3++){ cx.fillStyle="rgba(92,110,54,"+(0.08+Math.random()*0.14)+")"; cx.fillRect(Math.random()*s,Math.random()*s,2.6,6+Math.random()*8); }
+  var tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(rep,rep);
+  tx.anisotropy=(typeof renderer!=="undefined"&&renderer&&renderer.capabilities)?Math.min(16,renderer.capabilities.getMaxAnisotropy()):8; return tx;
 }
 function stoneSideTexture(){
-  var s=128, cv=cnv(s), cx=cv.getContext("2d");
+  /* The slab edges, at 256: ashlar block courses with mortar lines, so a
+     tile's side reads as cut stone blocks up close, not a smear. */
+  var s=256, cv=cnv(s), cx=cv.getContext("2d");
   cx.fillStyle="#cfc4ae"; cx.fillRect(0,0,s,s);
-  speckle(cx,s,1500,["#8a7a5c","#6e6250","#efe8d6","#5d5344"],0.16,2.4);
-  for(var i=0;i<7;i++){ cx.strokeStyle="rgba(70,58,40,"+(0.10+Math.random()*0.12)+")"; cx.lineWidth=1+Math.random()*2; cx.beginPath(); var y=Math.random()*s; cx.moveTo(0,y); cx.lineTo(s,y+(Math.random()-0.5)*10); cx.stroke(); }
-  var tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; return tx;
+  speckle(cx,s,5200,["#8a7a5c","#6e6250","#efe8d6","#5d5344"],0.16,4);
+  for(var p3=0;p3<300;p3++){ var px3=Math.random()*s, py3=Math.random()*s, pr3=0.8+Math.random()*2;
+    cx.fillStyle="rgba(52,44,32,"+(0.14+Math.random()*0.18)+")"; cx.beginPath(); cx.arc(px3,py3,pr3,0,Math.PI*2); cx.fill(); }
+  for(var i=0;i<13;i++){ cx.strokeStyle="rgba(70,58,40,"+(0.10+Math.random()*0.12)+")"; cx.lineWidth=1.6+Math.random()*3; cx.beginPath(); var y=Math.random()*s; cx.moveTo(0,y); cx.lineTo(s,y+(Math.random()-0.5)*18); cx.stroke(); }
+  // Mortar courses: two horizontal joints with staggered verticals.
+  cx.fillStyle="rgba(56,46,32,0.5)"; cx.fillRect(0,s*0.34,s,5); cx.fillRect(0,s*0.67,s,5);
+  cx.fillStyle="rgba(255,248,232,0.20)"; cx.fillRect(0,s*0.34+5,s,2.5); cx.fillRect(0,s*0.67+5,s,2.5);
+  cx.fillStyle="rgba(56,46,32,0.42)";
+  cx.fillRect(s*0.3,0,4.5,s*0.34); cx.fillRect(s*0.68,s*0.34,4.5,s*0.33); cx.fillRect(s*0.42,s*0.67,4.5,s*0.33);
+  var tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+  tx.anisotropy=(typeof renderer!=="undefined"&&renderer&&renderer.capabilities)?Math.min(16,renderer.capabilities.getMaxAnisotropy()):8; return tx;
 }
 function woodTexture(){
   var s=256, cv=cnv(s), cx=cv.getContext("2d");
@@ -4106,13 +4489,16 @@ function tileGeometry(seed){
   sh.lineTo(h,h-rad); sh.absarc(h-rad,h-rad,rad,0,Math.PI/2,false);
   sh.lineTo(-h+rad,h); sh.absarc(-h+rad,h-rad,rad,Math.PI/2,Math.PI,false);
   sh.lineTo(-h,-h+rad); sh.absarc(-h+rad,-h+rad,rad,Math.PI,Math.PI*1.5,false);
-  var g=new THREE.ExtrudeGeometry(sh,{depth:0.042,bevelEnabled:true,bevelThickness:0.030,bevelSize:0.026,bevelSegments:2,steps:1,curveSegments:6});
+  var g=new THREE.ExtrudeGeometry(sh,{depth:0.042,bevelEnabled:true,bevelThickness:0.030,bevelSize:0.026,bevelSegments:3,steps:1,curveSegments:12});
   g.rotateX(-Math.PI/2); g.translate(0,0.030,0);
   return g;
 }
 var TILE_SIDE_MAT=null;
 function tileTopMat(variant,shade){
-  var m=new THREE.MeshStandardMaterial({map:tileTexture(variant),roughness:0.94,metalness:0.02});
+  var tex=tileTexture(variant);
+  // The painted canvas doubles as a bump map: cracks, pits and chisel
+  // marks catch real light and shadow when the camera is in close.
+  var m=new THREE.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:0.35,roughness:0.94,metalness:0.02});
   tileShadeMats[shade].push(m); return m;
 }
 /* Blood and bone-dust: where a man falls, the square remembers it. */
@@ -4287,16 +4673,37 @@ function buildEnvironment(){
   var lg=new THREE.BufferGeometry(); lg.setAttribute("position",new THREE.BufferAttribute(lpos,3)); lg.setAttribute("color",new THREE.BufferAttribute(lcol,3));
   var lmat=new THREE.PointsMaterial({size:0.24,map:makeLeafTexture(),vertexColors:true,transparent:true,opacity:0,depthWrite:false});
   env.leaves=new THREE.Points(lg,lmat); env.leavesPos=lpos; env.leaves.visible=false; scene.add(env.leaves);
-  // Braziers at the four corners — firelight on the war table
+  // Mr. Tofu sigil banners at the four corners — black cloth with a gold
+  // border and the creator's sigil, hanging from a crossbar and FLAPPING
+  // in the wind (the cloth is vertex-animated in the tick loop). Pure
+  // decoration: no light, no gameplay effect, in no tap list.
+  var sigilImg=new Image(); sigilImg.src="assets/mr-tofu-sigil-white.png"; // the sigil in WHITE, for the black cloth
+  var bannerTex=(function(){
+    var cv=document.createElement("canvas"); cv.width=256; cv.height=368;
+    var cx=cv.getContext("2d");
+    function draw(){
+      cx.fillStyle="#131315"; cx.fillRect(0,0,256,368);
+      cx.strokeStyle="#8a6d1f"; cx.lineWidth=5; cx.strokeRect(12,12,232,344);
+      cx.strokeStyle="#c9a227"; cx.lineWidth=2; cx.strokeRect(21,21,214,326);
+      if(sigilImg.complete&&sigilImg.naturalWidth)cx.drawImage(sigilImg,30,32,196,304);
+    }
+    draw();
+    var tx=new THREE.CanvasTexture(cv);
+    sigilImg.onload=function(){ draw(); tx.needsUpdate=true; };
+    return tx;
+  })();
   [[-6.1,-6.1],[6.1,-6.1],[-6.1,6.1],[6.1,6.1]].forEach(function(c){
     var b=new THREE.Group();
-    b.add(cyl(0.05,0.07,1.0,0x2e2a24,0,0.5,0,8));
-    b.add(cyl(0.30,0.16,0.18,0x3a332a,0,1.06,0,10));
-    var flame=cone(0.16,0.5,0xff9a3c,0,1.38,0); flame.material=new THREE.MeshBasicMaterial({color:0xffa64d}); b.add(flame);
-    var flame2=cone(0.09,0.34,0xffd977,0,1.34,0); flame2.material=new THREE.MeshBasicMaterial({color:0xffe9a8}); b.add(flame2);
-    var light=new THREE.PointLight(0xff9a4d,0.85,9,2); light.position.set(0,1.5,0); b.add(light);
-    b.position.set(c[0],0,c[1]); scene.add(b);
-    env.braziers.push({flame:flame,flame2:flame2,light:light,phase:Math.random()*9});
+    b.add(cyl(0.045,0.065,2.75,0x2e2a24,0,1.375,0,8)); // pole
+    b.add(sph(0.075,0xc9a227,0,2.82,0)); // gold finial
+    var bar=cyl(0.028,0.028,1.3,0x2e2a24,0,2.55,0,8); bar.rotation.z=Math.PI/2; b.add(bar); // crossbar
+    var clothGeo=new THREE.PlaneGeometry(1.08,1.5,10,12);
+    var cloth=new THREE.Mesh(clothGeo,new THREE.MeshStandardMaterial({map:bannerTex,side:THREE.DoubleSide,roughness:0.92,metalness:0}));
+    cloth.position.set(0,1.78,0.15); cloth.castShadow=true; b.add(cloth); // hangs IN FRONT of the pole, off the crossbar's front edge — the pole stays behind the cloth
+    b.position.set(c[0],0,c[1]);
+    b.rotation.y=Math.atan2(-c[0],-c[1]); // the banner faces the board's heart
+    scene.add(b);
+    env.flags.push({cloth:cloth,base:clothGeo.attributes.position.array.slice(),phase:Math.random()*9,speed:0.85+Math.random()*0.4,gustPh:Math.random()*20});
   });
   buildCrows();
   buildBattleDressing();
@@ -4311,7 +4718,7 @@ function initGL(){
   if(THREE.ACESFilmicToneMapping!==undefined){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.21; }
   renderer.outputEncoding=THREE.sRGBEncoding;
   scene=new THREE.Scene(); scene.background=new THREE.Color(0x39434a); scene.fog=new THREE.Fog(0x39434a,26,58);
-  camera=new THREE.PerspectiveCamera(46,1,0.1,120);
+  camera=new THREE.PerspectiveCamera(46,1,0.1,260);
 
   env.hemi=new THREE.HemisphereLight(0xf6ecd4,0x2c332a,0.80); scene.add(env.hemi);
   env.sun=new THREE.DirectionalLight(0xffe9bd,1.25); env.sun.position.set(8,14,6); env.sun.castShadow=true;
@@ -4347,32 +4754,33 @@ function initGL(){
     renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
   }
   window.addEventListener("resize",resize); resize(); setTimeout(resize,60);
-  // Landscape is the home framing: on a wide screen start closer, so the
-  // board fills the view and reads big; portrait keeps the wider pull-back.
-  camDist=(canvas.clientWidth>canvas.clientHeight)?13.6:17.5;
-  var rotateDismiss=document.getElementById("rotateDismiss");
-  if(rotateDismiss)rotateDismiss.addEventListener("click",function(){ var st=document.querySelector(".stage"); if(st)st.classList.add("portrait-ok"); });
-  // Screen mode: Auto follows the device orientation; Landscape / Portrait
-  // force the layout and camera framing regardless of how the device is held.
-  var screenMode="auto";
-  function framingDist(){
-    if(screenMode==="landscape")return 13.6; // close, wide framing — board fills the view
-    if(screenMode==="portrait")return 17.5;  // wider pull-back so the whole board fits a tall frame
-    return (window.innerWidth>window.innerHeight)?13.6:17.5;
-  }
-  function applyScreenMode(m){
-    screenMode=m;
-    document.body.classList.toggle("scr-landscape",m==="landscape");
-    document.body.classList.toggle("scr-portrait",m==="portrait");
-    camDist=framingDist();
-    requestAnimationFrame(function(){ resize(); setTimeout(resize,60); });
-  }
-  var screenSel=document.getElementById("screenSel");
-  if(screenSel)screenSel.addEventListener("change",function(){ applyScreenMode(this.value); });
+  // One standard framing: on a wide screen start closer, so the board fills
+  // the view and reads big; a tall screen keeps the wider pull-back so the
+  // whole board fits. The layout simply follows how the device is held.
+  camDist=camTargetDist=(canvas.clientWidth>canvas.clientHeight)?13.6:17.5;
 
   var downX=0,downY=0,downT=0;
-  canvas.addEventListener("pointerdown",function(e){ dragging=true; dragMoved=0; dragRotating=false; dragStartAngle=camTargetAngle; lastPX=downX=e.clientX; lastPY=downY=e.clientY; downT=Date.now(); });
+  /* Page-scroll handoff: the canvas swallows every touch (touch-action:none),
+     so a finger drag that means "scroll the page" used to die on the board —
+     the page felt stuck. A single-finger drag that is mostly VERTICAL now
+     scrolls the page itself; sideways drags still rotate the camera, taps
+     still pick, and two fingers still pinch-zoom. */
+  var dragScrolling=false, scrollLastY=0;
+  /* Two-finger pinch zoom: live pointers are tracked by id; a second finger
+     turns the gesture into a pinch (never a tap or a rotate), and lifting
+     one finger afterwards must not fire the tap the first finger began. */
+  var activePtrs={}, pinching=false, pinchGap=0, pinchDist=0, pinchSuppress=false;
+  function ptrGap(){ var ks=Object.keys(activePtrs); if(ks.length<2)return 0;
+    var a=activePtrs[ks[0]], b=activePtrs[ks[1]], dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
+  canvas.addEventListener("pointerdown",function(e){
+    activePtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+    if(Object.keys(activePtrs).length===2){ pinching=true; pinchSuppress=true; dragging=false; dragRotating=false; pinchGap=ptrGap(); pinchDist=camTargetDist; return; }
+    if(pinchSuppress)return;
+    dragging=true; dragMoved=0; dragRotating=false; dragScrolling=false; scrollLastY=e.clientY; dragStartAngle=camTargetAngle; lastPX=downX=e.clientX; lastPY=downY=e.clientY; downT=Date.now();
+  });
   canvas.addEventListener("pointermove",function(e){
+    if(activePtrs[e.pointerId])activePtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+    if(pinching){ var g=ptrGap(); if(g>0&&pinchGap>0)camTargetDist=clampZoom(pinchDist*pinchGap/g); return; }
     if(!dragging)return;
     lastPX=e.clientX; lastPY=e.clientY;
     // Track the tap's net displacement from the press point (not the summed
@@ -4381,17 +4789,26 @@ function initGL(){
     // on squares silently did nothing on touch devices.
     var mdx=e.clientX-downX, mdy=e.clientY-downY, md=Math.sqrt(mdx*mdx+mdy*mdy);
     if(md>dragMoved)dragMoved=md;
+    // Mostly-vertical drag: hand the gesture to the page and scroll it.
+    if(!dragScrolling && Math.abs(mdy)>14 && Math.abs(mdy)>Math.abs(mdx)*1.4){ dragScrolling=true; dragRotating=false; scrollLastY=e.clientY; }
+    if(dragScrolling){ var sdy=scrollLastY-e.clientY; scrollLastY=e.clientY; if(sdy)window.scrollBy(0,sdy); return; }
     // Drag sideways to rotate: the view follows your hand, then settles into the nearest 45-degree step on release.
     var dx=e.clientX-downX;
     if(Math.abs(dx)>12 && !camLocked){ dragRotating=true; camTop=false; camTargetAngle=dragStartAngle+dx*0.35; }
   });
   function endPointer(e){
+    delete activePtrs[e.pointerId];
+    if(pinching){ if(Object.keys(activePtrs).length<2)pinching=false; dragging=false; dragRotating=false; return; }
+    if(!Object.keys(activePtrs).length)pinchSuppress=false;
     if(!dragging)return; dragging=false;
+    if(dragScrolling){ dragScrolling=false; return; }
     if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; return; }
     if(dragMoved<=10 && Date.now()-downT<600){ pick(e); }
   }
   canvas.addEventListener("pointerup",endPointer);
-  canvas.addEventListener("pointercancel",function(){ dragging=false; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
+  canvas.addEventListener("pointercancel",function(e){ delete activePtrs[e.pointerId]; if(Object.keys(activePtrs).length<2)pinching=false; if(!Object.keys(activePtrs).length)pinchSuppress=false; dragging=false; dragScrolling=false; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
+  // Mouse wheel zoom — proportional, so it glides through the whole range.
+  canvas.addEventListener("wheel",function(e){ e.preventDefault(); camTargetDist=clampZoom(camTargetDist*Math.exp((e.deltaY||0)*0.0016)); },{passive:false});
   function setView(deg,top){ camTop=!!top; if(!top)camTargetAngle=deg; }
   document.getElementById("btnViewLiving").addEventListener("click",function(){ setView(0,false); });
   document.getElementById("btnViewUndead").addEventListener("click",function(){ setView(180,false); });
@@ -4412,8 +4829,8 @@ function initGL(){
     updateRotLock();
   });
   updateRotLock();
-  document.getElementById("btnZoomIn").addEventListener("click",function(){ camDist=Math.max(6.5,camDist-1.5); });
-  document.getElementById("btnZoomOut").addEventListener("click",function(){ camDist=Math.min(23,camDist+1.5); });
+  document.getElementById("btnZoomIn").addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist/1.4); });
+  document.getElementById("btnZoomOut").addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist*1.4); });
   document.getElementById("seasonSel").addEventListener("change",function(){ SEASON=this.value; applySeason(); });
   document.getElementById("weatherSel").addEventListener("change",function(){ WEATHER=this.value; applySeason(); });
   document.getElementById("themeSel").addEventListener("change",function(){ setBoardTheme(this.value,true); });
@@ -4430,10 +4847,21 @@ function initGL(){
     var diff=((camTargetAngle-camAngle+540)%360)-180;
     var k=1-Math.exp(-(dt||0.016)*5.5);
     camAngle+=diff*k;
+    // Zoom eases after its target the same way, so buttons, wheel and pinch
+    // all glide — including across the new, much wider range.
+    camDist+=(camTargetDist-camDist)*(1-Math.exp(-(dt||0.016)*6.5));
+    if(Math.abs(camTargetDist-camDist)<0.01)camDist=camTargetDist;
+    // Zoomed right in, the camera homes on the selected unit so he fills the
+    // view; zoom back out and the framing returns to the board's centre.
+    var fw=0, tx=0, tz=0;
+    if(typeof S!=="undefined" && S && S.selected!==null && S.selected!==undefined && camDist<10){
+      fw=Math.min(1,(10-camDist)/6); tx=wx(S.selected)*fw; tz=wz(S.selected)*fw;
+    }
+    camFocusX+=(tx-camFocusX)*k; camFocusZ+=(tz-camFocusZ)*k;
     var rad=camAngle*Math.PI/180, sx=Math.sin(rad), cz=Math.cos(rad);
-    if(camTop){ camera.position.set(sx*2.6,camDist+3,cz*2.6); }
-    else { camera.position.set(sx*camDist*0.76,camDist*0.66,cz*camDist*0.76); }
-    camera.lookAt(0,0.2,0);
+    if(camTop){ camera.position.set(camFocusX+sx*2.6,camDist+3,camFocusZ+cz*2.6); }
+    else { camera.position.set(camFocusX+sx*camDist*0.76,camDist*0.66,camFocusZ+cz*camDist*0.76); }
+    camera.lookAt(camFocusX,0.2,camFocusZ);
   }
   var clock=(typeof performance!=="undefined")?{last:performance.now()}:null;
   function frame(){
@@ -4443,6 +4871,9 @@ function initGL(){
       env.t+=dt; var t=env.t;
       applyCamera(dt);
       animateWorld(t,dt);
+      // Zoomed far out, push the weather fog back with the camera so the
+      // whole field stays readable instead of drowning in haze.
+      if(scene.fog&&camDist>24){ var fp=(camDist-24)*1.25; scene.fog.near+=fp; scene.fog.far+=fp; }
       if(ringSel.visible){ ringSel.position.y=0.14; var s=1+Math.sin(t*3.2)*0.05; ringSel.scale.set(s,s,1); }
       if(selMarker&&selMarker.visible){ selMarker.position.y=1.9+Math.sin(t*3.2)*0.07; }
       renderer.render(scene,camera);
@@ -4768,11 +5199,27 @@ function animateWorld(t,dt){
     for(var ai2=0;ai2<ap.length;ai2+=3){ ap[ai2+1]+=(0.14+0.10*Math.sin(ai2))*dt; ap[ai2]+=Math.sin(t*0.7+ai2)*dt*0.35+wind*dt*0.22; ap[ai2+2]+=Math.cos(t*0.5+ai2*1.3)*dt*0.25;
       if(ap[ai2+1]>7){ ap[ai2+1]=0.1; ap[ai2]=(Math.random()-0.5)*22; ap[ai2+2]=(Math.random()-0.5)*22; } }
     env.ash.geometry.attributes.position.needsUpdate=true; }
-  env.braziers.forEach(function(b){
-    if(b.flame){ var fl=0.9+0.25*Math.sin(t*11+b.phase)+0.12*Math.sin(t*23+b.phase*2);
-      b.flame.scale.set(fl,0.85+0.3*Math.abs(Math.sin(t*9+b.phase)),fl);
-      b.flame2.scale.set(fl,0.8+0.3*Math.abs(Math.cos(t*10+b.phase)),fl);
-      b.light.intensity=0.7+0.3*Math.sin(t*12+b.phase)+0.1*Math.random(); }
+  env.flags.forEach(function(f){
+    // The sigil banners flap — constantly. Each flag rides its own wind:
+    // a slow gust envelope (built from two incommensurate sines on the
+    // flag's own phase, so the four corners never gust together) swells
+    // and eases the cloth, but the envelope has a floor — a lull is a
+    // softer ripple, never a frozen banner. On top of the travelling
+    // wave, a fast snap term cracks the hem when the gust is up.
+    var gt=t*f.speed;
+    var gust=0.66+0.34*Math.sin(gt*0.53+f.gustPh)+0.20*Math.sin(gt*1.31+f.gustPh*1.7);
+    if(gust<0.38)gust=0.38; // the floor: the wind never fully dies
+    var pos=f.cloth.geometry.attributes.position, base=f.base;
+    for(var vi=0;vi<pos.count;vi++){
+      var bx=base[vi*3], by=base[vi*3+1];
+      var hang=(0.75-by)/1.5; // 0 at the crossbar, 1 at the hem
+      var wz2=(Math.sin(gt*5.2+f.phase+bx*2.4+hang*4.2)*0.11 + Math.sin(gt*3.1+f.phase*2+hang*6.5)*0.05 + Math.sin(gt*9.3+f.phase*3+hang*9.0)*0.028*gust)*hang*gust;
+      if(wz2<-0.07)wz2=-0.07; // the backswing stops short of the pole (cloth front offset 0.15, pole radius 0.065) — it can never clip through
+      pos.setZ(vi, wz2);
+      pos.setX(vi, bx + Math.sin(gt*2.3+f.phase+hang*3.0)*0.03*hang*gust);
+    }
+    pos.needsUpdate=true;
+    f.cloth.geometry.computeVertexNormals();
   });
   tickCrows(t,dt);
   Object.keys(unitGroups).forEach(function(k){ animateUnit(unitGroups[k],t,parseInt(k,10),dt); });
@@ -4813,7 +5260,8 @@ function finishAnimInstant(grp){
   var fz=e.finalZ!==undefined?e.finalZ:(e.kind==="walk"?e.toZ:grp.position.z);
   grp.position.set(fx,grp.userData.baseY,fz);
   // He keeps the facing of his last move / last strike — never snaps home.
-  var fy=(e.faceRotY!==undefined)?e.faceRotY:((grp.userData.faceY!==undefined)?grp.userData.faceY:(e.homeRotY||0));
+  // A walk cut short still lands on its end facing: turned toward the enemy.
+  var fy=(e.endFaceY!==undefined)?e.endFaceY:((e.faceRotY!==undefined)?e.faceRotY:((grp.userData.faceY!==undefined)?grp.userData.faceY:(e.homeRotY||0)));
   grp.userData.faceY=fy;
   grp.rotation.set(0,fy,0);
   resetLegs(grp);
@@ -4912,14 +5360,22 @@ function beginMoveAnim(fIdx,tIdx,u,reloadAfter){
   var fx=grp.position.x,fz=grp.position.z,tx=wx(tIdx),tz=wz(tIdx); // set off from where he stands on his square — no snap
   var dx=tx-fx,dz=tz-fz,dist=Math.sqrt(dx*dx+dz*dz);
   var cav=u.t==="cav";
+  // He marches facing the way he goes (faceRotY), but the moment the move
+  // completes he turns to face the enemy again — the nearest foe, judged
+  // from his NEW square (endFaceY). The board still shows the pre-move
+  // state here; the mover himself stands on fIdx, a friendly, so the scan
+  // from tIdx finds only real enemies. With no enemy on the field he
+  // simply keeps his line of march.
+  var endFace=nearestEnemyYaw(tIdx,u.p);
+  if(endFace===null)endFace=Math.atan2(dx,dz);
   var e={ kind:"walk", grp:grp, fromX:fx, fromZ:fz, toX:tx, toZ:tz,
     dir:dist>0?{x:dx/dist,z:dz/dist}:{x:0,z:1}, dist:dist, cav:cav,
     start:env.t, dur:Math.max(0.38,dist*(cav?0.36:0.55)),
     strides:Math.max(1.4,dist*(cav?2.6:2.1)),
     startRotY:grp.rotation.y,
-    homeRotY:Math.atan2(dx,dz), faceRotY:Math.atan2(dx,dz),
+    homeRotY:Math.atan2(dx,dz), faceRotY:Math.atan2(dx,dz), endFaceY:endFace,
     finalX:tx, finalZ:tz, reloadAfter:!!reloadAfter };
-  grp.userData.faceY=e.faceRotY; // his facing is now the way he marched — and it stays that way
+  grp.userData.faceY=endFace; // once arrived, he turns to face the enemy — and holds that facing until he acts again
   grp.userData.anim=e; anims.push(e);
 }
 function startReloadAnim(grp,quick){
@@ -5437,6 +5893,31 @@ function makeExposedBadge(){
   grp.position.y=1.24;
   return grp;
 }
+/* FACING THE ENEMY — the yaw a unit at idx should hold to face its foe:
+   toward the NEAREST enemy on the field, measured from idx's square.
+   Returns null when no enemy is on the board yet. Applied whenever the
+   board changes: at first deployment, when a move completes (from the
+   new square), and — via the re-aim in syncUnits below — to every
+   standing unit after any placement, move or kill, so enemies always
+   end up facing each other. Between board changes it is never
+   re-applied: a standing unit holds the facing it was left with. */
+function nearestEnemyYaw(idx,p){
+  if(typeof S==="undefined"||!S.board)return null;
+  var best=null,bestD=Infinity;
+  for(var j=0;j<CELLS;j++){
+    if(j===idx)continue; var o=S.board[j]; if(!o||o.p===p)continue;
+    var dc=colOf(j)-colOf(idx), dr=rowOf(j)-rowOf(idx), d=dc*dc+dr*dr;
+    if(d<bestD){bestD=d;best=j;}
+  }
+  if(best===null)return null;
+  return Math.atan2(colOf(best)-colOf(idx),rowOf(best)-rowOf(idx));
+}
+function deploymentFaceYaw(idx,p){
+  // At placement: face the nearest enemy already deployed; if none has
+  // deployed yet, face straight toward the enemy side, as before.
+  var y=nearestEnemyYaw(idx,p);
+  return y!==null?y:(p===0?Math.PI:0);
+}
 function syncUnits(){
   if(!scene)return;
   var seen={};
@@ -5448,14 +5929,28 @@ function syncUnits(){
       if(grp){ scene.remove(grp); }
       grp=buildUnit(u.p,u.t); grp.userData.p=u.p; grp.userData.t=u.t;
       grp.position.set(wx(idx),0.10,wz(idx));
-      grp.rotation.y = u.p===0?Math.PI:0;
-      grp.userData.faceY=grp.rotation.y; // until he first moves, he faces the enemy
+      grp.rotation.y = deploymentFaceYaw(idx,u.p);
+      grp.userData.faceY=grp.rotation.y; // at first deployment he faces the enemy — the nearest foe already on the field, or straight toward the enemy side if none has deployed yet
       scene.add(grp); unitGroups[idx]=grp;
     } else {
       // The figure stands at the centre of its square checking its weapon —
       // sync only drags a figure back if it has somehow ended up off it.
       var cdx=grp.position.x-wx(idx), cdz=grp.position.z-wz(idx);
       if(!grp.userData.anim&&(cdx*cdx+cdz*cdz)>0.30){ grp.position.x=wx(idx); grp.position.z=wz(idx); }
+      // MUTUAL FACING — enemies always face each other. syncUnits runs
+      // after every board change (a deployment placement, a move, a kill,
+      // an online state arriving), so re-aiming every standing unit at its
+      // nearest enemy HERE is what guarantees the square-up: a unit
+      // deployed before its nearest foe existed turns to meet it, the
+      // enemy a mover advances on turns to meet him, and a unit whose
+      // nearest foe just died picks its next one. The recompute is
+      // idempotent on an unchanged board, and between board changes
+      // nothing re-aims — a standing unit simply holds its facing (the
+      // idle step eases the figure round to faceY). This covers both
+      // factions alike: local, AI and online-synced units all reach this
+      // same loop through render().
+      var fy2=nearestEnemyYaw(idx,u.p);
+      if(fy2!==null)grp.userData.faceY=fy2;
     }
     var shielded=u.t==="inf"&&((u.p===0?shields0:shields1).has(idx));
     grp.userData.shielded=shielded;
