@@ -168,6 +168,15 @@
   .winner-banner .big{display:block;font-size:1.35rem;font-weight:700;margin-bottom:4px}
   .winner-banner.p0{background:color-mix(in srgb,var(--crimson) 12%,var(--panel))}
   .winner-banner.p1{background:color-mix(in srgb,var(--undead) 12%,var(--panel))}
+  .match-stats{width:100%;border-collapse:collapse;font-size:.9rem;margin:10px 0 4px}
+  .match-stats th,.match-stats td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  .match-stats th:first-child,.match-stats td:first-child{text-align:left;color:var(--muted);font-weight:400}
+  .match-stats thead th{font-weight:700;color:var(--ink);background:var(--panel2)}
+  .match-stats thead th:first-child{background:transparent;border-top-color:transparent;border-left-color:transparent}
+  .commentary{border:1px solid var(--card-bronze);border-radius:8px;padding:10px 12px;font-size:.92rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);line-height:1.55}
+  .commentary h3{margin:0 0 4px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--card-bronze)}
+  .commentary p{margin:5px 0}
+  .commentary .git-gud{margin-top:9px;font-weight:700;font-style:italic}
   .coin-stage{text-align:center;padding:10px 0}
   .coin3d{width:126px;height:126px;margin:0 auto 10px;perspective:720px}
   .coin-disc{position:relative;width:100%;height:100%;transform-style:preserve-3d}
@@ -1569,12 +1578,62 @@
           surrenderArmed: false,
           winner: null,
           winReason: "",
+          stats: [blankMatchStats(), blankMatchStats()], // per-faction match facts for the end-of-game recap
+          firstBlood: null,        // {p, turn} of the first kill of the battle
           battleTurn: 1,
           lastAction: [],          // indices to outline
           log: []
         };
       }
       S = freshState();
+
+      /* ---- Match facts: plain counters, filled in as the battle happens,
+         read back at the end for the stats table and the short commentary.
+         They only ever record what took place — kills, shots, tramples,
+         blocked turns, and how long each Disruptor kept the enemy's
+         riflemen and cavalry quiet. ---- */
+      function blankMatchStats() {
+        return {
+          kills: 0, lost: 0,
+          killsByType: { inf: 0, cav: 0, rif: 0, dis: 0, spy: 0 },
+          lostByType: { inf: 0, cav: 0, rif: 0, dis: 0, spy: 0 },
+          trampleKills: 0, trampledOwn: 0,
+          blockedTurns: 0,
+          shotsFired: 0, shotsKilled: 0, firstShotTurn: null,
+          earlyKills: 0, earlyRifleKills: 0,
+          disruptorFellTurn: null, spyStruckTurn: null,
+          turnsDisrupted: 0, disruptedUnits: 0
+        };
+      }
+      var EARLY_TURN = 20; // kills and shots in the first 20 turns count as "early"
+      function noteKill(atk, tgt, byTrample) {
+        var A = S.stats[atk.p], T = S.stats[tgt.p];
+        A.kills++; A.killsByType[atk.t]++;
+        T.lost++; T.lostByType[tgt.t]++;
+        if (S.battleTurn <= EARLY_TURN) { A.earlyKills++; if (atk.t === "rif") A.earlyRifleKills++; }
+        if (S.firstBlood === null) S.firstBlood = { p: atk.p, turn: S.battleTurn };
+        if (byTrample) A.trampleKills++;
+        if (tgt.t === "dis") {
+          T.disruptorFellTurn = S.battleTurn;
+          if (atk.t === "spy") A.spyStruckTurn = S.battleTurn;
+        }
+      }
+      function noteRifleShot(p, killed) {
+        var st = S.stats[p];
+        st.shotsFired++;
+        if (killed) st.shotsKilled++;
+        if (st.firstShotTurn === null) st.firstShotTurn = S.battleTurn;
+      }
+      // Called as each side begins a battle turn: notes if that side's
+      // riflemen or cavalry start the turn in a Disruptor's shadow.
+      function noteDisruption() {
+        var p = S.current, n = 0;
+        for (var i = 0; i < CELLS; i++) {
+          var u = S.board[i];
+          if (u && u.p === p && (u.t === "rif" || u.t === "cav") && isDisrupted(i)) n++;
+        }
+        if (n > 0) { S.stats[p].turnsDisrupted++; S.stats[p].disruptedUnits += n; }
+      }
 
       function log(html) { S.log.unshift(html); if (S.log.length > 150) S.log.pop(); }
       function who(p) { return '<span class="who' + p + '">' + PLAYER_SHORT[p] + "</span>"; }
@@ -2010,6 +2069,105 @@
           }).join("") + "</div>";
       }
 
+      /* ================= End of game: match stats + commentary =================
+         Both are built only from the facts recorded in S.stats while the
+         battle was played — plain numbers, and short plain sentences about
+         what happened and what it led to, for both sides. The commentary
+         tells the story with a grin: the jokes land on the situations and
+         the units, never on either player, and every line still carries
+         the lesson — what happened, why it mattered, what to try next. */
+      function topKillerType(p) {
+        var st = S.stats[p], best = null, bestN = 0;
+        ["inf", "cav", "rif", "spy"].forEach(function (t) { if (st.killsByType[t] > bestN) { bestN = st.killsByType[t]; best = t; } });
+        return best ? { t: best, n: bestN } : null;
+      }
+      function matchStatsHtml() {
+        function row(label, v0, v1) { return "<tr><td>" + label + "</td><td>" + v0 + "</td><td>" + v1 + "</td></tr>"; }
+        function top(p) { var k = topKillerType(p); return k ? typeName(p, k.t) + " · " + k.n + (k.n === 1 ? " kill" : " kills") : "—"; }
+        function shots(p) { var st = S.stats[p]; return st.shotsFired ? st.shotsKilled + " of " + st.shotsFired + " hit" : "No shots"; }
+        function tramp(p) { var st = S.stats[p]; return st.trampleKills + (st.trampledOwn ? " (" + st.trampledOwn + " own)" : ""); }
+        function dis(p) { var st = S.stats[p]; return st.disruptorFellTurn === null ? "Stood all game" : "Fell on turn " + st.disruptorFellTurn; }
+        var turns = Math.min(S.battleTurn, TURN_LIMIT);
+        var h = '<table class="match-stats"><thead><tr><th></th><th>' + playerLabel(0) + "</th><th>" + playerLabel(1) + "</th></tr></thead><tbody>";
+        h += row("Units left", countUnits(0), countUnits(1));
+        h += row("Kills", S.stats[0].kills, S.stats[1].kills);
+        h += row("Units lost", S.stats[0].lost, S.stats[1].lost);
+        h += row("Best attacker", top(0), top(1));
+        h += row("Rifle shots", shots(0), shots(1));
+        h += row("Tramples", tramp(0), tramp(1));
+        h += row("Disruptor", dis(0), dis(1));
+        h += "</tbody></table>";
+        h += '<p class="small muted">The battle lasted ' + turns + (turns === 1 ? " turn." : " turns.") + "</p>";
+        return h;
+      }
+      function matchCommentary() {
+        var st = S.stats, lines = [];
+        var N = function (p) { return PLAYER_SHORT[p]; };
+        var art = function (p) { return /^[aeiou]/i.test(N(p)) ? "an" : "a"; }; // article from the faction name itself: "an Undead", "a Living"
+        if (S.firstBlood) lines.push(N(S.firstBlood.p) + " struck first — the first unit fell on turn " + S.firstBlood.turn + ". No warm-up laps in this game.");
+        [0, 1].forEach(function (p) { // riflemen: used early, did the heavy work, or fell before their range told
+          var s = st[p];
+          if (s.firstShotTurn !== null && s.firstShotTurn <= 10 && s.earlyRifleKills >= 2)
+            lines.push(N(p) + " riflemen came out swinging — first shots on turn " + s.firstShotTurn + ", and " + s.earlyRifleKills + " kills in the first " + EARLY_TURN + " turns. Early rifles, early headaches for the other side.");
+          else if (s.killsByType.rif >= 4)
+            lines.push(N(p) + " riflemen did the heavy lifting — " + s.killsByType.rif + " kills. Keep your riflemen alive and they keep paying you back.");
+          else if (s.lostByType.rif === 2 && s.shotsFired <= 2)
+            lines.push("Both " + N(p) + " riflemen fell after only " + s.shotsFired + (s.shotsFired === 1 ? " shot" : " shots") + " between them — gone before their range ever mattered. Next time, keep them behind the line a little longer.");
+        });
+        [0, 1].forEach(function (p) { // disruptors: shut down early, fell late, or stood and kept the enemy quiet
+          var s = st[p], e = 1 - p, es = st[e];
+          if (s.disruptorFellTurn !== null && s.disruptorFellTurn <= 25) {
+            var line = "The " + N(p) + " Disruptor was shut down early, on turn " + s.disruptorFellTurn;
+            if (es.spyStruckTurn === s.disruptorFellTurn) line += " — " + art(e) + " " + N(e) + " Spy slipped in and pulled the plug, the only unit that can";
+            line += ". From then on, " + N(e) + " riflemen and cavalry could attack freely.";
+            lines.push(line);
+          } else if (s.disruptorFellTurn === null && es.turnsDisrupted >= 6) {
+            lines.push("The " + N(p) + " Disruptor stood all game like it owned the place, and " + N(e) + " riflemen and cavalry could not attack on " + es.turnsDisrupted + " of their turns. Park next to a Disruptor and rifles and cavalry just stop — only a Spy can switch it off.");
+          } else if (s.disruptorFellTurn !== null) {
+            lines.push("The " + N(p) + " Disruptor fell on turn " + s.disruptorFellTurn + " — it put in a long shift first.");
+          }
+        });
+        [0, 1].forEach(function (p) { // an Exposed Spy that kept hunting
+          var s = st[p];
+          if (s.spyStruckTurn !== null && s.killsByType.spy >= 3)
+            lines.push("After taking the Disruptor, the " + N(p) + " Spy went loud — Exposed, free to hunt other units, but now every unit could hunt it back — and still finished with " + s.killsByType.spy + " kills. Bold move. It paid off.");
+        });
+        [0, 1].forEach(function (p) { // cavalry tramples, the enemy's and their own
+          var s = st[p], e = 1 - p;
+          if (s.trampleKills >= 2) lines.push(N(p) + " cavalry trampled " + s.trampleKills + " " + N(e) + " units flat — a jump kills the unit underneath, so mind where your units stand.");
+          if (s.trampledOwn === 1) lines.push("One " + N(p) + " unit got flattened by its own cavalry — friendly fire, horse edition. Even your own landing squares are dangerous.");
+          else if (s.trampledOwn >= 2) lines.push(s.trampledOwn + " " + N(p) + " units got flattened by their own cavalry's leaps — friendly fire is still fire. Keep your own units out of the landing squares.");
+        });
+        [0, 1].forEach(function (p) { // shield formations still standing at the end
+          var fm = shieldMembers(p).size;
+          if (fm >= 3) lines.push(N(p) + " ended behind a Shield Formation of " + fm + " infantry — a wall with opinions. Three or more in a line cannot be shot by rifles or jumped by cavalry.");
+        });
+        [0, 1].forEach(function (p) { // turns spent on blocked attacks
+          if (st[p].blockedTurns >= 3) lines.push(N(p) + " spent " + st[p].blockedTurns + " turns on attacks that just said no — and a blocked attack still costs the whole turn. Check the target before you swing.");
+        });
+        var ending = [];
+        if (S.winner === -1) {
+          ending.push("It ended level, " + countUnits(0) + " units each — honours even, bragging rights shared. Nobody gave this one away.");
+        } else if (S.winner !== null) {
+          var W = S.winner, L = 1 - W, wc = countUnits(W), lc = countUnits(L);
+          if (lc === 0) ending.push("In the end, " + N(W) + " cleared the whole field — every " + N(L) + " unit was eliminated. A clean sweep.");
+          else if (S.winReason.indexOf("surrendered") !== -1) ending.push("When the game ended, " + N(W) + " led by " + wc + " units to " + lc + ".");
+          else ending.push("The clock ran out, so it came down to units left: " + N(W) + " " + wc + ", " + N(L) + " " + lc + ".");
+          if (st[L].kills >= 5 && st[L].kills >= st[W].kills - 3) {
+            var tk = topKillerType(L);
+            ending.push(N(L) + " fought back hard — " + st[L].kills + " kills" + (tk ? ", led by their " + typeName(L, tk.t).toLowerCase() : "") + ". No walkover here — it stayed close to the end.");
+          }
+        }
+        return lines.slice(0, 6).concat(ending);
+      }
+      function matchCommentaryHtml() {
+        var lines = matchCommentary();
+        var h = '<div class="commentary"><h3>How the battle went</h3>';
+        lines.forEach(function (l) { h += "<p>" + l + "</p>"; });
+        h += '<p class="git-gud">git gud</p>'; // the sign-off, every game, for both players
+        return h + "</div>";
+      }
+
       function renderPanel() {
         var h = "";
         if (S.phase === "setup") {
@@ -2183,6 +2341,8 @@
             h += '<div class="winner-banner p' + wp + '"><span class="big">' + playerLabel(wp) + " wins</span>" + S.winReason + "</div>";
           }
           h += scoreboardHtml();
+          h += matchStatsHtml();
+          h += matchCommentaryHtml();
           h += '<div class="btn-row"><button class="btn primary" data-act="restart">Play again</button></div>';
           if (S.mode === "online") h += onlineBarHtml();
         }
@@ -3114,6 +3274,7 @@
           firstDeployer: S.firstDeployer, current: S.current, pools: S.pools,
           deployType: S.deployType, placedThisTurn: S.placedThisTurn, placedStack: S.placedStack,
           battleTurn: S.battleTurn, winner: S.winner, winReason: S.winReason,
+          stats: S.stats, firstBlood: S.firstBlood,
           lastAction: S.lastAction, log: S.log
         }));
       }
@@ -3142,10 +3303,90 @@
         relayPublish("state", { state: serializeState() }, true);
       }
       function netSendReset() { relayPublish("reset", {}, false); }
+      /* Remote state is data, never markup. The other player's client —
+         or anything else that reaches the room channel — controls these
+         bytes, and parts of the state are later placed into innerHTML
+         (the panel, the winner banner, the battle log). So on receipt:
+         every counter is coerced to a finite number, unit types, phases
+         and player indices are checked against the game's own lists,
+         and the free-text fields are plain-text-escaped. Log entries
+         keep only the game's own who-span markup, restored after
+         escaping; everything else a sender puts in them shows as
+         harmless text. */
+      function numOr(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
+      function countOr(v) { return Math.max(0, Math.floor(numOr(v, 0))); }
+      function turnOrNull(v) { if (v === null || v === undefined) return null; var n = Number(v); return isFinite(n) ? n : null; }
+      function escapeText(s) {
+        return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function sanitizeLogEntry(s) {
+        return escapeText(s)
+          .replace(/&lt;span class=&quot;who0&quot;&gt;/g, '<span class="who0">')
+          .replace(/&lt;span class=&quot;who1&quot;&gt;/g, '<span class="who1">')
+          .replace(/&lt;\/span&gt;/g, "</span>");
+      }
+      function sanitizeStatsSide(raw) {
+        var out = blankMatchStats();
+        if (!raw || typeof raw !== "object") return out;
+        ["kills", "lost", "trampleKills", "trampledOwn", "blockedTurns", "shotsFired", "shotsKilled", "earlyKills", "earlyRifleKills", "turnsDisrupted", "disruptedUnits"].forEach(function (k) { out[k] = countOr(raw[k]); });
+        ["killsByType", "lostByType"].forEach(function (bag) {
+          if (raw[bag] && typeof raw[bag] === "object") ["inf", "cav", "rif", "dis", "spy"].forEach(function (t) { out[bag][t] = countOr(raw[bag][t]); });
+        });
+        out.firstShotTurn = turnOrNull(raw.firstShotTurn);
+        out.disruptorFellTurn = turnOrNull(raw.disruptorFellTurn);
+        out.spyStruckTurn = turnOrNull(raw.spyStruckTurn);
+        return out;
+      }
+      function sanitizeRemoteState(st) {
+        var TYPES = { inf: 1, cav: 1, rif: 1, dis: 1, spy: 1 };
+        if (["setup", "toss", "choice", "deploy", "battle", "over"].indexOf(st.phase) === -1) st.phase = "setup";
+        if (Array.isArray(st.board)) {
+          st.board = st.board.slice(0, CELLS).map(function (u) {
+            if (!u || typeof u !== "object" || !TYPES[u.t]) return null;
+            var c = { p: u.p === 1 ? 1 : 0, t: u.t };
+            if (u.x) c.x = true;
+            if (u.u) c.u = true;
+            return c;
+          });
+          while (st.board.length < CELLS) st.board.push(null);
+        }
+        if (Array.isArray(st.pools)) st.pools = st.pools.map(function (pl) {
+          var o = { inf: 0, cav: 0, rif: 0, dis: 0, spy: 0 };
+          if (pl && typeof pl === "object") ["inf", "cav", "rif", "dis", "spy"].forEach(function (t) { o[t] = countOr(pl[t]); });
+          return o;
+        });
+        if (Array.isArray(st.playerFaction)) st.playerFaction = [st.playerFaction[0] === 1 ? 1 : 0, st.playerFaction[1] === 1 ? 1 : 0];
+        st.factionPick = st.factionPick === 1 ? 1 : 0;
+        st.tossCaller = st.tossCaller === 1 ? 1 : 0;
+        if (st.tossCall !== "H" && st.tossCall !== "T") st.tossCall = null;
+        if (st.tossResult !== "H" && st.tossResult !== "T") st.tossResult = null;
+        if (st.tossWinner !== null && st.tossWinner !== undefined) st.tossWinner = (st.tossWinner === 0 || st.tossWinner === 1) ? st.tossWinner : null;
+        if (st.firstDeployer !== null && st.firstDeployer !== undefined) st.firstDeployer = st.firstDeployer === 1 ? 1 : 0;
+        st.current = st.current === 1 ? 1 : 0;
+        if (st.winner !== null && st.winner !== undefined) st.winner = (st.winner === 0 || st.winner === 1 || st.winner === -1) ? st.winner : null;
+        st.winReason = escapeText(st.winReason);
+        st.battleTurn = Math.max(1, Math.floor(numOr(st.battleTurn, 1)));
+        if (Array.isArray(st.log)) st.log = st.log.slice(0, 150).map(sanitizeLogEntry); else st.log = [];
+        if (Array.isArray(st.stats)) st.stats = [sanitizeStatsSide(st.stats[0]), sanitizeStatsSide(st.stats[1])];
+        if (st.firstBlood && typeof st.firstBlood === "object") st.firstBlood = { p: st.firstBlood.p === 1 ? 1 : 0, turn: countOr(st.firstBlood.turn) };
+        else st.firstBlood = null;
+        if (["easy", "medium", "hard"].indexOf(st.aiDifficulty) === -1) st.aiDifficulty = "medium";
+        if (st.boardTheme !== "graveyard") st.boardTheme = "battlefield";
+        if (!TYPES[st.deployType]) st.deployType = "inf";
+        st.placedThisTurn = countOr(st.placedThisTurn);
+        ["placedStack", "lastAction"].forEach(function (k) {
+          if (Array.isArray(st[k])) st[k] = st[k].map(function (i) { return Math.floor(numOr(i, -1)); }).filter(function (i) { return i >= 0 && i < CELLS; });
+          else st[k] = [];
+        });
+        st.flipping = !!st.flipping;
+        st.surrenderArmed = !!st.surrenderArmed;
+        st.aiThinking = !!st.aiThinking;
+        return st;
+      }
       function applyRemoteState(st) {
         if (!st || !st.phase) return;
         NET.applying = true;
-        S = Object.assign(freshState(), st);
+        S = Object.assign(freshState(), sanitizeRemoteState(st));
         S.mode = "online";
         render();
         NET.applying = false;
@@ -3363,6 +3604,7 @@
           if (S.battleTurn > TURN_LIMIT) resolveTurnLimit();
           else log("— Turn " + S.battleTurn + " —");
         }
+        if (S.phase === "battle") noteDisruption();
       }
 
       function checkWin() {
@@ -3391,6 +3633,8 @@
         // killable by every unit, riflemen included.
         var exposedNow = atk.t === "spy" && tgt.t === "dis";
         if (exposedNow) atk.x = true;
+        noteKill(atk, tgt, false);
+        if (atk.t === "rif") noteRifleShot(atk.p, true);
         // RELOAD: firing empties the rifle. The rifleman is UNLOADED
         // from this moment until he moves or spends a turn reloading.
         if (atk.t === "rif") atk.u = true;
@@ -3413,6 +3657,8 @@
         var atk = S.board[attackerIdx];
         if (typeof beginBlockedAnim === "function") beginBlockedAnim(attackerIdx, targetIdx, atk, reason);
         AUDIO.sfx(atk.t === "rif" ? "blockedShot" : "blockedHit");
+        S.stats[atk.p].blockedTurns++;
+        if (atk.t === "rif") noteRifleShot(atk.p, false);
         log(who(atk.p) + " " + typeName(atk.p, atk.t).toLowerCase() + " at " + coord(attackerIdx) + " attacks " + coord(targetIdx) + " — blocked: " + reason + ". The turn is spent.");
         S.lastAction = [attackerIdx, targetIdx];
         endBattleTurn();
@@ -3431,6 +3677,10 @@
         // while the cavalry is disrupted).
         var tr = trampleOn(S.board, fromIdx, toIdx);
         var victim = tr !== -1 ? S.board[tr] : null;
+        if (victim) {
+          if (victim.p === u.p) { var own = S.stats[u.p]; own.lost++; own.lostByType[victim.t]++; own.trampledOwn++; }
+          else noteKill(u, victim, true);
+        }
         if (victim) { if (typeof beginTrampleAnim === "function") beginTrampleAnim(fromIdx, toIdx, tr, u, victim); }
         else if (typeof beginMoveAnim === "function") beginMoveAnim(fromIdx, toIdx, u, moveReloaded);
         if (u.t === "dis") AUDIO.sfx("pageFlip");
@@ -3474,6 +3724,7 @@
           aiActedAt.clear();
           aiActionCount = 0;
           S.selected = null;
+          noteDisruption();
           log("Deployment complete. The battle begins — " + who(S.firstDeployer) + " strikes first.");
           return true;
         }
