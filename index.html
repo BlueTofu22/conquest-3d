@@ -2075,7 +2075,12 @@
          what happened and what it led to, for both sides. The commentary
          tells the story with a grin: the jokes land on the situations and
          the units, never on either player, and every line still carries
-         the lesson — what happened, why it mattered, what to try next. */
+         the lesson — what happened, why it mattered, what to try next.
+         Each line is assembled from this match's own numbers — the turn
+         things happened, the kill counts, the margins — and each
+         situation draws its wording from a small pool of phrasings,
+         picked by a hash of the match facts, so different matches read
+         differently and no joke is ever used twice on the same card. */
       function topKillerType(p) {
         var st = S.stats[p], best = null, bestN = 0;
         ["inf", "cav", "rif", "spy"].forEach(function (t) { if (st.killsByType[t] > bestN) { bestN = st.killsByType[t]; best = t; } });
@@ -2101,64 +2106,377 @@
         return h;
       }
       function matchCommentary() {
-        var st = S.stats, lines = [];
+        var st = S.stats;
+        var turnsPlayed = Math.min(S.battleTurn, TURN_LIMIT);
+        var unitsLeft = [countUnits(0), countUnits(1)];
         var N = function (p) { return PLAYER_SHORT[p]; };
         var art = function (p) { return /^[aeiou]/i.test(N(p)) ? "an" : "a"; }; // article from the faction name itself: "an Undead", "a Living"
-        if (S.firstBlood) lines.push(N(S.firstBlood.p) + " struck first — the first unit fell on turn " + S.firstBlood.turn + ". No warm-up laps in this game.");
-        [0, 1].forEach(function (p) { // riflemen: used early, did the heavy work, or fell before their range told
+        function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+        /* Variant picker: every situation below carries a small pool of
+           phrasings, and the pick is hashed from THIS match's own facts —
+           the turn count, the kill counts, the shots, who won and by how
+           much. The same finished match therefore renders the same card
+           every time it is drawn, while two different matches almost
+           never draw the same wording. Each variant also carries a joke
+           id, and an id once used in this card is never used again in
+           it, so no joke can appear twice on one card — when both sides
+           trigger the same situation, the second side is handed a
+           different phrasing from the pool. */
+        var seed = (turnsPlayed * 131 + st[0].kills * 37 + st[1].kills * 53 + st[0].lost * 17 + st[1].lost * 29 +
+          (S.firstBlood ? S.firstBlood.turn * 7 : 3) + unitsLeft[0] * 11 + unitsLeft[1] * 13 +
+          st[0].shotsFired * 5 + st[1].shotsFired * 3 + st[0].blockedTurns * 19 + st[1].blockedTurns * 23 +
+          ((S.winner === null ? 2 : S.winner + 3) * 97)) >>> 0;
+        var usedJokes = {};
+        function V(j, t) { return { j: j, t: t }; }
+        function pick(key, variants) {
+          var h = seed, i;
+          for (i = 0; i < key.length; i++) h = ((h * 33) ^ key.charCodeAt(i)) >>> 0;
+          var start = h % variants.length;
+          for (i = 0; i < variants.length; i++) {
+            var v = variants[(start + i) % variants.length];
+            if (!usedJokes[v.j]) { usedJokes[v.j] = 1; return v.t; }
+          }
+          return variants[start].t;
+        }
+
+        /* Candidates are gathered with a notability score, the best few
+           are kept, and they are then shown in story order — so the card
+           leads with what actually decided this match, not with whichever
+           check happened to run first. */
+        var cand = [];
+        function add(order, prio, text) { if (text) cand.push({ order: order, prio: prio, text: text }); }
+
+        // ---- First blood: the turn it landed on changes the story ----
+        if (S.firstBlood) {
+          var fb = S.firstBlood, fp = fb.p;
+          if (fb.turn <= 3) add(1, 8, pick("fb-fast" + fp, [
+            V("fb-fast-1", N(fp) + " drew first blood on turn " + fb.turn + " — the armies had barely settled and a unit was already gone. Anything left loose inside charge or rifle range gets collected that quickly."),
+            V("fb-fast-2", N(fp) + " opened the scoring on turn " + fb.turn + ". No feeling-out period at all — deployment put someone in reach and it was taken. Check every unit's neighbours before you finish placing."),
+            V("fb-fast-3", "Turn " + fb.turn + " and the board already had a casualty — " + N(fp) + " struck first. When the first kill lands that early, it usually started with a deployment square, not a battle mistake.")
+          ]));
+          else if (fb.turn <= 12) add(1, 7, pick("fb-early" + fp, [
+            V("fb-early-1", N(fp) + " struck first, on turn " + fb.turn + ". First blood matters out of proportion: from then on, the other side is the one chasing the count."),
+            V("fb-early-2", "The first unit fell on turn " + fb.turn + ", to " + N(fp) + ". A calm start, then one clean take — and the side playing catch-up has to take the risks from there."),
+            V("fb-early-3", "First blood: " + N(fp) + ", turn " + fb.turn + ". Not a rush and not an accident — the first real contact of the game, and it set the chase for the rest of it.")
+          ]));
+          else if (fb.turn <= 30) add(1, 7, pick("fb-mid" + fp, [
+            V("fb-mid-1", "Nobody fell until turn " + fb.turn + ", when " + N(fp) + " finally broke the deadlock. A long stand-off first — both lines respected the other's range before anyone committed."),
+            V("fb-mid-2", "First blood waited until turn " + fb.turn + ", and " + N(fp) + " took it. When openings take that long to appear, the side that steps into range first usually pays."),
+            V("fb-mid-3", "Turn " + fb.turn + " for the first kill, scored by " + N(fp) + ". The quiet turns before it were still moves — they decided whose range the first fight would happen in.")
+          ]));
+          else add(1, 7, pick("fb-late" + fp, [
+            V("fb-late-1", "The first kill did not arrive until turn " + fb.turn + " — " + N(fp) + " finally landed it. Both armies spent a long time refusing bad fights, which is exactly how you reach the late game with your count intact."),
+            V("fb-late-2", "Turn " + fb.turn + " before anyone fell, and it was " + N(fp) + " who struck. A game that patient is usually decided by the count at the end, not by one big brawl."),
+            V("fb-late-3", "First blood on turn " + fb.turn + ", to " + N(fp) + " — the board stayed complete for a long time before that. Patience protected both armies, and it means every late kill swings the final count harder.")
+          ]));
+        }
+
+        // ---- Riflemen, per side: early pressure, the main weapon, gone
+        //      unused, or never used at all ----
+        [0, 1].forEach(function (p) {
           var s = st[p];
           if (s.firstShotTurn !== null && s.firstShotTurn <= 10 && s.earlyRifleKills >= 2)
-            lines.push(N(p) + " riflemen came out swinging — first shots on turn " + s.firstShotTurn + ", and " + s.earlyRifleKills + " kills in the first " + EARLY_TURN + " turns. Early rifles, early headaches for the other side.");
+            add(10 + p, 7, pick("rif-early" + p, [
+              V("rif-early-1", N(p) + " rifles were awake immediately — first shot on turn " + s.firstShotTurn + ", " + plural(s.earlyRifleKills, "kill", "kills") + " inside the first " + EARLY_TURN + " turns, " + s.killsByType.rif + " in all. Rifles deployed in range do not need an invitation."),
+              V("rif-early-2", "Turn " + s.firstShotTurn + ": the first " + N(p) + " shot. By turn " + EARLY_TURN + " their riflemen had " + plural(s.earlyRifleKills, "kill", "kills") + ". Early rifle pressure forces the other line to move before it wants to."),
+              V("rif-early-3", N(p) + " started shooting on turn " + s.firstShotTurn + ", and the early count shows it — " + plural(s.earlyRifleKills, "rifle kill", "rifle kills") + " in the first " + EARLY_TURN + " turns. The counter is boring and it works: stay out of range 2, or behind a Shield Formation.")
+            ]));
           else if (s.killsByType.rif >= 4)
-            lines.push(N(p) + " riflemen did the heavy lifting — " + s.killsByType.rif + " kills. Keep your riflemen alive and they keep paying you back.");
-          else if (s.lostByType.rif === 2 && s.shotsFired <= 2)
-            lines.push("Both " + N(p) + " riflemen fell after only " + s.shotsFired + (s.shotsFired === 1 ? " shot" : " shots") + " between them — gone before their range ever mattered. Next time, keep them behind the line a little longer.");
+            add(10 + p, 7, pick("rif-heavy" + p, [
+              V("rif-heavy-1", N(p) + " riflemen did the bulk of the work: " + plural(s.killsByType.rif, "kill", "kills") + " out of the side's " + s.kills + ", from " + plural(s.shotsFired, "shot", "shots") + " taken. Every shot that was not blocked killed — the reload is the only breather they give you."),
+              V("rif-heavy-2", "The " + N(p) + " scoreline runs through their rifles — " + plural(s.killsByType.rif, "kill", "kills") + " from " + plural(s.shotsFired, "shot", "shots") + ". Keep a rifleman alive, loaded and at range 2 and he keeps collecting; let him get charged and the income stops."),
+              V("rif-heavy-3", plural(s.killsByType.rif, "kill", "kills") + " for the " + N(p) + " riflemen, out of " + s.kills + " for the whole side. When one unit type takes that share, the game was played at rifle range — closing that range earlier is the fix.")
+            ]));
+          else if (s.lostByType.rif === 2 && s.shotsFired <= 2) {
+            var shotPhrase = s.shotsFired === 0 ? "without firing a shot" : (s.shotsFired === 1 ? "after a single shot between them" : "after just two shots between them");
+            add(10 + p, 8, pick("rif-gone" + p, [
+              V("rif-gone-1", "Both " + N(p) + " riflemen are gone, " + shotPhrase + ". Range only matters if the rifleman lives long enough to use it — park them behind infantry, not beside the fight."),
+              V("rif-gone-2", "The " + N(p) + " rifles never got going: both fell, " + shotPhrase + ". A rifleman's first job is surviving to his second shot; the reload only matters if he is still standing."),
+              V("rif-gone-3", N(p) + " lost both riflemen " + shotPhrase + ". That is the whole long-range game gone in exchange for almost nothing — next time, their escort is not optional.")
+            ]));
+          }
+          else if (s.shotsFired === 0 && turnsPlayed >= 15 && s.lostByType.rif >= 1)
+            add(10 + p, 5, pick("rif-silent" + p, [
+              V("rif-silent-1", N(p) + " riflemen never fired — not one shot in " + plural(turnsPlayed, "turn", "turns") + ". A rifle that never gets a clear line at range 1–2 is just a slow target; either feed it targets or keep it somewhere safer."),
+              V("rif-silent-2", "Zero shots from the " + N(p) + " rifles all game. Whatever kept them quiet, the lesson is the same: riflemen have to be placed where the enemy must walk into range."),
+              V("rif-silent-3", "The " + N(p) + " rifles finished the game unfired. Two squares of range is only an advantage on the turns it is actually used — a silent rifle is a unit the other side never had to fear.")
+            ]));
+          else if (s.killsByType.rif === 3)
+            add(10 + p, 4, pick("rif-steady" + p, [
+              V("rif-steady-1", N(p) + " riflemen chipped in with " + plural(s.killsByType.rif, "kill", "kills") + " from " + plural(s.shotsFired, "shot", "shots") + " — steady, not spectacular. Three kills at range is still three the other side had to replace."),
+              V("rif-steady-2", "A working shift from the " + N(p) + " rifles: " + plural(s.killsByType.rif, "kill", "kills") + ", none of them costing a melee trade. That is the rifleman's whole bargain — kills without standing next to the victim."),
+              V("rif-steady-3", N(p) + " rifles took " + plural(s.killsByType.rif, "kill", "kills") + " of the side's " + s.kills + ". Not the headline, but the kind of steady count pressure that decides the close ones.")
+            ]));
         });
-        [0, 1].forEach(function (p) { // disruptors: shut down early, fell late, or stood and kept the enemy quiet
+
+        // ---- Disruptors, per side: killed early, killed after real
+        //      work, or survived — and if it survived, how much it
+        //      actually silenced ----
+        [0, 1].forEach(function (p) {
           var s = st[p], e = 1 - p, es = st[e];
+          var disNote = es.turnsDisrupted >= 3 ? " By the end, " + N(e) + " had started " + plural(es.turnsDisrupted, "turn", "turns") + " with a rifleman or cavalry stuck in its shadow." : "";
           if (s.disruptorFellTurn !== null && s.disruptorFellTurn <= 25) {
-            var line = "The " + N(p) + " Disruptor was shut down early, on turn " + s.disruptorFellTurn;
-            if (es.spyStruckTurn === s.disruptorFellTurn) line += " — " + art(e) + " " + N(e) + " Spy slipped in and pulled the plug, the only unit that can";
-            line += ". From then on, " + N(e) + " riflemen and cavalry could attack freely.";
-            lines.push(line);
+            if (es.spyStruckTurn === s.disruptorFellTurn)
+              add(20 + p, 9, pick("dis-early" + p, [
+                V("dis-early-1", "The " + N(p) + " Disruptor went down on turn " + s.disruptorFellTurn + " — " + art(e) + " " + N(e) + " Spy did the one job only a Spy can do. From that turn, " + N(e) + " rifles and cavalry could attack wherever they stood."),
+                V("dis-early-2", "Turn " + s.disruptorFellTurn + ": the " + N(e) + " Spy reached the " + N(p) + " Disruptor and switched it off. That single kill reopens every rifle and cavalry attack around it — which is why the Disruptor's escort matters as much as its position."),
+                V("dis-early-3", N(p) + " lost their Disruptor early, on turn " + s.disruptorFellTurn + ", to the only unit that can kill one. If your Spy is still alive, theirs is never safe; if yours is gone, theirs never has to move.")
+              ]));
+            else
+              add(20 + p, 9, pick("dis-earlyx" + p, [
+                V("dis-earlyx-1", "The " + N(p) + " Disruptor fell on turn " + s.disruptorFellTurn + ", inside the first 25 turns. With it gone, " + N(e) + " riflemen and cavalry were free to attack for the rest of the game."),
+                V("dis-earlyx-2", "Gone by turn " + s.disruptorFellTurn + ": the " + N(p) + " Disruptor barely got to do its job. A Disruptor's value is the turns it survives — this one was cashed in almost immediately.")
+              ]));
           } else if (s.disruptorFellTurn === null && es.turnsDisrupted >= 6) {
-            lines.push("The " + N(p) + " Disruptor stood all game like it owned the place, and " + N(e) + " riflemen and cavalry could not attack on " + es.turnsDisrupted + " of their turns. Park next to a Disruptor and rifles and cavalry just stop — only a Spy can switch it off.");
+            add(20 + p, 8, pick("dis-high" + p, [
+              V("dis-high-1", "The " + N(p) + " Disruptor was still standing at the end, and the numbers show the rent it charged: " + N(e) + " started " + plural(es.turnsDisrupted, "turn", "turns") + " with riflemen or cavalry unable to attack, " + plural(es.disruptedUnits, "unit-turn", "unit-turns") + " lost in total. The only key that fits it is a Spy."),
+              V("dis-high-2", N(e) + " kept running into the " + N(p) + " Disruptor's shadow — " + plural(es.turnsDisrupted, "disrupted turn", "disrupted turns") + ", " + plural(es.disruptedUnits, "rifleman-or-cavalry turn", "rifleman-or-cavalry turns") + " spent unable to attack. Parking beside it feels safe and costs whole turns; route around it or send the Spy."),
+              V("dis-high-3", "Never killed, and busy all game: the " + N(p) + " Disruptor left " + N(e) + " unable to attack at the start of " + plural(es.turnsDisrupted, "turn", "turns") + ". A Disruptor does not need kills to win ground — it taxes every turn it survives.")
+            ]));
+          } else if (s.disruptorFellTurn === null && es.turnsDisrupted >= 3) {
+            add(20 + p, 5, pick("dis-mid" + p, [
+              V("dis-mid-1", "The " + N(p) + " Disruptor survived the game and caught " + N(e) + " on " + plural(es.turnsDisrupted, "turn", "turns") + " — rifles and cavalry starting their turn next to it could not attack. Not a wall, but a toll booth."),
+              V("dis-mid-2", N(p) + "'s Disruptor lived, and " + N(e) + " lost the start of " + plural(es.turnsDisrupted, "turn", "turns") + " to it. Even a few silenced turns matter when each side only gets one action."),
+              V("dis-mid-3", "Still standing at the end, the " + N(p) + " Disruptor quietly removed " + plural(es.turnsDisrupted, "enemy turn-start", "enemy turn-starts") + " from the game. Quiet, but in a 100-turn count game, turns are the currency.")
+            ]));
+          } else if (s.disruptorFellTurn === null && es.turnsDisrupted === 0 && turnsPlayed >= 20) {
+            add(20 + p, 4, pick("dis-none" + p, [
+              V("dis-none-1", "The " + N(p) + " Disruptor survived untouched — and never actually silenced anyone: " + N(e) + " did not start a single turn with a rifleman or cavalry in its shadow. A Disruptor parked away from their guns is a spectator with a force field."),
+              V("dis-none-2", "Untouched but uninvolved: the " + N(p) + " Disruptor ended the game having disrupted zero enemy turns. It cannot attack, so its whole value is address — it has to live where their rifles and cavalry want to stand.")
+            ]));
+          } else if (s.disruptorFellTurn === null && es.turnsDisrupted >= 1) {
+            add(20 + p, 3, pick("dis-low" + p, [
+              V("dis-low-1", "The " + N(p) + " Disruptor never fell, but it only caught " + N(e) + " on " + plural(es.turnsDisrupted, "turn", "turns") + " — position is everything for a unit that cannot attack: it has to sit where their rifles and cavalry want to be."),
+              V("dis-low-2", N(p) + "'s Disruptor survived, with just " + plural(es.turnsDisrupted, "disrupted turn", "disrupted turns") + " to show for it. Survival is only half its job; the other half is standing in the way.")
+            ]));
+          } else if (s.disruptorFellTurn !== null && s.disruptorFellTurn > 60) {
+            add(20 + p, 7, pick("dis-late" + p, [
+              V("dis-late-1", "The " + N(p) + " Disruptor lasted until turn " + s.disruptorFellTurn + " — deep into a " + turnsPlayed + "-turn game." + disNote + " By then most of its value was already banked: turns the enemy spent unable to attack do not come back."),
+              V("dis-late-2", "Only on turn " + s.disruptorFellTurn + " did the " + N(p) + " Disruptor fall." + disNote + " Killing it that late is tidying up, not a turning point — the Spy needed to arrive while the game was still being shaped."),
+              V("dis-late-3", "Turn " + s.disruptorFellTurn + " is a long life for a Disruptor, and the " + N(p) + " one had it." + disNote + " The later it falls, the more of the game its shadow has already edited.")
+            ]));
           } else if (s.disruptorFellTurn !== null) {
-            lines.push("The " + N(p) + " Disruptor fell on turn " + s.disruptorFellTurn + " — it put in a long shift first.");
+            add(20 + p, 6, pick("dis-fell" + p, [
+              V("dis-fell-1", "The " + N(p) + " Disruptor fell on turn " + s.disruptorFellTurn + " of " + turnsPlayed + "." + disNote + " Losing it mid-game hands the enemy's rifles and cavalry their attacks back — the Spy hunt is worth planning early, not late."),
+              V("dis-fell-2", "Turn " + s.disruptorFellTurn + " is when the " + N(p) + " Disruptor finally went down." + disNote + " It had done real work by then; the question it leaves is whether its side banked enough while it stood."),
+              V("dis-fell-3", N(p) + "'s Disruptor made it to turn " + s.disruptorFellTurn + " before the Spy got it." + disNote + " Half a game of silence is a real return — but the second half was played with the volume back on.")
+            ]));
           }
         });
-        [0, 1].forEach(function (p) { // an Exposed Spy that kept hunting
-          var s = st[p];
-          if (s.spyStruckTurn !== null && s.killsByType.spy >= 3)
-            lines.push("After taking the Disruptor, the " + N(p) + " Spy went loud — Exposed, free to hunt other units, but now every unit could hunt it back — and still finished with " + s.killsByType.spy + " kills. Bold move. It paid off.");
-        });
-        [0, 1].forEach(function (p) { // cavalry tramples, the enemy's and their own
+
+        // ---- Spies, per side: the strike, what it became, or the
+        //      strike that never came ----
+        [0, 1].forEach(function (p) {
           var s = st[p], e = 1 - p;
-          if (s.trampleKills >= 2) lines.push(N(p) + " cavalry trampled " + s.trampleKills + " " + N(e) + " units flat — a jump kills the unit underneath, so mind where your units stand.");
-          if (s.trampledOwn === 1) lines.push("One " + N(p) + " unit got flattened by its own cavalry — friendly fire, horse edition. Even your own landing squares are dangerous.");
-          else if (s.trampledOwn >= 2) lines.push(s.trampledOwn + " " + N(p) + " units got flattened by their own cavalry's leaps — friendly fire is still fire. Keep your own units out of the landing squares.");
+          if (s.spyStruckTurn !== null && s.killsByType.spy >= 3)
+            add(30 + p, 8, pick("spy-rampage" + p, [
+              V("spy-rampage-1", "The " + N(p) + " Spy took the Disruptor on turn " + s.spyStruckTurn + ", went Exposed, and kept going: " + plural(s.killsByType.spy, "kill", "kills") + " in total, " + plural(s.killsByType.spy - 1, "more", "more") + " after the big one. Exposed means every unit can kill it — the reward side of that trade won this time."),
+              V("spy-rampage-2", "After the Disruptor kill on turn " + s.spyStruckTurn + ", the " + N(p) + " Spy hunted openly — " + plural(s.killsByType.spy, "kill", "kills") + " all told. Going loud with a Spy is a trade: new targets for it, and it becomes a target for everything."),
+              V("spy-rampage-3", plural(s.killsByType.spy, "kill", "kills") + " for the " + N(p) + " Spy, starting with the Disruptor on turn " + s.spyStruckTurn + ". The quiet unit turned into the loudest one on the board, and the scoreboard noticed.")
+            ]));
+          else if (s.spyStruckTurn !== null && s.killsByType.spy === 1)
+            add(30 + p, 6, pick("spy-one" + p, [
+              V("spy-one-1", "The " + N(p) + " Spy's only kill was the biggest one available: the " + N(e) + " Disruptor, on turn " + s.spyStruckTurn + ". One kill, and every " + N(e) + " rifle and cavalry attack was legal again."),
+              V("spy-one-2", "One kill for the " + N(p) + " Spy — but it was the Disruptor, on turn " + s.spyStruckTurn + ". No other unit in the game can make that kill, and no other single kill unlocks so much.")
+            ]));
+          else if (s.spyStruckTurn !== null && s.killsByType.spy === 2)
+            add(30 + p, 6, pick("spy-two" + p, [
+              V("spy-two-1", "The " + N(p) + " Spy struck the Disruptor on turn " + s.spyStruckTurn + ", then added one more kill once Exposed — 2 in total. Small numbers, big unlock: that first kill is the one the whole Disruptor rule hangs on."),
+              V("spy-two-2", "Two kills for the " + N(p) + " Spy: the Disruptor on turn " + s.spyStruckTurn + ", and one more while Exposed, when everything could kill it back. It spent its exposure on exactly one extra unit — a fair price for the unlock.")
+            ]));
+          else if (s.spyStruckTurn === null && s.lostByType.spy === 2 && st[e].disruptorFellTurn === null)
+            add(30 + p, 6, pick("spy-lost" + p, [
+              V("spy-lost-1", "Both " + N(p) + " Spies fell without ever reaching the " + N(e) + " Disruptor, so it was never switched off. Spies die to any melee unit beside them — the approach has to be as careful as the strike."),
+              V("spy-lost-2", N(p) + " lost both Spies, and the " + N(e) + " Disruptor outlived them. Once the second Spy is gone, that Disruptor is permanent — which makes every Spy trade worth double-checking.")
+            ]));
         });
-        [0, 1].forEach(function (p) { // shield formations still standing at the end
+
+        // ---- Cavalry, per side: tramples on the enemy, charges, and
+        //      tramples on their own ----
+        [0, 1].forEach(function (p) {
+          var s = st[p], e = 1 - p;
+          var chargeKills = s.killsByType.cav - s.trampleKills;
+          if (s.trampleKills >= 2)
+            add(40 + p, 8, pick("cav-trample" + p, [
+              V("cav-trample-1", N(p) + " cavalry trampled " + plural(s.trampleKills, "enemy unit", "enemy units") + " — jumped clean over them and landed beyond. A unit with a cavalry two squares away and an empty square behind it is standing in a landing strip."),
+              V("cav-trample-2", plural(s.trampleKills, "unit was", "units were") + " flattened by " + N(p) + " cavalry jumps. Trample does not ask who is underneath; it asks whether the landing square is empty. Watch the square behind your units, not just the one in front."),
+              V("cav-trample-3", "The " + N(p) + " horses did it the direct way: " + plural(s.trampleKills, "trample kill", "trample kills") + ". No charge, no duel — just a jump, a landing, and one fewer " + N(e) + " unit. Keep your lines with no empty square behind them near cavalry.")
+            ]));
+          else if (chargeKills >= 3)
+            add(40 + p, 6, pick("cav-charge" + p, [
+              V("cav-charge-1", N(p) + " cavalry charged home " + plural(chargeKills, "time", "times") + " — adjacent kills, riflemen included, taking the victim's square each time. A rifleman in charge range is not at range at all; he is next."),
+              V("cav-charge-2", plural(chargeKills, "kill", "kills") + " for " + N(p) + " cavalry in the charge. Cavalry do not trade blows, they arrive — the defence is distance: two squares of breathing room, or a formation they cannot jump."),
+              V("cav-charge-3", "The " + N(p) + " cavalry scored " + plural(chargeKills, "charge kill", "charge kills") + ", separate from any tramples. Every charge also steals the square it lands on — ground and a kill in the same action.")
+            ]));
+          if (s.trampledOwn === 1)
+            add(45 + p, 9, pick("cav-own1" + p, [
+              V("cav-own1-1", "One " + N(p) + " unit was trampled by its own cavalry — the jump does not check colours. Friendly fire, delivered by horse: check the landing square and the square underneath before you leap."),
+              V("cav-own1-2", "The saddest square of the game belonged to " + N(p) + ": their own cavalry came down on their own unit. A 2-square jump kills whatever is under it, friend included."),
+              V("cav-own1-3", N(p) + " lost a unit to their own cavalry's leap. The enemy did not have to do anything — the landing lane did it. Your own units need the same jump-lane discipline as the enemy's.")
+            ]));
+          else if (s.trampledOwn >= 2)
+            add(45 + p, 9, pick("cav-own2" + p, [
+              V("cav-own2-1", plural(s.trampledOwn, "unit", "units") + " of " + N(p) + "'s own were flattened by their own cavalry's jumps. Once is an accident; " + s.trampledOwn + " is a traffic problem. Your own units need the same landing-square discipline as the enemy's."),
+              V("cav-own2-2", N(p) + " cavalry trampled " + plural(s.trampledOwn, "unit", "units") + " of their own side. The horses were effective — just not always selective. Keep your own line out of the jump lane."),
+              V("cav-own2-3", "Self-inflicted, " + s.trampledOwn + " times over: " + N(p) + " cavalry kept landing on " + N(p) + " units. In the final count those losses count exactly the same as enemy kills — because to the count, they are just gone.")
+            ]));
+        });
+
+        // ---- Infantry grind, per side ----
+        [0, 1].forEach(function (p) {
+          var s = st[p];
+          if (s.killsByType.inf >= 5 && s.kills > 0) {
+            var share = Math.round(100 * s.killsByType.inf / s.kills);
+            add(50 + p, 6, pick("inf-grind" + p, [
+              V("inf-grind-1", N(p) + " infantry took " + plural(s.killsByType.inf, "kill", "kills") + " — " + share + "% of the side's total. The bulk of the army did the bulk of the work, one adjacent square at a time. That is what the six are for."),
+              V("inf-grind-2", "The " + N(p) + " scoreline was built by boots, not tricks: " + plural(s.killsByType.inf, "infantry kill", "infantry kills") + ". Infantry never get disrupted and never need reloading — they just need the line to arrive together."),
+              V("inf-grind-3", plural(s.killsByType.inf, "kill", "kills") + " for " + N(p) + " infantry, the side's biggest share at " + share + "%. No range, no jump, no special rule doing it — just melee, applied repeatedly.")
+            ]));
+          }
+        });
+
+        // ---- Shield Formations still standing at the end, per side ----
+        [0, 1].forEach(function (p) {
           var fm = shieldMembers(p).size;
-          if (fm >= 3) lines.push(N(p) + " ended behind a Shield Formation of " + fm + " infantry — a wall with opinions. Three or more in a line cannot be shot by rifles or jumped by cavalry.");
+          if (fm === 3)
+            add(60 + p, 5, pick("form-3" + p, [
+              V("form3-1", N(p) + " ended with exactly 3 infantry in a Shield Formation — the minimum line, still standing. At 3 in a row, rifles cannot touch them and cavalry cannot jump them; at 2, all of that switches off."),
+              V("form3-2", "Three " + N(p) + " infantry were still holding a line at the end — the smallest formation that counts, and it counts fully: no rifle fire in, no cavalry over."),
+              V("form3-3", "The last " + N(p) + " position was a 3-man Shield Formation. It never has to kill anything to be worth it — it just has to make the enemy's best attacks illegal.")
+            ]));
+          else if (fm === 4 || fm === 5)
+            add(60 + p, 5, pick("form-45" + p, [
+              V("form45-1", N(p) + " finished behind a Shield Formation of " + fm + " infantry. Rifles could not shoot into it and cavalry could not jump it — the last enemy attacks had to go somewhere else, or nowhere."),
+              V("form45-2", fm + " " + N(p) + " infantry stood in formation when it ended. A line like that does not win by killing — it wins by making the enemy's best attacks illegal."),
+              V("form45-3", "The " + N(p) + " endgame address was a Shield Formation, " + fm + " strong. Every infantry kept in that line is one the rifles never got to argue with.")
+            ]));
+          else if (fm >= 6)
+            add(60 + p, 6, pick("form-6" + p, [
+              V("form6-1", "All 6 " + N(p) + " infantry ended the game in formation — the full line, intact. Nothing on the other side could shoot it or jump it; it had to be met hand to hand, and it was still there at the end."),
+              V("form6-2", "The complete " + N(p) + " line survived: 6 infantry in formation at the end. Protecting the third man in the line protects all of them — that is the whole trick."),
+              V("form6-3", "Six for six: every " + N(p) + " infantry finished in a Shield Formation. The other side spent the whole game unable to shoot or jump the biggest block of the army.")
+            ]));
         });
-        [0, 1].forEach(function (p) { // turns spent on blocked attacks
-          if (st[p].blockedTurns >= 3) lines.push(N(p) + " spent " + st[p].blockedTurns + " turns on attacks that just said no — and a blocked attack still costs the whole turn. Check the target before you swing.");
+
+        // ---- Turns burned on blocked attacks, per side ----
+        [0, 1].forEach(function (p) {
+          var s = st[p];
+          if (s.blockedTurns >= 6)
+            add(70 + p, 8, pick("blocked-high" + p, [
+              V("blocked-high-1", N(p) + " burned " + plural(s.blockedTurns, "turn", "turns") + " on blocked attacks — shots into formations, swings at things that cannot be hurt that way, the full menu of no. Each one cost the whole turn. The block is visible before you commit; the expensive part is hoping."),
+              V("blocked-high-2", plural(s.blockedTurns, "turn", "turns") + ", " + N(p) + ", spent attacking targets that were protected. The units were not unlucky — the answer was already written on the target before the swing.")
+            ]));
+          else if (s.blockedTurns >= 3)
+            add(70 + p, 7, pick("blocked" + p, [
+              V("blocked-1", N(p) + " spent " + plural(s.blockedTurns, "turn", "turns") + " on attacks that were blocked. A blocked attack is not a free try — it is the turn, gone. If the shield icon or the Disruptor is next to the target, believe it."),
+              V("blocked-2", plural(s.blockedTurns, "blocked turn", "blocked turns") + " for " + N(p) + ". In a game of one action per turn, that is " + s.blockedTurns + " actions donated. Checking the target's protection first is the cheapest habit in Conquest."),
+              V("blocked-3", N(p) + " ran into the rulebook " + plural(s.blockedTurns, "time", "times") + " — blocked attacks, each still costing the turn. The protection rules are short: formations stop rifles, and only a Spy stops a Disruptor.")
+            ]));
         });
+
+        // ---- The game's overall pace, from the totals ----
+        var totalKills = st[0].kills + st[1].kills;
+        var totalFallen = st[0].lost + st[1].lost;
+        if (turnsPlayed >= 80 && totalKills <= 8)
+          add(80, 4, pick("pace-cagey", [
+            V("pace-cagey-1", "Only " + plural(totalKills, "kill", "kills") + " in " + plural(turnsPlayed, "turn", "turns") + " — a cagey, count-first game. When nobody trades, the formation and the clock do the deciding, and both sides played it that way."),
+            V("pace-cagey-2", "A long game with a short casualty list: " + totalKills + " kills across " + turnsPlayed + " turns. Both sides refused losing trades for so long that the final count was built out of almost every unit that deployed.")
+          ]));
+        else if (totalFallen >= 20)
+          add(80, 4, pick("pace-bloody", [
+            V("pace-bloody-1", totalFallen + " of the 26 deployed units were gone by the end. At that rate of loss, the endgame is played with whatever is left — which is why the last units standing are usually the protected ones."),
+            V("pace-bloody-2", "A heavy butcher's bill: " + totalFallen + " units lost out of 26. Games this bloody reward the side that kept one formation or one rifleman out of the general exchange.")
+          ]));
+
+        if (!cand.length)
+          add(90, 1, "A short, plain story: " + plural(st[0].kills, "kill", "kills") + " for " + N(0) + ", " + st[1].kills + " for " + N(1) + ", over " + plural(turnsPlayed, "turn", "turns") + ", with " + unitsLeft[0] + " and " + unitsLeft[1] + " units left standing. No single unit ran away with it — the count came from a lot of small decisions.");
+
+        cand.sort(function (a, b) { return (b.prio - a.prio) || (a.order - b.order); });
+        var chosen = cand.slice(0, 5);
+        chosen.sort(function (a, b) { return a.order - b.order; });
+        var lines = chosen.map(function (c) { return c.text; });
+
+        // ---- The ending, from the actual result: margin, kill race
+        //      and how it finished ----
         var ending = [];
         if (S.winner === -1) {
-          ending.push("It ended level, " + countUnits(0) + " units each — honours even, bragging rights shared. Nobody gave this one away.");
-        } else if (S.winner !== null) {
-          var W = S.winner, L = 1 - W, wc = countUnits(W), lc = countUnits(L);
-          if (lc === 0) ending.push("In the end, " + N(W) + " cleared the whole field — every " + N(L) + " unit was eliminated. A clean sweep.");
-          else if (S.winReason.indexOf("surrendered") !== -1) ending.push("When the game ended, " + N(W) + " led by " + wc + " units to " + lc + ".");
-          else ending.push("The clock ran out, so it came down to units left: " + N(W) + " " + wc + ", " + N(L) + " " + lc + ".");
-          if (st[L].kills >= 5 && st[L].kills >= st[W].kills - 3) {
-            var tk = topKillerType(L);
-            ending.push(N(L) + " fought back hard — " + st[L].kills + " kills" + (tk ? ", led by their " + typeName(L, tk.t).toLowerCase() : "") + ". No walkover here — it stayed close to the end.");
+          var dk = st[0].kills - st[1].kills;
+          if (dk === 0)
+            ending.push(pick("end-draw-even", [
+              V("end-draw-even-1", "Level at the limit: " + plural(unitsLeft[0], "unit", "units") + " each, and the kills matched too, " + st[0].kills + " apiece. The only tiebreak is units left, and there was nothing left to split."),
+              V("end-draw-even-2", "It finished " + unitsLeft[0] + " units each after " + plural(turnsPlayed, "turn", "turns") + ", kills level at " + st[0].kills + " apiece. Two armies that matched each other all the way to the only number that decides it.")
+            ]));
+          else {
+            var dkLeader = dk > 0 ? 0 : 1, dkLoser = 1 - dkLeader;
+            ending.push(pick("end-draw-kills", [
+              V("end-draw-kills-1", N(dkLeader) + " actually won the kill race, " + st[dkLeader].kills + " to " + st[dkLoser].kills + " — and still drew, because the game ended level at " + plural(unitsLeft[0], "unit", "units") + " each and units are the only tiebreak. Late on, protecting your own count beats chasing one more kill."),
+              V("end-draw-kills-2", "A draw at " + unitsLeft[0] + " units each, even though " + N(dkLeader) + " took more units, " + st[dkLeader].kills + " kills to " + st[dkLoser].kills + ". The clock does not reward the kill count — it rewards who is still standing.")
+            ]));
           }
+        } else if (S.winner !== null) {
+          var W = S.winner, L = 1 - W, wc = unitsLeft[W], lc = unitsLeft[L], margin = wc - lc;
+          var surrendered = S.winReason.indexOf("surrendered") !== -1;
+          if (lc === 0) {
+            if (wc >= 7) ending.push(pick("end-wipe-big", [
+              V("end-wipe-big-1", "Every " + N(L) + " unit was eliminated, and " + N(W) + " still had " + wc + " standing — only " + plural(st[W].lost, "unit", "units") + " lost all game, over " + plural(turnsPlayed, "turn", "turns") + ". That is not an edge; that is the whole board."),
+              V("end-wipe-big-2", N(W) + " cleared the field with " + wc + " units to spare. " + N(L) + "'s 13 were all gone by turn " + turnsPlayed + "; by the end, the winner's problem was finding targets, not surviving.")
+            ]));
+            else if (wc >= 4) ending.push(pick("end-wipe-mid", [
+              V("end-wipe-mid-1", "A wipeout: all 13 " + N(L) + " units gone, " + N(W) + " finishing with " + wc + " still on the board after " + plural(turnsPlayed, "turn", "turns") + ". The margin says control; the zero says finished."),
+              V("end-wipe-mid-2", N(W) + " took the last " + N(L) + " unit on the way to a " + wc + "-unit finish. Elimination wins do not need the clock — this one was settled the direct way.")
+            ]));
+            else ending.push(pick("end-wipe-close", [
+              V("end-wipe-close-1", "Every " + N(L) + " unit is gone — but " + N(W) + " had only " + wc + " left when the field cleared, after " + plural(turnsPlayed, "turn", "turns") + ". A wipeout by a whisker: one more lost trade and the count could have flipped it."),
+              V("end-wipe-close-2", "It ended in elimination, with " + N(W) + " down to their last " + wc + ". " + N(L) + " took " + plural(st[L].kills, "kill", "kills") + " before falling — the clean sweep on paper, a brawl in practice.")
+            ]));
+          } else if (surrendered) {
+            if (margin > 0) ending.push(pick("end-surr", [
+              V("end-surr-1", N(L) + " surrendered on turn " + turnsPlayed + ", with " + N(W) + " ahead " + wc + " units to " + lc + ". The flag ended it there — no need to play out a " + plural(margin, "unit", "units") + " gap."),
+              V("end-surr-2", "The surrender came on turn " + turnsPlayed + " with the count at " + wc + " to " + lc + " for " + N(W) + ". A surrender is final the moment it is given — the remaining turns never get a say.")
+            ]));
+            else if (margin === 0) ending.push(pick("end-surr-level", [
+              V("end-surr-level-1", "The surrender came on turn " + turnsPlayed + " with the armies level, " + plural(wc, "unit", "units") + " each. The count said draw-in-progress; the flag said otherwise, and the flag is the one that counts.")
+            ]));
+            else ending.push(pick("end-surr-ahead", [
+              V("end-surr-ahead-1", N(L) + " surrendered on turn " + turnsPlayed + " while ahead on units, " + lc + " to " + wc + ". Whatever the reason, a surrender ends the game on the spot — the scoreboard does not get a vote.")
+            ]));
+          } else {
+            if (margin === 1) ending.push(pick("end-limit-1", [
+              V("end-limit1-1", "Turn " + TURN_LIMIT + " settled it by the thinnest count there is: " + N(W) + " " + wc + ", " + N(L) + " " + lc + ". One unit, after " + TURN_LIMIT + " turns — every protected unit and every refused trade in the whole game is inside that one."),
+              V("end-limit1-2", "The clock ran out with " + N(W) + " one unit ahead, " + wc + " to " + lc + ". At that margin, the game was not won on turn " + TURN_LIMIT + "; it was won by every turn where a unit was kept alive.")
+            ]));
+            else if (margin <= 3) ending.push(pick("end-limit-mid", [
+              V("end-limit-mid-1", "At the limit it was " + N(W) + " " + wc + ", " + N(L) + " " + lc + " — a " + plural(margin, "unit", "units") + " cushion. Not a rout, but enough: the endgame is about arriving at turn " + TURN_LIMIT + " with your count intact."),
+              V("end-limit-mid-2", "Units left decided it, " + wc + " to " + lc + " for " + N(W) + ". A " + margin + "-unit gap at the limit is usually built slowly — a protected rifleman here, a formation kept whole there.")
+            ]));
+            else ending.push(pick("end-limit-big", [
+              V("end-limit-big-1", "The limit made it official: " + N(W) + " " + wc + ", " + N(L) + " " + lc + ". A " + plural(margin, "unit", "units") + " gap at turn " + TURN_LIMIT + " is a game that was decided well before the clock — the last turns were administration."),
+              V("end-limit-big-2", "It came down to units left, and it was not close: " + wc + " to " + lc + " for " + N(W) + ". The turn limit does not create a gap like that; it just certifies it.")
+            ]));
+          }
+          // One extra line, only when the numbers genuinely support it:
+          // the loser out-killed the winner, the loser kept it close, or
+          // the kill race was as one-sided as the result.
+          if (st[L].kills > st[W].kills)
+            ending.push(pick("end-outkilled", [
+              V("end-outkilled-1", N(L) + " actually out-killed the winners, " + st[L].kills + " to " + st[W].kills + " — and lost anyway. Kills are the story; units left are the result."),
+              V("end-outkilled-2", "Read the kill count and you would pick the wrong winner: " + N(L) + " " + st[L].kills + ", " + N(W) + " " + st[W].kills + ". The result was decided by who was left standing, not by who swung most.")
+            ]));
+          else if (!surrendered && lc > 0 && margin <= 2 && st[L].kills >= 4) {
+            var tk = topKillerType(L);
+            ending.push(pick("end-closefight", [
+              V("end-closefight-1", N(L) + " made it a fight to the end — " + plural(st[L].kills, "kill", "kills") + (tk ? ", led by their " + typeName(L, tk.t).toLowerCase() + " with " + tk.n : "") + ". A gap of " + plural(margin, "unit", "units") + " at the end means one different trade could have changed the picture."),
+              V("end-closefight-2", "Credit to " + N(L) + ": " + plural(st[L].kills, "kill", "kills") + (tk ? ", their " + typeName(L, tk.t).toLowerCase() + " taking " + tk.n + " of them" : "") + ", and a final gap of only " + margin + ". This one was in reach — the count just ran out first.")
+            ]));
+          }
+          else if (!surrendered && margin >= 5 && st[W].kills - st[L].kills >= 5)
+            ending.push(pick("end-onesided", [
+              V("end-onesided-1", "The kill count backed up the result: " + st[W].kills + " to " + st[L].kills + " for " + N(W) + ". Both scoreboards pointed the same way in this one."),
+              V("end-onesided-2", "It was one-way on both measures — units left " + wc + " to " + lc + ", kills " + st[W].kills + " to " + st[L].kills + ". When both numbers agree that strongly, the rematch needs a different plan, not more effort.")
+            ]));
         }
-        return lines.slice(0, 6).concat(ending);
+        return lines.concat(ending);
       }
       function matchCommentaryHtml() {
         var lines = matchCommentary();
