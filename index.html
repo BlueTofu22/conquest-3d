@@ -52,7 +52,7 @@
      banner sways, the letters settle after flying in, and the camera
      holds steady. It never takes clicks: the game plays on
      underneath it. */
-  .taunt-overlay{position:absolute;left:0;right:0;top:0;height:min(86vh,920px);min-height:430px;z-index:5;display:flex;align-items:flex-start;justify-content:center;padding:7% 14px 0;overflow:hidden;pointer-events:none}
+  .taunt-overlay{position:absolute;left:0;right:0;top:0;height:min(86vh,920px);min-height:430px;z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:7% 14px 0;overflow:hidden;pointer-events:none}
   .taunt-overlay[hidden]{display:none}
   @media (max-width:860px){.taunt-overlay{height:62vh;min-height:360px}}
   @media (orientation:landscape) and (max-height:520px){.taunt-overlay{height:80vh;min-height:300px}}
@@ -470,7 +470,7 @@
     <div>
       <div class="board-turn" id="board-turn" hidden></div>
       <div class="stage">
-        <canvas id="gl" aria-label="3D battlefield. Tap a square or unit to play."></canvas>
+        <canvas id="gl" aria-label="3D battlefield. Tap a square or unit to play. During deployment you can also place units with the arrow keys and Enter."></canvas>
         <div id="glError"><span id="glErrorText">The 3D battlefield could not start on this device, so the board view itself is unavailable. Everything else still works — you can set the game up, call the coin toss, follow the battle log and read the full rules below. The 3D board needs a browser with WebGL enabled.</span> <button class="btn" id="glRetry" type="button" style="margin-left:8px;vertical-align:middle">Try the 3D view again</button></div>
         <div class="victory-overlay" id="victory-overlay" hidden aria-live="assertive"></div>
         <button class="btn victory-restore" id="victory-restore" type="button" data-act="victory-show" hidden>&#127942; Show result</button>
@@ -545,6 +545,7 @@
         <p><strong>Zoom:</strong> buttons, mouse wheel or two-finger pinch — from one unit filling the view (zoomed right in, the camera homes on your selected unit) out to the whole battlefield.</p>
         <p><strong>Scroll:</strong> drag up or down on the battlefield to scroll the page.</p>
         <p><strong>Rotation Lock:</strong> holds the view fixed — rotate buttons, drag-rotate and arrow keys are ignored. Side / top views and zoom still work.</p>
+        <p><strong>Keyboard deployment:</strong> during deployment, the arrow keys move the gold placement cursor and Enter places the unit picked in the dock below the board — no tapping needed. Pick unit types from the dock (Tab reaches it).</p>
       </div>
       <div class="board-log" id="board-log" aria-label="Battle log">
         <div class="board-log-head">Battle Log</div>
@@ -4898,6 +4899,8 @@
           var keepThemeR = S.boardTheme;
           var keepModeR = S.mode === "betonline" ? "betonline" : "online";
           S = freshState(); S.mode = keepModeR; S.boardTheme = keepThemeR || "battlefield"; BET.active = null;
+          if (typeof resetCamera === "function") resetCamera(); // the host restarted — this screen's framing resets with the game
+          deployCursor = 0;
           render();
           NET.applying = false;
         } else if (env.type === "taunt") {
@@ -5218,7 +5221,17 @@
         if (S.mode === "1p" && isAiTurn()) return;
         if (S.mode === "online" && (S.phase === "deploy" || S.phase === "battle") && S.current !== myFaction()) return;
         if (S.phase === "deploy") {
+          // Selection-desync guard: if the currently selected type has
+          // none left in this player's pool (a stale selection), fall
+          // back to the first type that does have units before placing,
+          // so a tap on an empty square is never silently swallowed by
+          // an exhausted selection.
+          if (!S.board[idx] && S.pools[S.current][S.deployType] <= 0) {
+            var dord = ["inf", "cav", "rif", "dis", "spy"];
+            for (var di = 0; di < 5; di++) if (S.pools[S.current][dord[di]] > 0) { S.deployType = dord[di]; break; }
+          }
           deployAt(idx);
+          fixDeployCursor();
           render();
           return;
         }
@@ -5260,6 +5273,12 @@
          early starts it the moment the opponent joins (markConnected). */
       function startToss() {
         if (S.phase !== "setup") return;
+        // Every new game in every mode begins here (solo WAR and
+        // online WAR included — both funnel through startToss), so
+        // this is where the camera framing resets: no zoom or angle
+        // from the previous game carries into the next one.
+        if (typeof resetCamera === "function") resetCamera();
+        deployCursor = 0; // every new game starts its placement cursor on the first square
         S.phase = "toss";
         log(who(S.playerFaction[0]) + " vs " + who(S.playerFaction[1]) + " — " + playerLabel(callerFaction()) + " calls the coin toss.");
         render();
@@ -5417,6 +5436,7 @@
           S.playerFaction = [keepFaction, 1 - keepFaction];
           S.tossCaller = keepCaller;
           if (notifyPeer) netSendReset();
+          if (typeof resetCamera === "function") resetCamera(); // back at setup for a new game — default framing again, not the last game's zoom
           render();
         }
       }
@@ -5485,6 +5505,57 @@
       }
       if (tauntBtn) tauntBtn.addEventListener("click", doTaunt);
 
+      /* ================= Keyboard deployment =================
+         Deployment is playable without a pointer: the arrow keys move
+         a gold placement cursor around the board (drawn by syncUnits
+         in the 3D script) and Enter / Space places the unit type
+         currently selected in the dock on the cursor's square, through
+         the exact same onCell → deployAt path a board tap takes — so
+         keyboard placement can never diverge from tap placement, in
+         any human mode (vs AI, pass-and-play, online). Unit types are
+         chosen from the dock, which is ordinary Tab-and-Enter buttons.
+         The cursor never rests on an occupied square: after every
+         placement it steps forward to the next empty one. While a
+         human deployment is live, the arrow keys belong to the cursor
+         — the 3D script's camera handler stands down for them (the
+         view buttons still rotate the camera). */
+      var deployCursor = 0;
+      function fixDeployCursor() {
+        if (deployCursor === null) return;
+        for (var n = 0; n < CELLS; n++) {
+          if (!S.board[deployCursor]) return;
+          deployCursor = (deployCursor + 1) % CELLS;
+        }
+        deployCursor = null; // board full — nothing left to place on
+      }
+      window.addEventListener("keydown", function (e) {
+        if (S.phase !== "deploy" || isWarMode() || !humanTurn()) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+        // Enter / Space on a focused button or link is that control's
+        // own activation (choosing a dock unit type, Taunt, Surrender…)
+        // — never a placement. Placement keys only apply when focus is
+        // on the page / board itself. Arrow keys move the cursor
+        // regardless of which button happens to hold focus.
+        if ((e.key === "Enter" || e.key === " ") && (tag === "BUTTON" || tag === "A")) return;
+        var r = rowOf(deployCursor || 0), c = colOf(deployCursor || 0), handled = true;
+        if (e.key === "ArrowLeft") c = Math.max(0, c - 1);
+        else if (e.key === "ArrowRight") c = Math.min(BS - 1, c + 1);
+        else if (e.key === "ArrowUp") r = Math.max(0, r - 1);
+        else if (e.key === "ArrowDown") r = Math.min(BS - 1, r + 1);
+        else if (e.key === "Enter" || e.key === " ") {
+          fixDeployCursor();
+          if (deployCursor !== null) onCell(deployCursor);
+        }
+        else handled = false;
+        if (handled) {
+          if (e.key.indexOf("Arrow") === 0) deployCursor = r * BS + c;
+          e.preventDefault();
+          render();
+        }
+      });
+
       panelEl.addEventListener("click", panelClick);
       var deployDockEl = document.getElementById("deploy-dock");
       if (deployDockEl) deployDockEl.addEventListener("click", panelClick);
@@ -5529,6 +5600,23 @@ function clampZoom(d){ return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,d)); }
    0 = Living side, 90 = east flank, 180 = Undead side, 270 = west flank. Steps are 45 degrees. */
 var camAngle=0, camTargetAngle=0, camTop=false, dragStartAngle=0, dragRotating=false;
 var camLocked=false; // Rotation Lock: when true, rotate buttons / drag-to-rotate / arrow keys are ignored; preset views & zoom still work
+/* Default framing reset — called whenever a new game starts (see
+   startToss, the restart handler and the online reset handler in the
+   game script). Zoom and framing used to leak between games: zoom out
+   in one match and the next match — WAR included — opened still
+   zoomed out until the player fixed it by hand. A new game now always
+   opens on the same standard framing initGL starts with (closer on a
+   wide screen, wider pull-back on a tall one), centred on the board
+   from the Living side. Rotation Lock, an explicit player choice, is
+   respected: while it is on, the angle and top view are left exactly
+   where the player locked them and only zoom and focus reset. */
+function resetCamera(){
+  var cv=document.getElementById("gl");
+  var def=(cv&&cv.clientWidth>cv.clientHeight)?13.6:17.5;
+  camDist=camTargetDist=def;
+  camFocusX=0; camFocusZ=0;
+  if(!camLocked){ camAngle=0; camTargetAngle=0; camTop=false; }
+}
 var PLAYER_COLORS=[0xa51d22,0x17171c], PLAYER_DARK=[0x5e1013,0x0a0a0d];
 var env={ trees:[], clouds:[], grass:[], mists:[], flags:[], rain:null, rainPos:null, sun:null, hemi:null, t:0,
   foliage:[], cloudMats:[], muds:[], hills:[], ground:null, grassMat:null,
@@ -6353,7 +6441,12 @@ function showTauntBanner(p, phrase) {
       var s = document.createElement("span");
       s.className = "taunt-letter";
       s.textContent = wchars[c];
-      s.style.animationDelay = (li * 0.045) + "s";
+      // The cascade is capped: on a long insult the old uncapped delay
+      // left the tail of the phrase still invisible more than a second
+      // after the banner appeared, so a quick look — or a screenshot
+      // taken right after the click — caught a half-written banner.
+      // Every letter is now on its way within two thirds of a second.
+      s.style.animationDelay = (Math.min(li, 14) * 0.045) + "s";
       wspan.appendChild(s);
       li++;
     }
@@ -6370,8 +6463,22 @@ function showTauntBanner(p, phrase) {
   // the spectator's whole job is watching the AIs play underneath it.
   el.className = "taunt-overlay p" + p + ((typeof S !== "undefined" && S && (S.mode === "bet" || S.mode === "betonline")) ? " bet-high" : "");
   el.hidden = false;
+  void el.offsetHeight; // commit the unhide now, so the banner is painted on the very next frame — never left pending behind a busy main thread
   if (TAUNT.bannerTimer !== null) clearTimeout(TAUNT.bannerTimer);
-  TAUNT.bannerTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; TAUNT.bannerTimer = null; }, 3900);
+  TAUNT.bannerTimer = null;
+  // The four seconds are counted from the banner's first PAINTED
+  // frame, not from the click: on a slow device (the sweep browser
+  // renders this scene in software, seconds behind the tap) a timer
+  // started at click time could burn most of the banner's life
+  // before a single frame of it was ever drawn, so a screenshot
+  // taken right after clicking found nothing. Starting the clock on
+  // the animation frame that first paints it guarantees the full
+  // ~4 seconds of actual visibility everywhere.
+  var hideBanner = function () {
+    TAUNT.bannerTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; TAUNT.bannerTimer = null; }, 4000);
+  };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(hideBanner);
+  else hideBanner();
 }
 function triggerTaunt(p) {
   if (p !== 0 && p !== 1) return;
@@ -6385,8 +6492,6 @@ function triggerTaunt(p) {
   var nowMs = Date.now();
   if (nowMs - TAUNT.lastWall[p] < 1500) return; // anti-spam: no machine-gunning, but chaining is very much allowed
   TAUNT.lastWall[p] = nowMs;
-  if (typeof env !== "undefined" && env) TAUNT.start[p] = env.t; // stamps the units' bounce envelope when the scene is alive
-  if (typeof AUDIO !== "undefined" && AUDIO.taunt) AUDIO.taunt(p);
   // Mind games start at the draft: while either player is still
   // deploying, the banner draws from the shared deployment set (a
   // hundred morale-breaking placement insults); once the battle
@@ -6400,7 +6505,12 @@ function triggerTaunt(p) {
   var pi = TAUNT[lastKey][p];
   while (set.length > 1 && pi === TAUNT[lastKey][p]) pi = Math.floor(Math.random() * set.length);
   TAUNT[lastKey][p] = pi;
+  // The BANNER goes up first — before the taunt sound and before the
+  // units' bounce stamp — so nothing in the audio or 3D path can ever
+  // delay or swallow the visual jeer. It is plain DOM and always lands.
   showTauntBanner(p, set[pi]);
+  if (typeof env !== "undefined" && env) TAUNT.start[p] = env.t; // stamps the units' bounce envelope when the scene is alive
+  if (typeof AUDIO !== "undefined" && AUDIO.taunt) AUDIO.taunt(p);
 }
 
 /* ===== Crows — a murder over the battlefield =====
@@ -7099,6 +7209,12 @@ function initGL(){
     var tag=(e.target&&e.target.tagName)||"";
     if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
     if(camLocked)return;
+    // During a HUMAN deployment the arrow keys drive the placement
+    // cursor (see Keyboard deployment in the game script) — the
+    // camera stands down for them until the battle begins. In a WAR
+    // deployment humanTurn() is false, so spectating arrows still
+    // rotate the view as before.
+    if(typeof S!=="undefined"&&S&&S.phase==="deploy"&&typeof humanTurn==="function"&&humanTurn())return;
     if(e.key==="ArrowLeft"){ camTop=false; camTargetAngle=Math.round(camTargetAngle/45)*45-45; }
     else if(e.key==="ArrowRight"){ camTop=false; camTargetAngle=Math.round(camTargetAngle/45)*45+45; }
   });
@@ -7542,6 +7658,27 @@ function pick(e){
   pointerV.x=((e.clientX-rect.left)/rect.width)*2-1;
   pointerV.y=-((e.clientY-rect.top)/rect.height)*2+1;
   raycaster.setFromCamera(pointerV,camera);
+  /* DEPLOYMENT taps raycast against the TILES ONLY. A deployment tap
+     can only ever mean "place on this square", and a placed unit's
+     figure — lance, cloak, outline shell, overhead badges, or simply
+     a tall unit standing in front of the target square at an oblique
+     angle — otherwise intercepts the ray and reports its own OCCUPIED
+     square, which deployAt then silently rejects. The fuller the
+     board, the more taps this swallowed — and the Spies, placed last
+     onto the fullest board, were where it bit hardest (8 failed taps
+     on empty squares in the live sweep, while AI deployment, which
+     calls deployAt directly and never raycasts, worked fine). Tiles
+     never overlap, so the first tile hit is exactly the square under
+     the tap. Battle taps keep the original unit-first picking: there
+     a unit hit and the tile beneath it name the same square. */
+  if(typeof S!=="undefined" && S && S.phase==="deploy"){
+    var dhits=raycaster.intersectObjects(tileMeshes,false);
+    if(!dhits.length)return;
+    var didx=dhits[0].object.userData.idx;
+    if(didx===undefined||didx===null)return;
+    onCell(didx);
+    return;
+  }
   var unitMeshes=[];
   Object.keys(unitGroups).forEach(function(k){ unitGroups[k].traverse(function(o){ if(o.isMesh){ o.userData.unitIdx=parseInt(k,10); unitMeshes.push(o); } }); });
   var hits=raycaster.intersectObjects(unitMeshes.concat(tileMeshes),false);
@@ -8305,7 +8442,10 @@ function syncUnits(){
   function hlDecal(idx2,kind,size){
     var d=makeSymbolDecal(kind,size); d.position.set(wx(idx2),0.175,wz(idx2)); hlGroup.add(d);
   }
-  if(S.phase==="deploy"&&humanTurn()){ for(var i=0;i<CELLS;i++)if(!S.board[i])hl(i,0xffffff,0.08); }
+  if(S.phase==="deploy"&&humanTurn()){ for(var i=0;i<CELLS;i++)if(!S.board[i])hl(i,0xffffff,0.08);
+    // The keyboard placement cursor: a strong gold square with a ring,
+    // unmistakably brighter than the faint wash on every empty square.
+    if(typeof deployCursor!=="undefined"&&deployCursor!==null&&deployCursor!==undefined&&!S.board[deployCursor]){ hl(deployCursor,0xe9b949,0.38); hlRing(deployCursor,0xe9b949); } }
   if(S.phase==="battle"&&S.selected!==null&&S.board[S.selected]){
     ringSel.visible=true; ringSel.position.set(wx(S.selected),0.14,wz(S.selected));
     if(selMarker){ selMarker.visible=true; selMarker.position.set(wx(S.selected),1.9,wz(S.selected)); }
