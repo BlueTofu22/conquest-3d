@@ -1756,11 +1756,12 @@
         '<path d="M79 116 C76 121 75 126 76 131 L83 129 C82 124 83 119 85 116 Z" fill="#241a26"/>' +
         '</g>' +
         '<g class="a-bob3">' +
-        '<path d="M43 152 C43 139 50 131 61 131 C72 131 79 139 79 152 L81 174 L41 174 Z" fill="#23211e"/>' +
-        '<circle cx="61" cy="122" r="10.5" fill="#23211e"/><ellipse cx="61" cy="124" rx="6.5" ry="7" fill="#0d0b09"/><circle cx="58.5" cy="123" r="1.2" fill="#ffb347"/><circle cx="63.5" cy="123" r="1.2" fill="#ffb347"/>' +
-        '<path d="M76 148 C82 146 87 142 89 137 L94 141 C91 149 85 154 78 156 Z" fill="#23211e"/>' +
+        '<path d="M43 152 C43 139 50 131 61 131 C72 131 79 139 79 152 L81 174 L41 174 Z" fill="url(#lvCrimson)"/>' +
+        '<path d="M50 138 L74 160" stroke="url(#lvGold)" stroke-width="2.2"/>' +
+        '<circle cx="61" cy="122" r="10.5" fill="#5e1a14"/><ellipse cx="61" cy="124" rx="6.5" ry="7" fill="#0d0b09"/><circle cx="58.5" cy="123" r="1.2" fill="#ffb347"/><circle cx="63.5" cy="123" r="1.2" fill="#ffb347"/>' +
+        '<path d="M76 148 C82 146 87 142 89 137 L94 141 C91 149 85 154 78 156 Z" fill="#7c2a20"/>' +
         '<path d="M93 133 L103 127 L104 131 L95 139 Z" fill="url(#lvBlade)"/><path d="M88 138 L95 135 L97 139 L90 142 Z" fill="#2c2320"/>' +
-        '<ellipse cx="47" cy="173" rx="9" ry="5" fill="#191713"/><path d="M36 172 L46 172 L47 178 L35 178 Z" fill="#141210"/>' +
+        '<ellipse cx="47" cy="173" rx="9" ry="5" fill="#3a0e09"/><path d="M36 172 L46 172 L47 178 L35 178 Z" fill="#2c2320"/>' +
         '<path d="M70 168 C73 172 78 174 82 173 L81 168 C77 166 73 166 70 168 Z" fill="url(#lvSkin)"/>' +
         '</g>' +
         '</svg>';
@@ -1853,6 +1854,7 @@
         '</g>' +
         '<g class="a-bob3">' +
         '<path d="M43 152 C43 139 50 131 61 131 C72 131 79 139 79 152 L81 174 L41 174 Z" fill="#0a0a0d"/>' +
+        '<path d="M50 138 L74 160" stroke="url(#udBone)" stroke-width="2" opacity=".8"/>' +
         '<circle cx="61" cy="122" r="10.5" fill="#0a0a0d"/><ellipse cx="61" cy="124" rx="6.5" ry="7" fill="#020203"/><g class="k-eyes"><circle cx="58.5" cy="123" r="1.2" fill="#eaf6ff"/><circle cx="63.5" cy="123" r="1.2" fill="#eaf6ff"/></g>' +
         '<path d="M76 148 C82 146 87 142 89 137 L94 141 C91 149 85 154 78 156 Z" fill="#0a0a0d"/>' +
         '<path d="M93 133 L103 127 L104 131 L95 139 Z" fill="url(#udBlade)"/><path d="M88 138 L95 135 L97 139 L90 142 Z" fill="#0c0c0f"/>' +
@@ -4992,7 +4994,7 @@
           var keepModeR = S.mode === "betonline" ? "betonline" : "online";
           S = freshState(); S.mode = keepModeR; S.boardTheme = keepThemeR || "battlefield"; BET.active = null;
           if (typeof resetCamera === "function") resetCamera(); // the host restarted — this screen's framing resets with the game
-          deployCursor = 0;
+          deployCursor = 0; deployCursorShown = false;
           render();
           NET.applying = false;
         } else if (env.type === "taunt") {
@@ -5370,7 +5372,7 @@
         // this is where the camera framing resets: no zoom or angle
         // from the previous game carries into the next one.
         if (typeof resetCamera === "function") resetCamera();
-        deployCursor = 0; // every new game starts its placement cursor on the first square
+        deployCursor = 0; deployCursorShown = false; // every new game starts its placement cursor on the first square, hidden until the keyboard drives it
         S.phase = "toss";
         log(who(S.playerFaction[0]) + " vs " + who(S.playerFaction[1]) + " — " + playerLabel(callerFaction()) + " calls the coin toss.");
         render();
@@ -5649,6 +5651,7 @@
          — the 3D script's camera handler stands down for them (the
          view buttons still rotate the camera). */
       var deployCursor = 0;
+      var deployCursorShown = false; // the gold placement ring is only drawn once the player actually drives the cursor with the keyboard — a tap player must never see a stray ring sitting on an empty square
       function fixDeployCursor() {
         if (deployCursor === null) return;
         for (var n = 0; n < CELLS; n++) {
@@ -5679,6 +5682,7 @@
         }
         else handled = false;
         if (handled) {
+          deployCursorShown = true; // the keyboard is driving placement now — the cursor ring has a purpose and may show
           if (e.key.indexOf("Arrow") === 0) deployCursor = r * BS + c;
           e.preventDefault();
           render();
@@ -6057,6 +6061,8 @@ function buildWarrior(p){
   var sh=makeShield(main,gold,true); sh.position.set(-0.02,-0.18,0.15); sh.rotation.y=0.25; armL.userData.fore.add(sh);
   sh.userData.rest={px:-0.02,py:-0.18,pz:0.15,ry:0.25,rz:0};
   sh.userData.wall={px:0.08,py:-0.14,pz:0.24,ry:0.02,rz:0};
+  sh.userData.lock={px:0.05,py:-0.15,pz:0.27,ry:0,rz:0}; // a ROW facing forward: shield squared to the front, centred — the anim widens it until its rims overlap the neighbours'
+  sh.userData.brace={px:0.02,py:-0.17,pz:0.46,ry:0,rz:0}; // a COLUMN facing down its line: shield driven far forward, onto the back of the man in front
   g.userData.parts={ chest:chest, head:headG, sword:sw, spear:spear, shield:sh, legs:[legL,legR], armR:armR, armL:armL };
   return g;
 }
@@ -6084,6 +6090,8 @@ function buildSkeletonWarrior(p){
   var sh=makeShield(0x17171a,bone,false); sh.position.set(-0.36,0.58,0.11); sh.rotation.y=0.34; g.add(sh);
   sh.userData.rest={px:-0.36,py:0.58,pz:0.11,ry:0.34,rz:0};
   sh.userData.wall={px:-0.13,py:0.60,pz:0.22,ry:0.04,rz:0};
+  sh.userData.lock={px:-0.08,py:0.60,pz:0.25,ry:0,rz:0}; // row lock — squared and centred, widened by the anim into one continuous wall
+  sh.userData.brace={px:-0.03,py:0.58,pz:0.50,ry:0,rz:0}; // column brace — pressed forward into the back of the skeleton in front
   g.userData.parts={ chest:ribs, head:headG, sword:sw, spear:spear, shield:sh, legs:[legL,legR], armR:armR, armL:armL };
   return g;
 }
@@ -6248,18 +6256,27 @@ function buildDisruptor(p){
 }
 function buildSpy(p){
   var g=new THREE.Group(), skin=0xe8a869;
-  var cloakCol=p===1?0x101014:0x2a1a0c;
+  // FACTION colours, like every other unit (Ye's order): the Living Spy
+  // wears the army's crimson with gold trim, the Undead Spy its black
+  // with bone-white trim. Before this both Spies wore near-identical
+  // dark browns and blacks (cloak 0x2a1a0c vs 0x101014, the same legs
+  // on both sides), so the two armies' Spies read as the same colour.
+  // Only the colours change — the hooded crouch, twin daggers and the
+  // Exposed red-eye badge are exactly as they were.
+  var cloakCol=PLAYER_COLORS[p], hoodCol=PLAYER_DARK[p], trimCol=p===1?0xe9e0c8:0xf2b234;
+  var legCol=p===1?0x141416:PLAYER_DARK[p], footCol=p===1?0x0a0a0d:0x241c14;
   // crouched low: knees bent deep, torso pitched forward, cloak over all
-  var legL=legPivot(-1,{upper:0x241e16,lower:0x241e16,foot:0x16120d}); legL.position.y=0.28; legL.rotation.x=0.95;
+  var legL=legPivot(-1,{upper:legCol,lower:legCol,foot:footCol}); legL.position.y=0.28; legL.rotation.x=0.95;
   legL.position.z=0.05; legL.userData.bx=0.95;
-  var legR=legPivot(1,{upper:0x241e16,lower:0x241e16,foot:0x16120d}); legR.position.y=0.38; legR.rotation.x=-0.55; legR.position.z=-0.06; legR.userData.bx=-0.55;
+  var legR=legPivot(1,{upper:legCol,lower:legCol,foot:footCol}); legR.position.y=0.38; legR.rotation.x=-0.55; legR.position.z=-0.06; legR.userData.bx=-0.55;
   g.add(legL); g.add(legR);
   var chest=ell(0.225,cloakCol,0,0.60,0.02,1.06,0.95,0.86); chest.rotation.x=0.36; g.add(chest);
   var cloak=cone(0.36,0.48,cloakCol,0,0.50,-0.06,16); cloak.scale.z=0.86; cloak.rotation.x=0.16; g.add(cloak);
+  var sash=box(0.07,0.34,0.02,trimCol,0,0.60,0.185,0.4,0.6); sash.rotation.x=0.36; sash.rotation.z=0.55; g.add(sash); // faction sash across the chest — gold for the Living, bone for the Undead
   var headG=new THREE.Group(); headG.position.set(0,0.80,0.11);
   if(p===1){ var sk=makeSkull(0xffffff); sk.scale.setScalar(1.15); headG.add(sk); }
-  else { headG.add(sph(0.185,skin,0,0,0.02)); headG.add(ell(0.165,0x1d150c,0,-0.05,0.025,1,0.62,0.95)); }
-  var hood=cone(0.245,0.38,cloakCol,0,0.085,-0.03,16); hood.scale.z=0.94; headG.add(hood);
+  else { headG.add(sph(0.185,skin,0,0,0.02)); headG.add(ell(0.165,hoodCol,0,-0.05,0.025,1,0.62,0.95)); }
+  var hood=cone(0.245,0.38,hoodCol,0,0.085,-0.03,16); hood.scale.z=0.94; headG.add(hood);
   if(p!==1){ headG.add(glowDot(0.018,0xff3a14,-0.056,0.01,0.165)); headG.add(glowDot(0.018,0xff3a14,0.056,0.01,0.165)); }
   g.add(headG);
   if(p===1){ var aR=boneArm(0.22,0.06,-0.7); aR.position.y=0.66; aR.rotation.x=-0.75; g.add(aR);
@@ -7551,7 +7568,8 @@ function inspectStep(grp,t,idx,dt,parts,ut){
   var ST=grp.userData.step;
   if(!ST){ ST=grp.userData.step={ next:t+0.3+Math.random()*1.5, fx:0, fz:0, tx:0, tz:0, t0:-1, dur:0.5 }; }
   if(ST.t0<0&&t>=ST.next){ ST.t0=t; ST.fx=ST.tx; ST.fz=ST.tz;
-    if(Math.random()<0.38){ ST.tx=0; ST.tz=0; }
+    if(grp.userData.shieldPose==="lock"||grp.userData.shieldPose==="brace"){ ST.tx=0; ST.tz=0; } // holding the wall: planted dead-centre in his square — a shuffle step would open gaps in the line
+    else if(Math.random()<0.38){ ST.tx=0; ST.tz=0; }
     else { var sang=Math.random()*Math.PI*2, srad=0.07+Math.random()*0.10; ST.tx=Math.cos(sang)*srad; ST.tz=Math.sin(sang)*srad; } }
   var sox=ST.tx, soz=ST.tz, stepping=0;
   if(ST.t0>=0){ var sk=Math.min(1,(t-ST.t0)/ST.dur), se=sk*sk*(3-2*sk);
@@ -7714,6 +7732,17 @@ function animateUnit(grp,t,idx,dt){
   //   8 TURN AWAY — he turns his back in disgust (180°), holds it,
   //     then turns the rest of the circle back to face them: a
   //     full 360° across the window, ending square to the enemy.
+  //     The turn is written ABSOLUTELY — reactBaseYaw (the facing
+  //     captured when this reaction was dealt, below) plus the
+  //     turn offset — never added onto grp.rotation.y: no frame
+  //     ever assigns a standing unit's rotation.y outright (the
+  //     idle ease only nudges it toward home), so an additive
+  //     turn piles the full offset onto itself every frame, spins
+  //     him like a top for three seconds and strands him facing
+  //     a random way. Every other channel below is safe to nudge
+  //     because this function assigns it outright earlier in the
+  //     same frame; rotation.y is the one exception, and kind 8
+  //     is the one reaction that turns the body.
   // The reaction runs exactly three seconds (TAUNT.reactDur; the
   // banner stays up four, the button cooldown is eight). Pure
   // envelope over the pose values this frame has already assigned,
@@ -7727,6 +7756,7 @@ function animateUnit(grp,t,idx,dt){
       grp.userData.reactKind=(Math.random()*9)|0;
       grp.userData.reactDelay=Math.random()*0.35;
       grp.userData.reactSeed=Math.random()*6.283;
+      grp.userData.reactBaseYaw=grp.rotation.y; // the facing TURN AWAY (kind 8) turns FROM and returns TO — captured once, at deal time
     }
     var rAge=t-TAUNT.reactStart-(grp.userData.reactDelay||0), rKind=grp.userData.reactKind||0, rSeed=grp.userData.reactSeed||0;
     if(rAge>=0&&rAge<TAUNT.reactDur){
@@ -7801,7 +7831,13 @@ function animateUnit(grp,t,idx,dt){
         if(rAge<0.7){ var tq2=rAge/0.7; tOff=Math.PI*(tq2*tq2*(3-2*tq2)); }
         else if(rAge<2.2){ tOff=Math.PI; }
         else { var tq3=(rAge-2.2)/0.8; tOff=Math.PI+Math.PI*(tq3*tq3*(3-2*tq3)); }
-        grp.rotation.y+=tOff;
+        // Absolute, from the dealt base facing — see the kind-8
+        // note above. tOff runs 0 → π → 2π across the window, so
+        // the last frame of the turn lands exactly on the facing
+        // he started from (2π on is the same bearing), and the
+        // idle ease takes him over from there with nothing to
+        // unwind and no snap.
+        grp.rotation.y=(grp.userData.reactBaseYaw!==undefined?grp.userData.reactBaseYaw:(grp.userData.faceY!==undefined?grp.userData.faceY:(grp.userData.p===0?Math.PI:0)))+tOff;
         if(parts.head)parts.head.rotation.x+=0.12*Math.sin(Math.min(tOff,Math.PI));
       }
       if(hopBack!==0){
@@ -7854,25 +7890,85 @@ function animateUnit(grp,t,idx,dt){
       parts.halo.material.opacity=0.16+0.10*(0.5+0.5*Math.sin(t*2.8+ph)); } }
   if(parts.knife && !(grp.userData.inspectEnv>0.001)){ parts.knife.rotation.y=Math.sin(t*1.1+ph)*0.12; } // mid-check the inspection owns the knife
   /* Shield Formation pose: when this infantryman stands in a formed line, his
-     shield swings from its marching rest at his side to the front, raised and
-     locked against his neighbours' — the wall visibly closes. When the line
-     breaks, the shield settles back. The lock lands with a small jolt. */
+     shield swings from its marching rest at his side to the front. WHICH
+     front pose he takes is set by formationPose() in syncUnits (see its
+     comment): "lock" for a row facing forward — the shield squares up,
+     centres and WIDENS (scale.x to 1.62) until its rims overlap the
+     shields either side, one continuous wall with no gaps; "brace" for a
+     column facing down its line — the shield is driven far forward onto
+     the back of the man in front while the body leans its weight in
+     behind it (and, where the shield rides on the shield arm, the arm
+     drives with it); "wall" is the plain raised front pose. When the
+     line breaks, the shield settles back to carry. The lock lands with
+     a small jolt.
+     The pose is only the BASE — a formed man is not a statue. Layered
+     on top of it, in this same block: (1) the breathing / bounce /
+     chest motion assigned earlier in this function keeps running
+     untouched; (2) STRAIN — a steady pressure pulse against the shield
+     plus a slow, desynchronised HEAVE now and then, as if the line is
+     being pushed on; (3) HEAD SCANNING — his head turns left and right
+     on its own irregular clock (turns of 0.5–0.95s, holds of 0.5–1.5s,
+     bearings up to ±1.02 rad ≈ ±58°, every unit on its own random
+     schedule), and ~45% of picks aim at the nearest enemy and hold
+     there 1.2–2.3s — watching him — while body and shield stay locked.
+     When the formation breaks the scan state is dropped and the normal
+     look-around (which kept running underneath) owns the head again. */
   if(parts.shield && parts.shield.userData.rest && parts.shield.userData.wall){
     var sh=parts.shield, target=grp.userData.shielded?1:0, k=grp.userData.shieldK||0;
     k+=(target-k)*0.07; if(Math.abs(target-k)<0.01)k=target;
     grp.userData.shieldK=k;
-    var e2=k*k*(3-2*k), R=sh.userData.rest, W=sh.userData.wall;
+    var e2=k*k*(3-2*k), R=sh.userData.rest, pose=grp.userData.shieldPose;
+    var W=(pose==="lock"&&sh.userData.lock)?sh.userData.lock:((pose==="brace"&&sh.userData.brace)?sh.userData.brace:sh.userData.wall);
     sh.position.set(R.px+(W.px-R.px)*e2, R.py+(W.py-R.py)*e2, R.pz+(W.pz-R.pz)*e2);
     sh.rotation.y=R.ry+(W.ry-R.ry)*e2;
     if(target===0){ // at ease, the shield's weight settles and is re-gripped in a slow cycle — never just held frozen
       var dip=Math.pow(0.5+0.5*Math.sin(t*0.45+ph*2.3),3);
       sh.position.y-=dip*0.045; sh.rotation.x=dip*0.10;
     } else sh.rotation.x=0;
+    var js=1;
     if(target===1&&k>0.92&&!grp.userData.shieldLocked){ grp.userData.shieldLocked=true; grp.userData.joltT=t; }
     if(target===0)grp.userData.shieldLocked=false;
     if(grp.userData.joltT!==undefined){ var jp=(t-grp.userData.joltT)/0.22;
-      if(jp>=0&&jp<1){ var js=1+Math.sin(jp*Math.PI)*0.05; sh.scale.set(js,js,js); }
-      else if(jp>=1){ sh.scale.set(1,1,1); grp.userData.joltT=undefined; } }
+      if(jp>=0&&jp<1){ js=1+Math.sin(jp*Math.PI)*0.05; }
+      else if(jp>=1){ grp.userData.joltT=undefined; } }
+    var lockW=(pose==="lock")?1+0.62*e2:1; // widened until the rims overlap the neighbours' shields — no gaps in the wall
+    sh.scale.set(js*lockW,js,js);
+    var formed=(pose==="lock"||pose==="brace")&&e2>0.02&&!grp.userData.anim;
+    if(formed){
+      var fFx=Math.sin(grp.rotation.y), fFz=Math.cos(grp.rotation.y);
+      // STRAIN — pressure shifts against the shield, and a slow heave
+      var press=0.5+0.5*Math.sin(t*1.35+ph*2.9);
+      var heave=Math.pow(Math.max(0,Math.sin(t*0.43+ph*4.7)),6);
+      sh.position.z+=(0.014*press+0.05*heave)*e2;
+      sh.position.y+=Math.sin(t*2.7+ph)*0.006*e2; // rides the figure's own breathing bounce
+      var leanA=((pose==="brace")?0.17:0.05)*e2+heave*0.05*e2; // brace: real weight forward, shoulder behind the shield; lock: a firm set
+      grp.rotation.x+=fFz*leanA; grp.rotation.z+=-fFx*leanA;
+      if(pose==="brace"&&parts.armL&&parts.armL.userData.fore&&sh.parent===parts.armL.userData.fore)parts.armL.rotation.x-=0.5*e2; // the shield arm drives the shield onto the back in front (Living; the Undead shield rides on the body, so its forward press carries it)
+      // HEAD SCAN — independent of the body: the wall holds, the eyes roam
+      if(parts.head){
+        var FS=grp.userData.fScan;
+        if(!FS){ FS=grp.userData.fScan={from:0,to:0,t0:t,dur:0.7,until:t}; }
+        if(t>=FS.until&&t>=FS.t0+FS.dur){
+          FS.from=FS.to; FS.t0=t;
+          var aimE=null;
+          if(idx!==null&&idx!==undefined&&typeof S!=="undefined"&&S.board&&S.board[idx]){
+            var bD=Infinity, bJ=null;
+            for(var hj=0;hj<CELLS;hj++){ var ho=S.board[hj]; if(!ho||ho.p===grp.userData.p)continue;
+              var hdc=colOf(hj)-colOf(idx), hdr=rowOf(hj)-rowOf(idx), hd2=hdc*hdc+hdr*hdr;
+              if(hd2<bD){ bD=hd2; bJ=hj; } }
+            if(bJ!==null)aimE=Math.max(-1.02,Math.min(1.02,wrapAng(Math.atan2(colOf(bJ)-colOf(idx),rowOf(bJ)-rowOf(idx))-grp.rotation.y)));
+          }
+          if(aimE!==null&&Math.random()<0.45){ FS.to=aimE; FS.dur=0.55+Math.random()*0.35; FS.until=t+FS.dur+1.2+Math.random()*1.1; } // a long pause on the nearest enemy
+          else { FS.to=(Math.random()*2-1)*1.02; FS.dur=0.5+Math.random()*0.45; FS.until=t+FS.dur+0.5+Math.random()*1.0; }
+        }
+        var fp2=FS.dur>0?Math.min(1,(t-FS.t0)/FS.dur):1, fe2=fp2*fp2*(3-2*fp2);
+        var scanYaw=FS.from+(FS.to-FS.from)*fe2;
+        parts.head.rotation.y=scanYaw;
+        parts.head.rotation.x=0.04+Math.sin(t*0.8+ph)*0.03;
+        parts.head.rotation.z=Math.sin(t*0.55+ph)*0.04;
+        if(parts.chest)parts.chest.rotation.y=scanYaw*0.08; // the shoulders stay with the wall — only a whisper follows the gaze
+      }
+    } else if(grp.userData.fScan){ grp.userData.fScan=null; } // the line broke — the normal look-around owns the head again
   }
   // RELOADING badge — an orange ring of light turning slowly above the rifleman
   if(grp.userData.reloadBadge){ var rb=grp.userData.reloadBadge;
@@ -8414,20 +8510,20 @@ function tickBlocked(e,t){
     if(p>=e.impactP&&!e.shotDone){ e.shotDone=true; spawnShotFx(e,t); if(v)spawnHitFx(e.vPos.x,e.vPos.z,t,true); }
   } else {
     var adv=p<e.impactP?easeOutQ(p/e.impactP):1-easeInOutQ(Math.min(1,(p-e.impactP)/Math.max(0.05,1-e.impactP)));
-    var stepA=adv*0.30;
+    var stepA=adv*0.40; // the same committed lunge as the killing stab — it is the wall that stops him, not a half-hearted prod
     a.position.x=e.homeA.x+dir.x*stepA; a.position.z=e.homeA.z+dir.z*stepA;
     a.rotation.y=p<e.impactP?lerpAngle(e.startRotY||0,e.faceRotY,p/e.impactP):e.faceRotY;
-    var lean=adv*0.13;
+    var lean=adv*0.26;
     a.rotation.x=dir.z*lean; a.rotation.z=-dir.x*lean;
-    if(parts.spear){ // the spear drives in — and stops dead on the locked shields
+    if(parts.spear){ // the spear is LEVELLED and driven in with the whole arm — and stops dead on the locked shields
       var spr2=parts.spear, srest2=spr2.userData.rest||{pz:spr2.position.z,rx:spr2.rotation.x};
       var thv2;
-      if(p<e.impactP*0.7)thv2=-0.38*easeOutQ(p/(e.impactP*0.7));
-      else if(p<e.impactP+0.05)thv2=-0.38+1.38*((p-e.impactP*0.7)/(e.impactP*0.3+0.05));
+      if(p<e.impactP*0.62)thv2=-0.45*easeOutQ(p/(e.impactP*0.62));
+      else if(p<e.impactP+0.05)thv2=-0.45+1.45*((p-e.impactP*0.62)/(e.impactP*0.38+0.05));
       else thv2=Math.max(0,1-(p-e.impactP-0.05)/0.45);
-      spr2.position.z=srest2.pz+thv2*0.30;
-      spr2.rotation.x=srest2.rx-thv2*0.20;
-      if(parts.armR)parts.armR.rotation.x=e.armRX-thv2*0.5;
+      spr2.position.z=srest2.pz+thv2*0.46;
+      spr2.rotation.x=srest2.rx-thv2*0.95; // levelled at the wall as it drives
+      if(parts.armR)parts.armR.rotation.x=e.armRX-thv2*0.95;
     } else if(parts.sword){
       var sw;
       if(p<e.impactP*0.65)sw=-1.35*easeOutQ(p/(e.impactP*0.65));
@@ -8548,22 +8644,26 @@ function tickKill(e,t){
         parts.knife.rotation.x=0.4+th;
         parts.knife.rotation.z=-1.9+th*0.35;
       }
-    } else { // infantry: step in and STAB with the spear — the sword stays sheathed
+    } else { // infantry: THE STAB — a committed in-place lunge, spear LEVELLED and driven home; the sword stays sheathed
       var adv=p<e.impactP?easeOutQ(p/e.impactP):1-easeInOutQ(Math.min(1,(p-e.impactP)/Math.max(0.05,1-e.impactP)));
-      var stepA=adv*0.30;
+      var stepA=adv*0.44; // a real lunge off the back foot — but he never leaves his square: out with the blow, back as he recovers
       a.position.x=e.homeA.x+dir.x*stepA; a.position.z=e.homeA.z+dir.z*stepA;
+      a.position.y=a.userData.baseY-0.05*Math.sin(Math.PI*Math.min(1,p)); // he dips as he coils and drives, weight low behind the point
       a.rotation.y=p<e.impactP?lerpAngle(e.startRotY||0,e.faceRotY,p/e.impactP):e.faceRotY;
-      var lean=adv*0.13;
+      var lean=adv*0.30; // the whole torso comes over the front foot — body weight behind the thrust, not a bump
       a.rotation.x=dir.z*lean; a.rotation.z=-dir.x*lean;
       if(parts.spear){
         var spr=parts.spear, srest=spr.userData.rest||{pz:spr.position.z,rx:spr.rotation.x};
-        var thv; // coil back, DRIVE the spear home at impact, hold a beat, wrench it free
-        if(p<e.impactP*0.7)thv=-0.38*easeOutQ(p/(e.impactP*0.7));
-        else if(p<e.impactP+0.08)thv=-0.38+1.38*((p-e.impactP*0.7)/(e.impactP*0.3+0.08));
-        else thv=Math.max(0,1-(p-e.impactP-0.08)/0.45);
-        spr.position.z=srest.pz+thv*0.30;
-        spr.rotation.x=srest.rx-thv*0.20;
-        if(parts.armR)parts.armR.rotation.x=e.armRX-thv*0.5; // the whole arm punches with the thrust
+        var thv; // coil back, DRIVE the spear home at impact, hold it in a beat, wrench it free
+        if(p<e.impactP*0.62)thv=-0.45*easeOutQ(p/(e.impactP*0.62));
+        else if(p<e.impactP+0.05)thv=-0.45+1.45*((p-e.impactP*0.62)/(e.impactP*0.38+0.05));
+        else if(p<e.impactP+0.20)thv=1; // the point stays buried a beat — this is a stab, not a tap
+        else thv=Math.max(0,1-(p-e.impactP-0.20)/0.42);
+        spr.position.z=srest.pz+thv*0.58; // the shaft punches over half a square forward at full drive
+        spr.rotation.x=srest.rx-thv*1.02; // LEVELLED: from upright carry (−0.12) to dead horizontal (−1.14) — the blade leads, aimed at the man
+        if(parts.armR)parts.armR.rotation.x=e.armRX-thv*1.05; // the whole arm punches straight with the thrust
+        if(parts.legs&&parts.legs.length>=2){ var lunge=Math.max(0,thv); // a fencer's step in the legs: front leg driven forward, back leg trailing
+          parts.legs[1].rotation.x=-0.60*lunge; parts.legs[0].rotation.x=0.38*lunge; }
       } else if(parts.sword){
         var sw;
         if(p<e.impactP*0.65)sw=-1.35*easeOutQ(p/(e.impactP*0.65));
@@ -8725,6 +8825,47 @@ function nearestEnemyYaw(idx,p){
   if(best===null)return null;
   return Math.atan2(colOf(best)-colOf(idx),rowOf(best)-rowOf(idx));
 }
+/* SHIELD WALL POSE — purely visual, judged on the same board and the
+   same straight-run-of-3+ detection as the rules' shieldMembers():
+   WHICH pose a formed infantryman holds depends on the line's
+   orientation against the way he faces (faceY — he faces his nearest
+   enemy):
+   · "lock"  — he stands in a HORIZONTAL run (a row, along the files)
+     and faces FORWARD across it (mostly along the ranks axis): his
+     shield squares to the front and widens until its rims overlap
+     his neighbours' — one continuous wall.
+   · "brace" — he stands in a VERTICAL run (a column, along the ranks)
+     and faces DOWN the line (again mostly along the ranks axis),
+     with a friendly infantryman directly in front of him: his shield
+     is driven forward onto that man's back and he leans into it.
+     The head of the column has nobody to brace on and holds "wall".
+   · "wall"  — formed, but neither condition holds (a vertical line
+     NOT facing down its line braces nothing): the plain front pose
+     every formation member already had.
+   Recomputed on every board sync, so a line that breaks, a man who
+   dies or a facing that changes drops the pose on the next frame. */
+function formationPose(idx,u,grp,shielded){
+  if(!shielded||u.t!=="inf")return null;
+  var r=rowOf(idx), c=colOf(idx), p=u.p;
+  function isInf(j){ var o=S.board[j]; return !!(o&&o.p===p&&o.t==="inf"); }
+  var n=1, cc, rr;
+  for(cc=c-1;cc>=0&&isInf(r*BS+cc);cc--)n++;
+  for(cc=c+1;cc<BS&&isInf(r*BS+cc);cc++)n++;
+  var inRow=n>=3; n=1;
+  for(rr=r-1;rr>=0&&isInf(rr*BS+c);rr--)n++;
+  for(rr=r+1;rr<BS&&isInf(rr*BS+c);rr++)n++;
+  var inCol=n>=3;
+  var yaw=(grp.userData.faceY!==undefined)?grp.userData.faceY:grp.rotation.y;
+  var fx=Math.sin(yaw), fz=Math.cos(yaw);
+  var facingDownBoard=Math.abs(fz)>=Math.abs(fx); // facing mostly along the ranks axis — forward across a row, or down a column
+  if(inRow&&facingDownBoard)return "lock";
+  if(inCol&&facingDownBoard){
+    var front=idx+(fz>0?BS:-BS);
+    if(front>=0&&front<CELLS&&isInf(front))return "brace";
+    return "wall"; // head of the column — shield to the front, nobody in front to brace on
+  }
+  return "wall";
+}
 function deploymentFaceYaw(idx,p){
   // At placement: face the nearest enemy already deployed; if none has
   // deployed yet, face straight toward the enemy side, as before.
@@ -8767,6 +8908,7 @@ function syncUnits(){
     }
     var shielded=u.t==="inf"&&((u.p===0?shields0:shields1).has(idx));
     grp.userData.shielded=shielded;
+    grp.userData.shieldPose=formationPose(idx,u,grp,shielded);
     if(shielded&&!grp.userData.shieldRing){
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.37,0.028,8,30),new THREE.MeshBasicMaterial({color:0xd2a24a,transparent:true,opacity:0.9}));
       ring.rotation.x=Math.PI/2; ring.position.y=0.085; grp.add(ring); grp.userData.shieldRing=ring;
@@ -8809,7 +8951,7 @@ function syncUnits(){
   if(S.phase==="deploy"&&humanTurn()){ for(var i=0;i<CELLS;i++)if(!S.board[i])hl(i,0xffffff,0.08);
     // The keyboard placement cursor: a strong gold square with a ring,
     // unmistakably brighter than the faint wash on every empty square.
-    if(typeof deployCursor!=="undefined"&&deployCursor!==null&&deployCursor!==undefined&&!S.board[deployCursor]){ hl(deployCursor,0xe9b949,0.38); hlRing(deployCursor,0xe9b949); } }
+    if(typeof deployCursor!=="undefined"&&deployCursor!==null&&deployCursor!==undefined&&!S.board[deployCursor]&&typeof deployCursorShown!=="undefined"&&deployCursorShown){ hl(deployCursor,0xe9b949,0.38); hlRing(deployCursor,0xe9b949); } }
   if(S.phase==="battle"&&S.selected!==null&&S.board[S.selected]){
     ringSel.visible=true; ringSel.position.set(wx(S.selected),0.14,wz(S.selected));
     if(selMarker){ selMarker.visible=true; selMarker.position.set(wx(S.selected),1.9,wz(S.selected)); }
@@ -8820,7 +8962,11 @@ function syncUnits(){
     });
     legalAttacks(sel).forEach(function(a){ hl(a.idx,a.blocked?0x8a8f88:0xc0392b,a.blocked?0.6:0.55); hlDecal(a.idx,a.blocked?"blocked":"crosshair",0.62); });
   } else { ringSel.visible=false; if(selMarker)selMarker.visible=false; }
-  S.lastAction.forEach(function(i){ hl(i,0xe9b949,0.25); });
+  // The last-action glow only ever marks a square a unit actually stands
+  // on — never an empty one (a trampled victim's square stays in the list
+  // after the kill; glowing it would leave a purposeless pale patch on
+  // empty ground until the next action).
+  S.lastAction.forEach(function(i){ if(S.board[i])hl(i,0xe9b949,0.25); });
 }
 
 try{ initGL(); }catch(e){ window.__glFailed=true; glShowError(); var bcv=document.getElementById("gl"); if(bcv)bcv.style.display="none"; }
