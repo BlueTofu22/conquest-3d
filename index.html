@@ -51,9 +51,19 @@
      shakes together made the whole screen look broken. Now the
      banner sways, the letters settle after flying in, and the camera
      holds steady. It never takes clicks: the game plays on
-     underneath it. */
-  .taunt-overlay{position:absolute;left:0;right:0;top:0;height:min(86vh,920px);min-height:430px;z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:7% 14px 0;overflow:hidden;pointer-events:none}
-  .taunt-overlay[hidden]{display:none}
+     underneath it. The LOOK is the original banner, untouched; only
+     the show/hide mechanism changed: the overlay and its card live in
+     the static HTML from page load, hidden by default (display:none),
+     a taunt adds the .show class, and a plain wall-clock timer
+     removes it four seconds later — so the banner appears only when
+     Taunt is pressed, every time, in every browser, and is gone
+     again at every other moment. (The old mechanism built the card
+     at taunt time inside an aria-hidden shell and gated its hide
+     timer on requestAnimationFrame; in a software-rendered browser
+     whose main thread is saturated by the 3D loop, inspections found
+     only the empty shell and captures landed after its life ended.) */
+  .taunt-overlay{position:absolute;left:0;right:0;top:0;height:min(86vh,920px);min-height:430px;z-index:9;display:none;align-items:flex-start;justify-content:center;padding:7% 14px 0;overflow:hidden;pointer-events:none}
+  .taunt-overlay.show{display:flex}
   @media (max-width:860px){.taunt-overlay{height:62vh;min-height:360px}}
   @media (orientation:landscape) and (max-height:520px){.taunt-overlay{height:80vh;min-height:300px}}
   @media (orientation:portrait) and (max-width:860px){.taunt-overlay{height:56vh;min-height:340px}}
@@ -125,6 +135,8 @@
   .board-turn.p1{border-left-color:var(--undead)} .board-turn.p1 .dot{background:#141416;box-shadow:0 0 0 2px #f2f2ee}
   .board-turn .sub{font-weight:400;font-size:.9rem;color:var(--muted)}
   .btn{font:inherit;font-size:.95rem;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
+  button{touch-action:manipulation} /* no double-tap zoom delay on any button — taps answer at once on a phone */
+  .stage-bar button.view-on{border-color:var(--bronze);box-shadow:inset 0 0 0 1px var(--bronze);font-weight:700}
   .btn.primary{background:var(--bronze);border-color:var(--bronze);color:#fff;font-weight:700}
   .btn.danger{border-color:var(--atk);color:var(--atk)}
   .btn.danger.armed{background:var(--atk);color:#fff}
@@ -188,6 +200,9 @@
   .choice-card .pick-tag{display:block;width:fit-content;margin-top:9px;padding:2px 10px;border:1px solid var(--card-bronze);border-radius:99px;background:rgba(56,39,10,.10);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--card-bronze)}
   .setup-summary{border:1px solid var(--card-line);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:.92rem;line-height:1.6;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
   .ai-note{border:1px solid var(--card-bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
+  .war-speed{margin:10px 0}
+  .war-speed .war-speed-label{display:block;font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+  .war-speed .btn-row{margin:0}
   .online-status{font-size:.88rem;color:var(--muted);margin:8px 0}
   .online-status.ok{color:#2e7d46}
   .online-status.bad{color:var(--atk)}
@@ -474,9 +489,9 @@
         <div id="glError"><span id="glErrorText">The 3D battlefield could not start on this device, so the board view itself is unavailable. Everything else still works — you can set the game up, call the coin toss, follow the battle log and read the full rules below. The 3D board needs a browser with WebGL enabled.</span> <button class="btn" id="glRetry" type="button" style="margin-left:8px;vertical-align:middle">Try the 3D view again</button></div>
         <div class="victory-overlay" id="victory-overlay" hidden aria-live="assertive"></div>
         <button class="btn victory-restore" id="victory-restore" type="button" data-act="victory-show" hidden>&#127942; Show result</button>
-        <div class="taunt-overlay" id="taunt-overlay" hidden aria-hidden="true"></div>
+        <div class="taunt-overlay p0" id="taunt-overlay"><div class="taunt-card"><div class="taunt-big" id="taunt-big"></div><div class="taunt-sub" id="taunt-sub"></div></div></div>
         <div class="stage-bar">
-          <button class="btn taunt-btn" id="btnTaunt" type="button">😝 Taunt</button>
+          <button class="btn taunt-btn" id="btnTaunt" type="button">Taunt</button>
           <button class="btn" id="btnViewLiving" type="button">View from Living side</button>
           <button class="btn" id="btnViewUndead" type="button">View from Undead side</button>
           <button class="btn" id="btnViewTop" type="button">Top-down view</button>
@@ -665,7 +680,7 @@
         <p><strong>Make it yours:</strong> Combine styles — start Defensive and turn Aggressive, or hold Reactive then set a Bait Trap to finish.</p>
 
         <h3>WAR — AI vs AI</h3>
-        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game.</p>
+        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. A <strong>War speed</strong> control (1×–6×) sits with the war's status while it runs — 1× is the normal thinking pace, and the higher steps divide the pauses and the action down when you want the war over faster; online, the host sets the pace for both screens. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game.</p>
 
         <h3>7. The Spirit of Conquest</h3>
         <p class="spirit">Conquest is a game of tactical command and strategic planning. The deployment phase is the first test of a commander's ability. Every placement reveals an intention. Every formation creates opportunities. Every opening can become a trap.</p>
@@ -1894,6 +1909,7 @@
           selected: null,          // selected board index in battle
           armedBlocked: null,      // blocked target awaiting confirmation
           surrenderArmed: false,
+          surrenderPhase: null,    // the phase a surrender ended the game in ("deploy" | "battle") — the commentary tells the two apart
           winner: null,
           winReason: "",
           stats: [blankMatchStats(), blankMatchStats()], // per-faction match facts for the end-of-game recap
@@ -1928,6 +1944,7 @@
         lastWinner: null,   // 0 | 1 | -1 (draw) once a war has finished
         recorded: true,     // whether the current result has been noted
         thinking: false,    // a WAR AI is in its thinking pause right now
+        speed: 1,           // WAR fast-forward: 1 | 2 | 4 | 6 — 1× is the normal thinking pace, unchanged; online, the host's pick governs both screens
         style: { 0: "balance", 1: "balance" },     // each AI's current playstyle
         styleTurns: { 0: 0, 1: 0 },                // battle turns each AI has taken
         stylesAnnounced: false
@@ -1998,6 +2015,37 @@
         if (!BET.active) return "The two strongest AIs in Conquest are at war — sit back and watch. " + styleTxt + think;
         if (S.mode === "betonline") return "Your army: <strong>" + PLAYER_NAMES[myWarFaction()] + "</strong> · Rival's army: <strong>" + PLAYER_NAMES[1 - myWarFaction()] + "</strong>. " + styleTxt + think;
         return "Your army: <strong>" + PLAYER_NAMES[BET.active.pick] + "</strong>. " + styleTxt + " Watch and learn." + think;
+      }
+      /* WAR fast-forward: 1× is the normal pace — exactly the thinking
+         pauses WAR has always run at (deployment 1700ms, battle
+         2100ms). 2× / 4× / 6× divide those pauses and the move/attack
+         animation pacing (see the animation clock in the 3D script)
+         by the step, so a full war can be watched through much faster
+         — Ye's reason: "if we want money faster". Solo, the player
+         sets it; online, the HOST alone sets it and the guest's screen
+         follows (the speed rides along in the synced state). */
+      function warSpeed() { return [1, 2, 4, 6].indexOf(BET.speed) >= 0 ? BET.speed : 1; }
+      function setWarSpeed(n) {
+        if (!isWarMode()) return;
+        if (S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host")) return; // online: the host alone sets the pace
+        if ([1, 2, 4, 6].indexOf(n) < 0) n = 1;
+        BET.speed = n;
+        // Immediate effect: a thinking pause already counting down is
+        // restarted at the new pace instead of finishing at the old.
+        if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; BET.thinking = false; scheduleAI(); }
+        if (S.mode === "betonline") sendState(); // publish the new pace — the guest's screen follows the host's
+        render();
+      }
+      function warSpeedHtml() {
+        if (!isWarMode()) return "";
+        var guest = S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host");
+        var cur = warSpeed(), h = '<div class="war-speed"><span class="war-speed-label">War speed</span><div class="btn-row">';
+        [1, 2, 4, 6].forEach(function (n) {
+          h += '<button class="btn' + (n === cur ? " primary" : "") + '" data-act="war-speed" data-v="' + n + '"' + (guest ? " disabled" : "") + ">" + n + "×</button>";
+        });
+        h += "</div>";
+        if (guest) h += '<p class="small muted">The host sets the pace — your screen follows theirs.</p>';
+        return h + "</div>";
       }
       function warMyPick() { return BET.active ? BET.active.pick : myWarFaction(); }
       function warOutcomeText() {
@@ -2423,6 +2471,7 @@
         if (typeof syncUnits === "function") syncUnits();
         if (typeof syncSceneTheme === "function") syncSceneTheme();
         renderPanel();
+        paintTauntBtn();
         renderDeployDock();
         renderBoardTurn();
         scheduleAI();
@@ -2608,6 +2657,7 @@
           if (!S.tossResult && !S.flipping) {
             if (isWarMode()) {
               h += '<div class="ai-note">The AIs are settling the toss between themselves — the war is about to begin.</div>';
+              h += warSpeedHtml();
             } else if (S.mode === "1p" && S.tossCaller === 1) {
               h += '<div class="ai-note">The AI is calling the toss…</div>';
             } else if (isNetMode() && NET.myPlayer() !== S.tossCaller) {
@@ -2630,6 +2680,7 @@
             : "<p>The winner picks the opening — tap one to start deploying. Wrong setup? Go back and change it before you pick.</p>";
           if (isWarMode()) {
             h += '<div class="ai-note">The AI won the toss — it picks the opening itself.</div>';
+            h += warSpeedHtml();
           } else if (S.mode === "1p" && playerOfFaction(w) === 1) {
             h += '<div class="ai-note">The AI won the toss — it picks the opening itself. You will not be asked.</div>';
           } else if (isNetMode() && playerOfFaction(w) !== NET.myPlayer()) {
@@ -3161,7 +3212,32 @@
         } else if (S.winner !== null) {
           var W = S.winner, L = 1 - W, wc = unitsLeft[W], lc = unitsLeft[L], margin = wc - lc;
           var surrendered = S.winReason.indexOf("surrendered") !== -1;
-          if (lc === 0) {
+          // A surrender during DEPLOYMENT ends a game that never became
+          // a battle: the "loser" can have zero units on the board
+          // simply because they were never placed, so the wipeout and
+          // count lines below would print nonsense ("every unit is
+          // gone — but the winner had only 0 left"). Deployment and
+          // barely-started surrenders get their own endings, told from
+          // what actually happened. (surrenderPhase is recorded where
+          // the flag falls; the stat-based fallback covers states
+          // synced from a client that predates the field.)
+          var totalKillsEnd = st[0].kills + st[1].kills;
+          var deploySurrender = surrendered && (S.surrenderPhase === "deploy" ||
+            (S.surrenderPhase == null && totalKillsEnd === 0 && !S.firstBlood && turnsPlayed <= 1));
+          var earlySurrender = surrendered && !deploySurrender && totalKillsEnd === 0 && turnsPlayed <= 3;
+          if (deploySurrender) {
+            var placedTotal = wc + lc;
+            ending.push(pick("end-surr-deploy", [
+              V("end-surr-deploy-1", N(L) + " surrendered during deployment — the battle never began. " + (placedTotal === 0 ? "Not a single unit had been placed when the flag went up." : "The armies were still being placed, " + wc + " " + N(W) + " units down to " + lc + ", when the flag went up.") + " The war was conceded at the planning table."),
+              V("end-surr-deploy-2", "No battle, no casualties: " + N(L) + " gave the game away during deployment, with " + plural(placedTotal, "unit", "units") + " on the board. Whatever that draft was building toward will stay a mystery."),
+              V("end-surr-deploy-3", N(L) + " surrendered before turn one — during deployment itself. " + N(W) + " win without a shot fired or a unit lost: the cleanest victory there is, and the emptiest.")
+            ]));
+          } else if (earlySurrender) {
+            ending.push(pick("end-surr-early", [
+              V("end-surr-early-1", N(L) + " surrendered on turn " + turnsPlayed + " before a single unit had fallen — the count stood " + wc + " to " + lc + ". The flag ended a battle that had barely started."),
+              V("end-surr-early-2", "The surrender came on turn " + turnsPlayed + " with nobody dead yet and the count at " + wc + " to " + lc + " for " + N(W) + ". A surrender is final the moment it is given — the remaining turns never get a say.")
+            ]));
+          } else if (lc === 0) {
             if (wc >= 7) ending.push(pick("end-wipe-big", [
               V("end-wipe-big-1", "Every " + N(L) + " unit was eliminated, and " + N(W) + " still had " + wc + " standing — only " + plural(st[W].lost, "unit", "units") + " lost all game, over " + plural(turnsPlayed, "turn", "turns") + ". That is not an edge; that is the whole board."),
               V("end-wipe-big-2", N(W) + " cleared the field with " + wc + " units to spare. " + N(L) + "'s 13 were all gone by turn " + turnsPlayed + "; by the end, the winner's problem was finding targets, not surviving.")
@@ -3269,7 +3345,7 @@
             h += '<button class="choice-card' + (S.mode === "bet" ? " selected" : "") + '" data-act="war-scope" data-v="bet"><strong>Solo WAR</strong><span>On this device: pick your army and watch the two AIs go to war.</span>' + (S.mode === "bet" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
             h += '<button class="choice-card' + (S.mode === "betonline" ? " selected" : "") + '" data-act="war-scope" data-v="betonline"><strong>Online WAR</strong><span>Two players, two devices: each of you sends an AI army into the same war and watches it live.</span>' + (S.mode === "betonline" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
             if (S.mode === "bet") {
-              h += "<p>Two AI armies — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole war while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI shifts between Aggressive, Defensive, Baiting and Balanced as the war develops, so no two wars run alike. Pick your army, throw taunts at the enemy with the Taunt button, and study the best Conquest there is.</p>";
+              h += "<p>Two AI armies — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole war while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI shifts between Aggressive, Defensive, Baiting and Balanced as the war develops, so no two wars run alike. Pick your army, throw taunts at the enemy with the Taunt button, set the War speed (1×–6×) while it runs if you want it faster, and study the best Conquest there is.</p>";
               [0, 1].forEach(function (f) {
                 var selB = BET.pick === f;
                 h += '<button class="choice-card' + (selB ? " selected" : "") + '" data-act="war-pick" data-v="' + f + '">' +
@@ -3381,6 +3457,7 @@
           if (S.mode === "1p" && p === aiFaction()) h += '<div class="ai-note">The AI is deploying its units… watch the board.</div>';
           if (S.mode === "online" && p !== myFaction()) h += '<div class="ai-note">Your opponent is deploying — their placements appear on the board as they make them.</div>';
           if (isWarMode()) h += '<div class="ai-note">' + warStatusLine() + "</div>";
+          if (isWarMode()) h += warSpeedHtml();
           // There is exactly ONE unit picker: the dock directly below
           // the board. The panel used to carry a second identical set
           // of unit buttons — pure duplication, and on a phone a long
@@ -3409,6 +3486,7 @@
           if (S.mode === "online" && bp !== myFaction()) h += '<div class="ai-note">Waiting for your opponent\'s move — it will appear on the board and in the battle log.</div>';
           if (isWarMode()) {
             h += '<div class="ai-note">' + warStatusLine() + "</div>";
+            h += warSpeedHtml();
             h += '<div class="btn-row"><button class="btn danger" data-act="restart">Abandon WAR</button></div>';
           } else if (S.selected !== null) {
             var su = S.board[S.selected];
@@ -3587,7 +3665,7 @@
           // the war reads clearly, decision by decision, and the AI is
           // visibly thinking (the panel note says so) before each move
           // lands. Other modes keep their own timings untouched.
-          ? (S.phase === "deploy" ? 1700 : (S.phase === "choice" ? 1400 : (S.phase === "battle" ? 2100 : 1500)))
+          ? ((S.phase === "deploy" ? 1700 : (S.phase === "choice" ? 1400 : (S.phase === "battle" ? 2100 : 1500))) / warSpeed())
           : (S.phase === "deploy" ? 800 : (S.phase === "choice" ? 700 : 1000)));
       }
       function paintWarThinking() {
@@ -4741,6 +4819,7 @@
           firstDeployer: S.firstDeployer, current: S.current, pools: S.pools,
           deployType: S.deployType, placedThisTurn: S.placedThisTurn, placedStack: S.placedStack,
           battleTurn: S.battleTurn, winner: S.winner, winReason: S.winReason,
+          surrenderPhase: S.surrenderPhase, warSpeed: (typeof BET !== "undefined" && BET) ? BET.speed : 1,
           stats: S.stats, firstBlood: S.firstBlood,
           lastAction: S.lastAction, log: S.log
         }));
@@ -4850,6 +4929,8 @@
         });
         st.flipping = !!st.flipping;
         st.surrenderArmed = !!st.surrenderArmed;
+        if (st.surrenderPhase !== "deploy" && st.surrenderPhase !== "battle") st.surrenderPhase = null;
+        st.warSpeed = [1, 2, 4, 6].indexOf(st.warSpeed) >= 0 ? st.warSpeed : 1;
         st.aiThinking = !!st.aiThinking;
         return st;
       }
@@ -4858,6 +4939,9 @@
         NET.applying = true;
         S = Object.assign(freshState(), sanitizeRemoteState(st));
         S.mode = st.mode === "betonline" ? "betonline" : "online";
+        // Online WAR: the host's speed governs both screens — the
+        // guest's copy of the pace follows the host's selected speed.
+        if (S.mode === "betonline" && [1, 2, 4, 6].indexOf(st.warSpeed) >= 0) BET.speed = st.warSpeed;
         render();
         NET.applying = false;
       }
@@ -5369,6 +5453,7 @@
           if (S.mode === "1p") surrenderer = humanFaction();
           if (S.mode === "online") surrenderer = myFaction();
           S.winner = 1 - surrenderer;
+          S.surrenderPhase = S.phase; // remember WHERE the flag fell — deployment or battle — for the end-of-game commentary
           S.phase = "over";
           S.winReason = PLAYER_SHORT[surrenderer] + " surrendered.";
           log(who(surrenderer) + " surrenders. " + who(S.winner) + " wins.");
@@ -5413,6 +5498,9 @@
           S.firstDeployer = null;
           render();
         }
+        else if (act === "war-speed") {
+          setWarSpeed(parseInt(v, 10) || 1);
+        }
         else if (act === "restart") {
           // Rematch memory: the setup choices carry over — mode,
           // difficulty, board theme, faction pick and toss caller are
@@ -5445,11 +5533,13 @@
          enemy (see triggerTaunt in the 3D script) with a generated
          taunt sound, a jeering banner across the board and the full
          playground chant. The jeer itself runs four seconds; the
-         cooldown is six seconds, shown on the button — just long
-         enough to draw breath before the next one. Every taunt
-         is also written into the battle log, where it cannot be
-         unseen. Online, the taunt is relayed to the opponent, whose
-         client plays the same jeer from your army on their screen. */
+         enemy army's reactions run three; the cooldown is eight
+         seconds, shown on the button — long enough for every jeer
+         to land and be watched before the next one, so the armies
+         are never bombarded. Every taunt is also written into the
+         battle log, where it cannot be unseen. Online, the taunt is
+         relayed to the opponent, whose client plays the same jeer
+         from your army on their screen. */
       var tauntBtn = document.getElementById("btnTaunt");
       var tauntReadyAt = 0, tauntTick = null;
       function tauntFaction() {
@@ -5464,12 +5554,29 @@
         var left = tauntReadyAt - Date.now();
         if (left > 0) {
           tauntBtn.disabled = true;
-          tauntBtn.textContent = "😝 Taunt · " + Math.ceil(left / 1000) + "s";
+          tauntBtn.textContent = "Taunt · " + Math.ceil(left / 1000) + "s";
         } else {
           tauntBtn.disabled = false;
-          tauntBtn.textContent = "😝 Taunt";
+          tauntBtn.textContent = "Taunt";
           if (tauntTick !== null) { clearInterval(tauntTick); tauntTick = null; }
         }
+      }
+      /* The Taunt button's idle state, repainted on every render: on
+         the setup screen there is no army on the field to jeer with,
+         so the button sits disabled (and still) instead of wiggling
+         invitingly and then doing nothing when pressed — a press
+         there used to vanish without a banner, a log line or a
+         cooldown, reading as a dead button. Once a game is running
+         the normal cooldown painting owns the button. */
+      function paintTauntBtn() {
+        if (!tauntBtn) return;
+        if (S.phase === "setup") {
+          tauntBtn.disabled = true;
+          tauntBtn.textContent = "Taunt";
+          if (tauntTick !== null) { clearInterval(tauntTick); tauntTick = null; }
+          return;
+        }
+        refreshTauntBtn();
       }
       function doTaunt() {
         if (Date.now() < tauntReadyAt) return;
@@ -5485,8 +5592,15 @@
           for (var ti = 0; ti < CELLS; ti++) if (S.board[ti] && S.board[ti].p === f) { any = true; break; }
         }
         if (!any) return; // no army on the field yet — nothing to taunt with, and no cooldown spent
-        tauntReadyAt = Date.now() + 6000;
-        if (typeof triggerTaunt === "function") triggerTaunt(f);
+        // One taunt at a time, ever: if a taunt is still on screen
+        // (banner up, armies mid-jeer and mid-reaction) the 3D layer
+        // refuses the trigger whole, and this press is ignored with
+        // it — no cooldown spent, no log line, no relay — so taunts
+        // can never stack or bombard, even from a tampered client.
+        var fired = true;
+        if (typeof triggerTaunt === "function") fired = triggerTaunt(f);
+        if (!fired) return;
+        tauntReadyAt = Date.now() + 8000;
         // The taunt goes in the battle log too — loudly, and in a
         // different wording each time, so scrolling the log means
         // reliving every single one of them.
@@ -5600,6 +5714,16 @@ function clampZoom(d){ return Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,d)); }
    0 = Living side, 90 = east flank, 180 = Undead side, 270 = west flank. Steps are 45 degrees. */
 var camAngle=0, camTargetAngle=0, camTop=false, dragStartAngle=0, dragRotating=false;
 var camLocked=false; // Rotation Lock: when true, rotate buttons / drag-to-rotate / arrow keys are ignored; preset views & zoom still work
+/* Animation clock: move / attack / death animations run on animT,
+   which advances with the frame clock — except in a WAR match, where
+   it advances at the WAR fast-forward speed (1×–6×), so speeding the
+   war up speeds the action on the board as well as the AIs' thinking
+   pauses. Idle life (breathing, look-arounds, weather, crows) stays
+   on env.t and is never sped up, in any mode. Outside WAR the rate
+   is 1 and animT tracks env.t exactly, so nothing else changes. */
+var animT=0;
+function warAnimRate(){ return (typeof S!=="undefined"&&S&&(S.mode==="bet"||S.mode==="betonline")&&typeof BET!=="undefined"&&BET&&[1,2,4,6].indexOf(BET.speed)>=0)?BET.speed:1; }
+function animNow(){ return animT; }
 /* Default framing reset — called whenever a new game starts (see
    startToss, the restart handler and the online reset handler in the
    game script). Zoom and framing used to leak between games: zoom out
@@ -6186,19 +6310,22 @@ function buildUnit(p,t){
    throws both arms up — weapons and all, since the weapons ride
    in the hands — and waves them at the enemy it already faces, head
    thrown back jeering. Ye's order: make it REALLY annoying. So the
-   jeer runs a full four seconds, the enemy army trembles with
-   irritation (see animateUnit), the sound is the full playground
+   jeer runs a full four seconds, the sound is the full playground
    chant with horns and a raspberry (see tauntSound in the audio
    script), and a huge banner slaps a fresh insult across the top of
-   the battlefield where neither player can miss it. It still rides
-   the units' normal idle animation (see animateUnit) instead of
-   fighting it: the pose is an envelope over the breathing and weapon
-   checks, and the arms settle back to their exact rest angles when
-   it ends. A re-trigger inside a second and a half is ignored, so a
-   taunt can never be machine-gunned even by a tampered client — but
-   at a second and a half, it can still be chained almost forever,
-   which is rather the point. */
-var TAUNT = { start: [-9, -9], dur: 4.0, lastPhrase: [-1, -1], lastDeployPhrase: [-1, -1], bannerTimer: null, lastWall: [-99999, -99999] };
+   the battlefield where neither player can miss it. The TAUNTED
+   army answers with a reaction of its own (see animateUnit): one of
+   five real reactions — flinch, head-shake, recoil, angry shake,
+   cower — dealt at random to each unit for each taunt, running
+   exactly three seconds. It still rides the units' normal idle
+   animation (see animateUnit) instead of fighting it: the pose is
+   an envelope over the breathing and weapon checks, and the arms
+   settle back to their exact rest angles when it ends. And taunts
+   NEVER stack: while one is on screen (lockUntil, four seconds of
+   wall clock) a fresh trigger is refused whole, so each jeer and
+   each reaction gets its moment — the button's own cooldown is
+   eight seconds on top of that (see doTaunt). Not bombard them. */
+var TAUNT = { start: [-9, -9], dur: 4.0, lastPhrase: [-1, -1], lastDeployPhrase: [-1, -1], bannerTimer: null, lastWall: [-99999, -99999], lockUntil: 0, reactStart: -9, reactSide: -1, reactDur: 3.0, seq: 0 };
 /* The BATTLE set — one hundred shared jeers, under Ye's tone lock:
    MEAN and funny. Savage jabs at the enemy army's skill, courage
    and life choices — aimed at the army and the situation, never at
@@ -6208,9 +6335,9 @@ var TAUNT = { start: [-9, -9], dur: 4.0, lastPhrase: [-1, -1], lastDeployPhrase:
    neither side repeats itself back to back. */
 var TAUNT_PHRASES = [
   "😝 NAH NAH NA-NAH NAH! 🎺",
-  "❤️ HEAR THAT? A HEARTBEAT. WINNING! 😂",
+  "🎯 PARKED IN RIFLE RANGE? BOLD. DEAD, BUT BOLD! 😂",
   "☀️ SUN'S OUT, SWORDS OUT! ⚔️😝",
-  "🫁 BREATHING AND BEATING YOU! 😂",
+  "🫁 STILL BREATHING? ENJOY IT WHILE IT LASTS! 😂",
   "🌱 ALIVE, KICKING — AND KICKING YOU! 😝",
   "😂 GIT GUD! 🫵",
   "🐌 TOO SLOW! 😴",
@@ -6219,28 +6346,28 @@ var TAUNT_PHRASES = [
   "😎 EZ! EMBARRASSINGLY EZ! ✨",
   "🙄 NICE TRY! (NOT REALLY.)",
   "🥱 WE'RE NOT EVEN TRYING. YOU ARE. SAD! 😂",
-  "😱 OOH, SCARY! 👻",
+  "😱 OOH, SCARY! SAID NO ONE. EVER. 😂",
   "💪 IS THAT ALL YOU'VE GOT?",
   "👎 BOOOO! 🍅",
   "⏰ YOUR MOVE. NO RUSH. WE'LL WAIT. 😴",
   "📚 WE PRACTISED THIS. YOU DIDN'T. 😏",
   "🤡 NICE ARMY. SHAME ABOUT THE PLAN! 🎪",
   "🗺️ LOST? NEED DIRECTIONS? 😂",
-  "🧠 BIG BRAIN MOVE... NOT! 🤣",
+  "🧠 BIG BRAIN? THAT MOVE SAYS OTHERWISE! 🤣",
   "👀 WE SAW THAT COMING! 🔮",
-  "🎯 YOU MISSED THE PLOT! 😝",
-  "🐢 ANY DAY NOW... ⏳",
+  "🎯 YOU MISSED! OUR RIFLEMAN NEVER DOES! 😂",
+  "🏳️ SURRENDER NOW, SAVE THE WALK HOME! 😝",
   "😴 WAKE US UP WHEN YOU'RE READY! ⏰",
   "🎭 LOVELY PERFORMANCE! ENCORE? 👏",
   "🫣 OOPS. WAS THAT YOURS? 😬",
-  "🤪 WAS THAT A STRATEGY? LOL",
+  "📡 HIDING BY THE DISRUPTOR? WE HAVE SPIES! 😏",
   "👑 BOW TO THE CHAMPS! 😎",
-  "🔥 TOO HOT TO HANDLE! 🥵",
+  "🐎 HEAR HOOVES? TOO LATE. TRAMPLED! 😂",
   "🧊 ICE COLD... AND NOT IN A GOOD WAY! 😅",
   "🎲 BOLD MOVE. SHAME IT FLOPPED! 🙃",
   "📉 THAT PLAN'S GOING DOWNHILL FAST! ⛷️",
   "🪦 REST IN PIECES! 😂",
-  "🍌 CAREFUL, IT'S SLIPPERY OUT HERE! 😝",
+  "🛡️ NICE SHIELD WALL. SHAME ABOUT THE SPY! 😏",
   "🎺 TOOT TOOT! THE WIN TRAIN'S LEAVING! 🚂",
   "😤 COME BACK WHEN YOU'VE PRACTISED! 🏋️",
   "🤫 SHHH... THE ADULTS ARE PLAYING! 😏",
@@ -6256,16 +6383,16 @@ var TAUNT_PHRASES = [
   "🎪 SEND IN THE CLOWNS! 🤡",
   "😹 EVEN THE CAT'S LAUGHING! 🐱",
   "🚪 THE EXIT'S THAT WAY! 👋",
-  "🧊 FROZEN WITH FEAR? CUTE! 😝",
-  "📺 WORSE THAN DAYTIME TV! 😴",
+  "⏱️ HUNDRED TURNS OF THIS? YOU POOR THINGS! 😂",
+  "📺 I'D SWITCH OFF, BUT LOSING'S MY SHOW! 😂",
   "🪦 ANOTHER ONE FOR THE PILE! 😂",
   "🤏 THAT'S ALL THE FIGHT YOU'VE GOT? PATHETIC! 😂",
   "🐌 SLOW ARMY, SLOWER BRAIN! 😂",
-  "👀 BLINK AND YOU'LL MISS LOSING!",
+  "👀 BLINK AND YOU MISSED IT — ANOTHER UNIT! 😂",
   "🔥 YOUR PLAN'S ON FIRE. LITERALLY!",
   "🧹 SWEEPING UP YOUR ARMY! 😝",
   "📦 PACK IT UP, YOU'RE DONE! 👋",
-  "😵 DIZZY FROM LOSING YET? 🌀",
+  "😵 DIZZY? THE CAVALRY HASN'T EVEN JUMPED! 🌀",
   "🎤 MIC DROP. YOUR MOVE. (BAD ONE.)",
   "🙄 PREDICTABLE. PAINFULLY SO! 😴",
   "🐔 CHICKEN RUN! MY FAVOURITE FILM! 😂",
@@ -6274,7 +6401,7 @@ var TAUNT_PHRASES = [
   "🧠 OUTSMARTED. AGAIN. SLEEP ON IT! 😴",
   "💤 WAKE YOUR ARMY UP! OR DON'T! 😏",
   "🎯 TARGET PRACTICE, BASICALLY! 🙏",
-  "😂 FUNNIEST ARMY I'VE EVER SEEN!",
+  "🕵️ OUR SPY KNOWS YOUR DISRUPTOR'S ADDRESS! 😏",
   "🚜 ROLLED RIGHT OVER YOU! OOPS! 😝",
   "🫠 MELTING LIKE ICE CREAM! 🍦",
   "📖 TEXTBOOK. THE LOSING CHAPTER!",
@@ -6291,20 +6418,20 @@ var TAUNT_PHRASES = [
   "🐑 FOLLOWED THE PLAN OFF A CLIFF! 😂",
   "🔮 WE PREDICTED THAT. EASILY! 😏",
   "😤 MAD? GOOD. PLAY WORSE! 😝",
-  "🎺 DEFEAT SOUNDS GREAT ON YOU! 🎶",
+  "🎺 THAT SOUND? YOUR UNIT COUNT, DROPPING! 📉",
   "🧱 BRICK WALL MEETS PAPER ARMY! 📄",
   "👋 WAVE GOODBYE TO THAT UNIT! 😂",
   "🤣 STOP, IT HURTS TO LAUGH! 🫵",
   "📉 STOCKS DOWN. SO IS YOUR ARMY!",
   "🫣 EMBARRASSING! I'D HIDE TOO! 🙈",
-  "⚡ OVER BEFORE IT STARTED! 😴",
+  "⚡ GONE BEFORE THE HORN EVEN FADED! 😂",
   "🐌 STILL LOADING YOUR STRATEGY? ⏳",
   "🎓 SCHOOL'S IN. YOU'RE THE LESSON!",
   "😂 YOUR ARMY, MY COMEDY SHOW! 🎭",
   "🚪 DON'T LET THE DOOR HIT YOU! 👋",
   "🧊 COLD FEET? OR JUST COLD PLAY? 😝",
   "🪦 GRAVEYARD'S GETTING CROWDED! 😂",
-  "🤏 TINY MOVES, TINY CHANCES! 🙃",
+  "🤏 TWO FROM A FORMATION? ADORABLE. BREAKABLE! 😝",
   "🏁 RACE YOU TO YOUR DEFEAT! 🏃",
   "🥴 WOBBLING ALREADY? IT'S EARLY! 😂"
 ];
@@ -6344,7 +6471,7 @@ var TAUNT_PHRASES_DEPLOY = [
   "📉 THAT LINE'S FALLING APART ALREADY!",
   "🤪 IS THIS A FORMATION OR A MISTAKE?",
   "🙄 OH GREAT, THE COWARD FORMATION! 🐔",
-  "🔍 STILL LOOKING FOR A GOOD SPOT? LOL",
+  "🔍 STILL LOOKING FOR A GOOD SPOT? IT'S TAKEN! 😂",
   "🎭 NICE LINE-UP. SHAME ABOUT THE PLAN!",
   "🚜 PLOUGHED FIELD LOOKS BETTER! 😂",
   "😬 OOH. THAT SPOT? REALLY? YIKES!",
@@ -6368,29 +6495,29 @@ var TAUNT_PHRASES_DEPLOY = [
   "⏰ DEPLOYING SINCE FOREVER. STILL BAD!",
   "🤣 I'D MOVE THAT ONE BACK. TRUST ME!",
   "🏆 WORST DEPLOYMENT AWARD: YOU! 😂",
-  "⚰️ WE PLACED OUR GRAVES FIRST! 😂",
+  "🧭 NORTH? SOUTH? YOU PICKED 'CONFUSED'! 😂",
   "💀 DEAD CENTRE. PERFECT SPOT! 🎯",
-  "🪦 EVERY PLOT RESERVED FOR YOU! 😝",
-  "🦴 BONES DOWN. YOUR MOVE, MORTAL! 😂",
+  "🎯 RIFLES IN THE OPEN? FREE TARGET PRACTICE! 😂",
+  "🕵️ SPY AT THE BACK? WE SEE HIM. EVERYONE DOES! 😂",
   "👻 WE DEPLOY FROM BEYOND! SPOOKY! 😏",
-  "🧟 RISEN AND ALREADY IN POSITION! 💀",
-  "⚰️ THAT SPOT? WE HAUNTED IT FIRST!",
-  "💀 NO HEARTBEAT, NO HESITATION! 😤",
+  "🐎 CAVALRY BY THE RIFLES? BOLD TRAFFIC JAM! 😂",
+  "📏 GAP IN THE LINE? WE'LL WALK THROUGH IT! 😝",
+  "🛡️ THREE IN A ROW ALREADY? HOW ORIGINAL! 🙄",
   "🪦 YOUR FRONT ROW? FUTURE TENANTS! 😂",
   "🦴 RATTLED OUT IN PERFECT LINES! 😝",
-  "🌚 WE PLOT WHILE YOU PLACE! 💀",
+  "⏳ STILL COUNTING SQUARES? IT'S TEN BY TEN! 😂",
   "👻 INVISIBLE? NO. JUST PATIENT! 😂",
-  "⚰️ COFFINS OPEN. ARMY OUT. DONE! 😎",
+  "🧱 WALL AT THE BACK? THE FIGHT'S UP FRONT! 😂",
   "💀 SIX FEET OF PURE STRATEGY! 😝",
   "🧟 EVEN OUR CORPSES DEPLOY FASTER! 🐌",
-  "🪦 GRAVE PLANNING BEATS YOUR PLAN! 😂",
-  "🦴 EVERY BONE IN ITS PLACE! ✨",
+  "🔭 DISRUPTOR IN THE OPEN? THE SPY SAYS HI! 😏",
+  "🤏 ALL THAT BOARD AND YOU CHOSE... THAT? 😂",
   "💀 DEAD SET ON WINNING THIS! 😤",
   "⚰️ YOUR LINE-UP DIGS ITS OWN GRAVE!",
   "👻 BOO! PLACEMENT JUMPSCARE! 😂",
-  "🌚 THE CRYPT EMPTIES. YOU TREMBLE! 💀",
-  "🪦 HEADSTONES MARK OUR TERRITORY! 😝",
-  "💀 ETERNALLY READY. YOU? STILL THINKING?",
+  "😬 THAT GAP'S SO WIDE, CAVALRY FIT THROUGH! 🐎",
+  "📦 EVERYTHING IN ONE CORNER? COSY. DOOMED! 😂",
+  "⌛ DEPLOYMENT'S NOT A HOLIDAY. MOVE! 😝",
   "🦴 ASSEMBLED FROM SPARE PARTS! 😂",
   "😱 YOUR ARMY'S ALREADY SHAKING! SEE IT?",
   "🧠 MORALE BROKEN BEFORE TURN ONE! 😂",
@@ -6400,9 +6527,9 @@ var TAUNT_PHRASES_DEPLOY = [
   "📉 MORALE'S TANKING. NICE DEPLOYMENT!",
   "🤡 PLACED LIKE YOU'VE GIVEN UP! 😝",
   "💔 HEARTS BROKEN. BATTLE NOT STARTED!",
-  "😰 SWEATING OVER A PLACEMENT? LOL 😂",
+  "😰 SWEATING OVER ONE SQUARE? 99 MORE COMING! 😂",
   "🎯 EVERY SPOT YOU PICK: WRONG. 😏",
-  "🙃 DEPLOYED UPSIDE-DOWN. AGAIN. 😂",
+  "🗺️ WRONG SIDE OF THE BOARD, GENIUS! 😂",
   "👻 YOUR COURAGE LEFT THE BOARD! 👋",
   "😂 WE BROKE YOU IN THE DRAFT! 📋",
   "🧊 FROZEN WITH FEAR AT SETUP! CUTE!",
@@ -6420,13 +6547,25 @@ var TAUNT_PHRASES_DEPLOY = [
   "🫣 EVEN YOUR KING'S HIDING HIS FACE!"
 ];
 function showTauntBanner(p, phrase) {
+  // The banner is the ORIGINAL taunt takeover card — same look,
+  // same styling, same position — living in the static HTML from
+  // page load (#taunt-overlay > .taunt-card > #taunt-big /
+  // #taunt-sub), hidden until a taunt shows it. Showing fills the two
+  // text elements and adds the .show class; a plain wall-clock timer
+  // removes the class four seconds later, so the banner is on screen
+  // only while a taunt is running. Nothing here touches the 3D
+  // scene, WebGL or the animation-frame loop. (The old mechanism
+  // built the card at taunt time inside an aria-hidden shell and
+  // gated its hide timer on a requestAnimationFrame callback: in a
+  // software-rendered browser whose main thread is saturated by the
+  // 3D loop, page-content inspections found only the empty shell and
+  // post-click captures landed after the banner's life was over, so
+  // the jeer read as missing even though the taunt had fired.)
   var el = document.getElementById("taunt-overlay");
-  if (!el) return;
-  el.innerHTML = "";
-  var card = document.createElement("div");
-  card.className = "taunt-card";
-  var big = document.createElement("div");
-  big.className = "taunt-big";
+  var big = document.getElementById("taunt-big");
+  var sub = document.getElementById("taunt-sub");
+  if (!el || !big || !sub) return;
+  big.innerHTML = "";
   // Letters still cascade in one by one, but they are grouped into
   // whole-word spans that can never split: the line wraps only at
   // spaces, so no word ever breaks across lines on a narrow screen.
@@ -6441,47 +6580,29 @@ function showTauntBanner(p, phrase) {
       var s = document.createElement("span");
       s.className = "taunt-letter";
       s.textContent = wchars[c];
-      // The cascade is capped: on a long insult the old uncapped delay
-      // left the tail of the phrase still invisible more than a second
-      // after the banner appeared, so a quick look — or a screenshot
-      // taken right after the click — caught a half-written banner.
-      // Every letter is now on its way within two thirds of a second.
+      // The cascade is capped: on a long insult an uncapped delay
+      // leaves the tail of the phrase still invisible more than a
+      // second after the banner appears. Every letter is on its way
+      // within two thirds of a second.
       s.style.animationDelay = (Math.min(li, 14) * 0.045) + "s";
       wspan.appendChild(s);
       li++;
     }
     big.appendChild(wspan);
   }
-  var sub = document.createElement("div");
-  sub.className = "taunt-sub";
   sub.textContent = (p === 0 ? "⚔️😂 " : "💀😂 ") + (p === 0 ? "The Living" : "The Undead") + " taunt " + (p === 0 ? "the Undead" : "the Living") + "! 😝";
-  card.appendChild(big);
-  card.appendChild(sub);
-  el.appendChild(card);
   // In a WAR match the banner rides high (bet-high): tight to the
   // top edge of the stage, clear of the board and the pieces, because
   // the spectator's whole job is watching the AIs play underneath it.
-  el.className = "taunt-overlay p" + p + ((typeof S !== "undefined" && S && (S.mode === "bet" || S.mode === "betonline")) ? " bet-high" : "");
-  el.hidden = false;
-  void el.offsetHeight; // commit the unhide now, so the banner is painted on the very next frame — never left pending behind a busy main thread
+  el.className = "taunt-overlay show p" + p + ((typeof S !== "undefined" && S && (S.mode === "bet" || S.mode === "betonline")) ? " bet-high" : "");
   if (TAUNT.bannerTimer !== null) clearTimeout(TAUNT.bannerTimer);
-  TAUNT.bannerTimer = null;
-  // The four seconds are counted from the banner's first PAINTED
-  // frame, not from the click: on a slow device (the sweep browser
-  // renders this scene in software, seconds behind the tap) a timer
-  // started at click time could burn most of the banner's life
-  // before a single frame of it was ever drawn, so a screenshot
-  // taken right after clicking found nothing. Starting the clock on
-  // the animation frame that first paints it guarantees the full
-  // ~4 seconds of actual visibility everywhere.
-  var hideBanner = function () {
-    TAUNT.bannerTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; TAUNT.bannerTimer = null; }, 4000);
-  };
-  if (typeof requestAnimationFrame === "function") requestAnimationFrame(hideBanner);
-  else hideBanner();
+  TAUNT.bannerTimer = setTimeout(function () {
+    el.classList.remove("show");
+    TAUNT.bannerTimer = null;
+  }, 4000);
 }
 function triggerTaunt(p) {
-  if (p !== 0 && p !== 1) return;
+  if (p !== 0 && p !== 1) return false;
   // Anti-spam runs on the WALL clock, never the 3D frame clock: env.t
   // only advances while the render loop lives, so on a device whose
   // WebGL context had failed, the old env.t check wedged shut after a
@@ -6489,8 +6610,13 @@ function triggerTaunt(p) {
   // and the sound are plain DOM / WebAudio and are produced FIRST —
   // before anything that touches the 3D scene — so the jeer is seen
   // and heard even when the battlefield itself cannot render.
+  // NEVER STACK: while a taunt is still on screen — banner up, the
+  // armies mid-jeer and mid-reaction — a new trigger is refused
+  // whole (and reports false, so the caller spends no cooldown, no
+  // log line and no relay on it). One taunt at a time, every time.
   var nowMs = Date.now();
-  if (nowMs - TAUNT.lastWall[p] < 1500) return; // anti-spam: no machine-gunning, but chaining is very much allowed
+  if (nowMs < TAUNT.lockUntil) return false;
+  TAUNT.lockUntil = nowMs + 4000;
   TAUNT.lastWall[p] = nowMs;
   // Mind games start at the draft: while either player is still
   // deploying, the banner draws from the shared deployment set (a
@@ -6509,8 +6635,22 @@ function triggerTaunt(p) {
   // units' bounce stamp — so nothing in the audio or 3D path can ever
   // delay or swallow the visual jeer. It is plain DOM and always lands.
   showTauntBanner(p, set[pi]);
-  if (typeof env !== "undefined" && env) TAUNT.start[p] = env.t; // stamps the units' bounce envelope when the scene is alive
+  // Stamps the units' bounce envelope on the ANIMATION clock — the
+  // same clock animateUnit reads — so the jeer and the enemy's
+  // trembling reaction run their full four seconds at any WAR speed.
+  // (This used to stamp the world clock, env.t; once WAR
+  // fast-forward made the two clocks diverge, the envelopes would
+  // have drifted apart and the unit reactions died at high speed.)
+  TAUNT.start[p] = animT;
+  // The taunted army's reaction starts with the jeer: three seconds
+  // on the same animation clock, a fresh sequence number so every
+  // unit deals itself a new random reaction for this taunt (see the
+  // TAUNTED block in animateUnit).
+  TAUNT.reactStart = animT;
+  TAUNT.reactSide = 1 - p;
+  TAUNT.seq++;
   if (typeof AUDIO !== "undefined" && AUDIO.taunt) AUDIO.taunt(p);
+  return true;
 }
 
 /* ===== Crows — a murder over the battlefield =====
@@ -7180,7 +7320,22 @@ function initGL(){
   canvas.addEventListener("pointercancel",function(e){ delete activePtrs[e.pointerId]; if(Object.keys(activePtrs).length<2)pinching=false; if(!Object.keys(activePtrs).length)pinchSuppress=false; dragging=false; dragScrolling=false; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
   // Mouse wheel zoom — proportional, so it glides through the whole range.
   canvas.addEventListener("wheel",function(e){ e.preventDefault(); camTargetDist=clampZoom(camTargetDist*Math.exp((e.deltaY||0)*0.0016)); },{passive:false});
-  function setView(deg,top){ camTop=!!top; if(!top)camTargetAngle=deg; }
+  /* Top-down fit: the camera distance at which the whole 10×10 board
+     — five units from the centre to the outer tile edge, plus
+     breathing room — sits inside the frame on BOTH axes at the
+     camera's 46° FOV, whichever way the canvas is shaped (the +3 and
+     2.6 are the top view's own height bonus and sideways offset in
+     applyCamera). Entering Top-down used to keep whatever zoom the
+     player happened to be at, so the board could open cropped, top
+     and bottom rows cut off; it now always opens on this fit
+     distance. Zooming afterwards is still the player's. */
+  function topFitDist(){
+    var cv=document.getElementById("gl");
+    var aspect=(cv&&cv.clientWidth&&cv.clientHeight)?(cv.clientWidth/cv.clientHeight):1;
+    var dist=5.9/(Math.tan(23*Math.PI/180)*Math.min(1,aspect));
+    return clampZoom(Math.sqrt(Math.max(dist*dist-2.6*2.6,1))-3);
+  }
+  function setView(deg,top){ camTop=!!top; if(top){ camTargetDist=topFitDist(); } else camTargetAngle=deg; }
   document.getElementById("btnViewLiving").addEventListener("click",function(){ setView(0,false); });
   document.getElementById("btnViewUndead").addEventListener("click",function(){ setView(180,false); });
   document.getElementById("btnViewTop").addEventListener("click",function(){ setView(camTargetAngle,true); });
@@ -7200,8 +7355,30 @@ function initGL(){
     updateRotLock();
   });
   updateRotLock();
-  document.getElementById("btnZoomIn").addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist/1.4); });
-  document.getElementById("btnZoomOut").addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist*1.4); });
+  var zoomInBtn=document.getElementById("btnZoomIn"), zoomOutBtn=document.getElementById("btnZoomOut");
+  zoomInBtn.addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist/1.4); });
+  zoomOutBtn.addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist*1.4); });
+  /* The three view buttons wear a pressed state for the view the
+     camera is actually heading to, so the current view is never a
+     guess; the zoom buttons grey out at the ends of their range
+     instead of eating taps that can do nothing. Both are synced from
+     applyCamera, behind a signature check so idle frames cost no
+     DOM writes. */
+  var viewBtns={ living:document.getElementById("btnViewLiving"), undead:document.getElementById("btnViewUndead"), top:document.getElementById("btnViewTop") };
+  var viewSig="";
+  function syncViewBtns(){
+    var sig=camTop?"top":String(((Math.round(camTargetAngle/45)*45)%360+360)%360);
+    var atMin=camTargetDist<=ZOOM_MIN+0.001, atMax=camTargetDist>=ZOOM_MAX-0.001;
+    var zsig=sig+"|"+(atMin?1:0)+"|"+(atMax?1:0);
+    if(zsig===viewSig)return; viewSig=zsig;
+    viewBtns.living.classList.toggle("view-on",sig==="0");
+    viewBtns.undead.classList.toggle("view-on",sig==="180");
+    viewBtns.top.classList.toggle("view-on",sig==="top");
+    viewBtns.living.setAttribute("aria-pressed",sig==="0"?"true":"false");
+    viewBtns.undead.setAttribute("aria-pressed",sig==="180"?"true":"false");
+    viewBtns.top.setAttribute("aria-pressed",sig==="top"?"true":"false");
+    zoomInBtn.disabled=atMin; zoomOutBtn.disabled=atMax;
+  }
   document.getElementById("seasonSel").addEventListener("change",function(){ SEASON=this.value; applySeason(); });
   document.getElementById("weatherSel").addEventListener("change",function(){ WEATHER=this.value; applySeason(); });
   document.getElementById("themeSel").addEventListener("change",function(){ setBoardTheme(this.value,true); });
@@ -7245,6 +7422,7 @@ function initGL(){
     // now holds perfectly steady through a taunt; the units and the
     // banner carry the jeer on their own.
     camera.lookAt(camFocusX,0.2,camFocusZ);
+    syncViewBtns();
   }
   var clock=(typeof performance!=="undefined")?{last:performance.now()}:null;
   function frame(){
@@ -7252,7 +7430,7 @@ function initGL(){
     try{
       if(GL_CONTEXT_LOST)return; // context gone: skip the frame entirely — the loop stays alive so the restored context picks up seamlessly
       var now=performance.now(), dt=Math.min(0.05,(now-(clock?clock.last:now))/1000); if(clock)clock.last=now;
-      env.t+=dt; var t=env.t;
+      env.t+=dt; animT+=dt*warAnimRate(); var t=env.t;
       applyCamera(dt);
       animateWorld(t,dt);
       // Zoomed far out, push the weather fog back with the camera so the
@@ -7467,18 +7645,54 @@ function animateUnit(grp,t,idx,dt){
       grp.userData.tauntZDirty=false;
     }
   }
-  // TAUNTED — while the ENEMY army is mid-taunt, a standing unit
-  // trembles with irritation: a small tremor through the whole
-  // figure, and his head shakes a furious little "no" at the jeering.
-  // Pure envelope, like the taunt itself — it stops dead the moment
-  // the jeer does, and it costs nothing when nobody is taunting.
-  if(!grp.userData.anim&&(tP===0||tP===1)){
-    var vAge=t-TAUNT.start[1-tP];
-    if(vAge>=0&&vAge<TAUNT.dur){
-      var vEnv=Math.sin((vAge/TAUNT.dur)*Math.PI);
-      grp.rotation.z+=Math.sin(t*20+ph)*0.010*vEnv;
-      grp.position.y+=Math.abs(Math.sin(t*14+ph))*0.008*vEnv;
-      if(parts.head)parts.head.rotation.y+=Math.sin(t*7+ph)*0.07*vEnv;
+  // TAUNTED — while the ENEMY army's taunt runs, a standing unit
+  // REACTS. Not the idle sway dressed up: five real reactions of its
+  // own — a FLINCH (two sharp jolts, head ducking), a HEAD-SHAKE (a
+  // furious "no"), a RECOIL (leaning right back, arms flung back,
+  // stumbling), an ANGRY SHAKE (the whole figure trembling, fists
+  // pumping) and a COWER (crouching down, head ducked, arms thrown
+  // over it) — dealt at random to each unit for each taunt, each
+  // with its own small delay and rhythm, so the line never moves as
+  // one and no two taunts ever read alike. The reaction runs
+  // exactly three seconds (TAUNT.reactDur; the banner stays up
+  // four, the button cooldown is eight). Pure envelope over the
+  // pose values this frame has already assigned, like the jeer
+  // itself — nothing to restore when it ends, and it costs nothing
+  // while nobody is taunting.
+  if(!grp.userData.anim&&(tP===0||tP===1)&&tP===TAUNT.reactSide){
+    if(grp.userData.reactSeq!==TAUNT.seq){
+      grp.userData.reactSeq=TAUNT.seq;
+      grp.userData.reactKind=(Math.random()*5)|0;
+      grp.userData.reactDelay=Math.random()*0.35;
+      grp.userData.reactSeed=Math.random()*6.283;
+    }
+    var rAge=t-TAUNT.reactStart-(grp.userData.reactDelay||0), rKind=grp.userData.reactKind||0, rSeed=grp.userData.reactSeed||0;
+    if(rAge>=0&&rAge<TAUNT.reactDur){
+      var rEnv=Math.sin((rAge/TAUNT.reactDur)*Math.PI);
+      if(rKind===0){ // FLINCH
+        var f1=rAge<0.22?Math.sin((rAge/0.22)*Math.PI):0;
+        var f2=(rAge>0.38&&rAge<0.62)?Math.sin(((rAge-0.38)/0.24)*Math.PI)*0.7:0;
+        var fl=Math.max(f1,f2);
+        grp.rotation.x-=0.17*fl; grp.position.y-=0.02*fl;
+        if(parts.head)parts.head.rotation.x+=0.35*fl;
+      } else if(rKind===1){ // HEAD-SHAKE
+        if(parts.head){ parts.head.rotation.y+=Math.sin(rAge*15+rSeed)*0.38*rEnv; parts.head.rotation.x+=0.12*rEnv; }
+        grp.rotation.z+=Math.sin(rAge*15+rSeed)*0.02*rEnv;
+      } else if(rKind===2){ // RECOIL
+        grp.rotation.x-=0.20*rEnv;
+        grp.position.y-=(0.03+0.02*Math.sin(rAge*9+rSeed))*rEnv;
+        if(parts.armR&&parts.armL){ parts.armR.rotation.x+=0.5*rEnv; parts.armL.rotation.x+=0.5*rEnv; }
+      } else if(rKind===3){ // ANGRY SHAKE
+        grp.rotation.z+=Math.sin(rAge*24+rSeed)*0.045*rEnv;
+        grp.position.y+=Math.abs(Math.sin(rAge*13+rSeed))*0.02*rEnv;
+        if(parts.head)parts.head.rotation.y+=Math.sin(rAge*24+rSeed)*0.12*rEnv;
+        if(parts.armR&&parts.armL){ parts.armR.rotation.x+=Math.sin(rAge*17+rSeed)*0.22*rEnv; parts.armL.rotation.x+=Math.sin(rAge*17+rSeed+1.1)*0.22*rEnv; }
+      } else { // COWER
+        grp.scale.y*=1-0.13*rEnv;
+        grp.position.y-=0.045*rEnv;
+        if(parts.head)parts.head.rotation.x+=0.55*rEnv;
+        if(parts.armR&&parts.armL){ parts.armR.rotation.x-=0.9*rEnv; parts.armL.rotation.x-=0.9*rEnv; }
+      }
     }
   }
   if(parts.rifle && !grp.userData.anim && !(grp.userData.inspectEnv>0.001)){
@@ -7651,7 +7865,7 @@ function animateWorld(t,dt){
   });
   tickCrows(t,dt);
   Object.keys(unitGroups).forEach(function(k){ animateUnit(unitGroups[k],t,parseInt(k,10),dt); });
-  tickAnims(t);
+  tickAnims(animT); // action animations run on the animation clock (WAR fast-forward lives there); everything else in the world runs on t
 }
 function pick(e){
   var canvas=document.getElementById("gl"), rect=canvas.getBoundingClientRect();
@@ -7792,7 +8006,13 @@ function tickDeath(e,t){
   // THE CROWS: once the fall is done and the body lies still, the flock
   // comes down — crows swoop in and feast on the corpse while it lies
   // there, and only when they scatter does the body fade away.
-  if(!e.crowT&&dp>=fallEnd+0.12){ e.crowT=true; CROWS.feast(e.posV.x,e.posV.z,e.start+3.30); }
+  if(!e.crowT&&dp>=fallEnd+0.12){ e.crowT=true;
+    // The feast deadline is kept on the WORLD clock (env.t), which is
+    // what the crows fly by: at a WAR fast-forward the corpse's own
+    // clock (animT) runs ahead of the world, so the feast time left is
+    // converted back into world seconds — otherwise the flock would
+    // go on pecking at an empty square long after the body faded.
+    CROWS.feast(e.posV.x,e.posV.z,env.t+Math.max(0,3.30-dp)/warAnimRate()); }
   // removal only after the dying AND the feasting are finished: a short
   // settle-fade at the very end, as the last crows lift off
   var fadeStart=3.35, fadeSpan=0.4;
@@ -7819,7 +8039,7 @@ function beginMoveAnim(fIdx,tIdx,u,reloadAfter){
   if(endFace===null)endFace=Math.atan2(dx,dz);
   var e={ kind:"walk", grp:grp, fromX:fx, fromZ:fz, toX:tx, toZ:tz,
     dir:dist>0?{x:dx/dist,z:dz/dist}:{x:0,z:1}, dist:dist, cav:cav,
-    start:env.t, dur:Math.max(0.38,dist*(cav?0.36:0.55)),
+    start:animNow(), dur:Math.max(0.38,dist*(cav?0.36:0.55)),
     strides:Math.max(1.4,dist*(cav?2.6:2.1)),
     startRotY:grp.rotation.y,
     homeRotY:Math.atan2(dx,dz), faceRotY:Math.atan2(dx,dz), endFaceY:endFace,
@@ -7830,7 +8050,7 @@ function beginMoveAnim(fIdx,tIdx,u,reloadAfter){
 function startReloadAnim(grp,quick){
   if(!grp||grp.userData.anim)return;
   var u={p:grp.userData.p,t:grp.userData.t};
-  var e={ kind:"reload", grp:grp, start:env.t, dur:quick?1.05:1.4,
+  var e={ kind:"reload", grp:grp, start:animNow(), dur:quick?1.05:1.4,
     homeRotY:u.p===0?Math.PI:0, finalX:grp.position.x, finalZ:grp.position.z };
   grp.userData.anim=e; anims.push(e);
 }
@@ -7853,7 +8073,7 @@ function beginKillAnim(aIdx,tIdx,atk,tgt){
   if(vGrp){ delete unitGroups[tIdx]; prepareVictim(vGrp);
     // The victim gets its own dying sequence (tickDeath), timed from the
     // moment the blow lands — it outlives this action animation.
-    anims.push({ kind:"death", grp:vGrp, start:env.t+cfg.dur*cfg.impactP, dir:{x:dx/dist,z:dz/dist},
+    anims.push({ kind:"death", grp:vGrp, start:animNow()+cfg.dur*cfg.impactP, dir:{x:dx/dist,z:dz/dist},
       mode:atk.t==="rif"?"shot":(atk.t==="spy"?"stab":"melee"), vt:tgt.t, vp:tgt.p,
       posV:{x:vPos.x,z:vPos.z}, homeRotY:vGrp.rotation.y }); // he falls facing the way he stood
     vGrp=null;
@@ -7861,7 +8081,7 @@ function beginKillAnim(aIdx,tIdx,atk,tgt){
   if(aGrp&&(atk.t==="cav"||atk.t==="spy")){ delete unitGroups[aIdx]; unitGroups[tIdx]=aGrp; }
   var e={ kind:"kill", atkType:atk.t, aGrp:aGrp, vGrp:vGrp, homeA:homeA, posV:posV, vPos:vPos, vRotY:tgt.p===0?Math.PI:0,
     armRX:(aGrp&&aGrp.userData.parts&&aGrp.userData.parts.armR)?aGrp.userData.parts.armR.rotation.x:0,
-    dir:{x:dx/dist,z:dz/dist}, dist:dist, start:env.t, dur:cfg.dur, impactP:cfg.impactP,
+    dir:{x:dx/dist,z:dz/dist}, dist:dist, start:animNow(), dur:cfg.dur, impactP:cfg.impactP,
     startRotY:aGrp?aGrp.rotation.y:0,
     shotDone:false, homeRotY:atk.p===0?Math.PI:0, faceRotY:Math.atan2(vPos.x-homeA.x,vPos.z-homeA.z), // aim at the man himself, wherever he stands in his square
     finalX:atk.t==="cav"||atk.t==="spy"?posV.x:homeA.x, finalZ:atk.t==="cav"||atk.t==="spy"?posV.z:homeA.z,
@@ -7880,7 +8100,7 @@ function beginBlockedAnim(aIdx,tIdx,atk,reason){
   var dx=posV.x-homeA.x, dz=posV.z-homeA.z, dist=Math.sqrt(dx*dx+dz*dz)||1;
   var e={ kind:"blocked", atkType:atk.t, aGrp:aGrp, vGrp:vGrp, homeA:homeA, posV:posV, vPos:vPos,
     armRX:(aGrp.userData.parts&&aGrp.userData.parts.armR)?aGrp.userData.parts.armR.rotation.x:0,
-    dir:{x:dx/dist,z:dz/dist}, dist:dist, start:env.t, dur:atk.t==="rif"?1.35:1.05,
+    dir:{x:dx/dist,z:dz/dist}, dist:dist, start:animNow(), dur:atk.t==="rif"?1.35:1.05,
     impactP:atk.t==="rif"?0.38:0.42, shotDone:false, startRotY:aGrp.rotation.y,
     homeRotY:atk.p===0?Math.PI:0, faceRotY:Math.atan2(vPos.x-homeA.x,vPos.z-homeA.z), // aim at the man himself, wherever he stands in his square
     finalX:homeA.x, finalZ:homeA.z };
@@ -7897,14 +8117,14 @@ function beginTrampleAnim(fIdx,tIdx,vIdx,u,victim){
   var from={x:aGrp.position.x,z:aGrp.position.z}, to={x:wx(tIdx),z:wz(tIdx)}, mid={x:wx(vIdx),z:wz(vIdx)};
   var dx=to.x-from.x, dz=to.z-from.z, dist=Math.sqrt(dx*dx+dz*dz)||1;
   if(vGrp){ delete unitGroups[vIdx]; prepareVictim(vGrp);
-    anims.push({ kind:"death", grp:vGrp, start:env.t+0.6, dir:{x:dx/dist,z:dz/dist},
+    anims.push({ kind:"death", grp:vGrp, start:animNow()+0.6, dir:{x:dx/dist,z:dz/dist},
       mode:"trample", vt:victim.t, vp:victim.p,
       posV:{x:vGrp.position.x,z:vGrp.position.z}, homeRotY:vGrp.rotation.y });
     vGrp=null;
   }
   var e={ kind:"trample", aGrp:aGrp, vGrp:vGrp, from:from, to:to,
     posV:mid, dir:{x:dx/dist,z:dz/dist}, dist:dist,
-    start:env.t, dur:1.2, impactP:0.5, dustDone:false, startRotY:aGrp.rotation.y,
+    start:animNow(), dur:1.2, impactP:0.5, dustDone:false, startRotY:aGrp.rotation.y,
     homeRotY:Math.atan2(dx,dz), faceRotY:Math.atan2(dx,dz),
     finalX:to.x, finalZ:to.z };
   aGrp.userData.anim=e; aGrp.userData.faceY=e.faceRotY;
