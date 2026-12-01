@@ -52,16 +52,20 @@
      banner sways, the letters settle after flying in, and the camera
      holds steady. It never takes clicks: the game plays on
      underneath it. The LOOK is the original banner, untouched; only
-     the show/hide mechanism changed: the overlay and its card live in
-     the static HTML from page load, hidden by default (display:none),
-     a taunt adds the .show class, and a plain wall-clock timer
-     removes it four seconds later — so the banner appears only when
-     Taunt is pressed, every time, in every browser, and is gone
-     again at every other moment. (The old mechanism built the card
-     at taunt time inside an aria-hidden shell and gated its hide
-     timer on requestAnimationFrame; in a software-rendered browser
-     whose main thread is saturated by the 3D loop, inspections found
-     only the empty shell and captures landed after its life ended.) */
+     the show/hide mechanism changed — twice. The overlay and its
+     card live in the static HTML from page load, hidden by default
+     (display:none). A taunt now shows it by setting INLINE styles
+     (display/opacity/visibility) synchronously inside the press
+     handler, with a forced reflow before anything else runs, and a
+     plain wall-clock timer hides it four seconds later — so the
+     banner appears only when Taunt is pressed, every time, in
+     every browser, and is gone again at every other moment. The
+     class toggle alone was not enough: the entrance animations
+     started from opacity:0, and in a software-rendered browser
+     whose animation clock is starved by the 3D loop they never
+     advanced, leaving an invisible card whose text was in the DOM
+     the whole time. No animation gates visibility any more (see
+     the note at the .taunt-card rule). */
   /* The overlay itself is anchored to the VIEWPORT, not the stage:
      position:fixed just under the top edge of the screen (plus the
      safe-area inset), auto height, and a z-index above the canvas
@@ -85,18 +89,32 @@
   .taunt-overlay.bet-high .taunt-card{padding:8px 14px 7px;border-radius:10px;max-width:96%}
   .taunt-overlay.bet-high .taunt-big{font-size:clamp(.8rem,2.6vw,1.25rem)}
   .taunt-overlay.bet-high .taunt-sub{margin-top:3px;font-size:.72rem}
-  .taunt-card{text-align:center;max-width:92%;padding:13px 20px 11px;border-radius:14px;border:2px solid #8a6a1f;background:linear-gradient(170deg,#f9e08a,#eebd45);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.45);animation:tauntCardIn .3s cubic-bezier(.2,1.6,.4,1) both,tauntSway 1.8s ease-in-out .4s infinite alternate}
+  .taunt-card{text-align:center;max-width:92%;padding:13px 20px 11px;border-radius:14px;border:2px solid #8a6a1f;background:linear-gradient(170deg,#f9e08a,#eebd45);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.45);animation:tauntSway 1.8s ease-in-out .4s infinite alternate}
   .taunt-overlay.p1 .taunt-card{border-color:#9a9aa8;background:linear-gradient(170deg,rgba(22,22,28,.97),rgba(6,6,9,.97));box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
-  @keyframes tauntCardIn{0%{transform:translateY(-30px) scale(.8) rotate(-3deg);opacity:0}100%{transform:translateY(0) scale(1) rotate(0);opacity:1}}
+  /* No entrance keyframes anywhere on this card — deliberately.
+     The old entrance (card, letters and sub-line alike) animated
+     FROM opacity:0 with fill-mode both, so the card only BECAME
+     visible when its CSS animations advanced. In a browser whose
+     animation clock is starved by the WebGL loop (software
+     rendering, saturated main thread), the animations never get
+     past their first keyframe: the insult text sat in the DOM for
+     the banner's whole four seconds while every capture showed
+     nothing. Now visibility is set with plain inline styles in
+     showTauntBanner (see there), and every animation that remains
+     starts and ends at the fully visible rest state — the sway
+     below never touches opacity, and the letter/sub keyframes
+     start at opacity:1 in the rest position — so even a frozen
+     animation clock leaves a fully visible card. The flair plays
+     on top of a card that is already on screen; it never gates it. */
   @keyframes tauntSway{from{transform:rotate(-.5deg) translateY(0)}to{transform:rotate(.5deg) translateY(-3px)}}
   .taunt-big{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(.95rem,3.4vw,1.7rem);line-height:1.25;letter-spacing:.02em;color:#2a1c05;text-shadow:0 1px 0 rgba(255,255,255,.4),0 0 18px rgba(255,255,255,.3)}
   .taunt-word{display:inline-block;white-space:nowrap}
   .taunt-overlay.p1 .taunt-big{color:#f2eee1;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 20px rgba(200,210,255,.35)}
   .taunt-big .taunt-letter{display:inline-block;animation:tauntLetterIn .45s cubic-bezier(.2,1.7,.35,1) both}
-  @keyframes tauntLetterIn{0%{transform:translateY(26px) rotate(9deg) scale(.5);opacity:0}100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
+  @keyframes tauntLetterIn{0%{transform:translateY(0) rotate(0) scale(1);opacity:1}40%{transform:translateY(-5px) rotate(-2deg) scale(1.07);opacity:1}100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
   .taunt-sub{margin-top:6px;font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#503806;animation:tauntSubIn .4s .25s ease both}
   .taunt-overlay.p1 .taunt-sub{color:#c6cadb}
-  @keyframes tauntSubIn{0%{transform:translateY(8px);opacity:0}100%{transform:translateY(0);opacity:1}}
+  @keyframes tauntSubIn{0%{transform:scale(1);opacity:1}50%{transform:scale(1.045);opacity:1}100%{transform:scale(1);opacity:1}}
   @media (prefers-reduced-motion: reduce){
     .stage-bar .taunt-btn:not(:disabled){animation:none}
     .taunt-card{animation:none}
@@ -207,8 +225,20 @@
      turns.SELECTED"), with no gap and no shape of its own. */
   .choice-card .pick-tag{display:block;width:fit-content;margin-top:9px;padding:2px 10px;border:1px solid var(--card-bronze);border-radius:99px;background:rgba(56,39,10,.10);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--card-bronze)}
   .setup-summary{border:1px solid var(--card-line);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:.92rem;line-height:1.6;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
-  .ai-note{border:1px solid var(--card-bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink)}
-  .war-speed{margin:10px 0}
+  /* The AI note is a pure status readout — it never takes clicks.
+     pointer-events:none guarantees it can never be the element a
+     hit test blames for covering the controls below it (during a
+     WAR the note is rewritten on every thinking toggle, and clicks
+     on the speed buttons were refused as "covered" by it). */
+  .ai-note{border:1px solid var(--card-bronze);border-radius:8px;padding:9px 11px;font-size:.9rem;margin:10px 0;background:linear-gradient(165deg,#f4d67e,var(--card) 55%,#dfa92f);color:var(--card-ink);pointer-events:none}
+  /* The WAR speed controls sit on their own stacking layer above
+     everything else in the panel, with pointer events explicitly
+     their own, so they stay clickable for the whole war — while a
+     thinking pause runs, while the panel re-renders around them,
+     at any pace. Host-only control online is unchanged: the guest's
+     buttons still render disabled, exactly as before. */
+  .war-speed{margin:10px 0;position:relative;z-index:30}
+  .war-speed .btn{position:relative;z-index:31;pointer-events:auto}
   .war-speed .war-speed-label{display:block;font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
   .war-speed .btn-row{margin:0}
   .online-status{font-size:.88rem;color:var(--muted);margin:8px 0}
@@ -5570,6 +5600,18 @@
           tauntBtn.textContent = "Taunt";
           if (tauntTick !== null) { clearInterval(tauntTick); tauntTick = null; }
         }
+        // PAINT, don't just update: in the battle layout the button
+        // was seen still reading "Taunt" while its textContent
+        // already counted down — the DOM updated but the compositor,
+        // busy with the WebGL canvas, never repainted the label.
+        // The button therefore carries its own layer (translateZ(0);
+        // the ready-state wiggle animation overrides the transform
+        // while it runs, so the fidget is untouched) and every tick
+        // ends with a forced reflow, so the new label is laid out
+        // and painted in this task — the countdown never depends on
+        // the 3D frame loop to become visible.
+        tauntBtn.style.transform = "translateZ(0)";
+        void tauntBtn.offsetHeight;
       }
       /* The Taunt button's idle state, repainted on every render: on
          the setup screen there is no army on the field to jeer with,
@@ -6584,16 +6626,20 @@ function showTauntBanner(p, phrase) {
   // same styling, same position — living in the static HTML from
   // page load (#taunt-overlay > .taunt-card > #taunt-big /
   // #taunt-sub), hidden until a taunt shows it. Showing fills the two
-  // text elements and adds the .show class; a plain wall-clock timer
-  // removes the class four seconds later, so the banner is on screen
-  // only while a taunt is running. Nothing here touches the 3D
-  // scene, WebGL or the animation-frame loop. (The old mechanism
-  // built the card at taunt time inside an aria-hidden shell and
-  // gated its hide timer on a requestAnimationFrame callback: in a
-  // software-rendered browser whose main thread is saturated by the
-  // 3D loop, page-content inspections found only the empty shell and
-  // post-click captures landed after the banner's life was over, so
-  // the jeer read as missing even though the taunt had fired.)
+  // text elements, then sets the overlay's visibility with direct
+  // inline styles in this same synchronous task (see THE SHOW
+  // below); a plain wall-clock timer hides it four seconds later,
+  // so the banner is on screen only while a taunt is running.
+  // Nothing here touches the 3D scene, WebGL or the
+  // animation-frame loop. (Two earlier mechanisms failed in a
+  // software-rendered browser whose main thread is saturated by
+  // the 3D loop: the first built the card at taunt time inside an
+  // aria-hidden shell and gated its hide timer on a
+  // requestAnimationFrame callback; the second toggled a class
+  // whose entrance animations all started at opacity:0 and never
+  // advanced on the starved animation clock — the text was in the
+  // DOM for the banner's whole life while captures showed an
+  // invisible card.)
   var el = document.getElementById("taunt-overlay");
   var big = document.getElementById("taunt-big");
   var sub = document.getElementById("taunt-sub");
@@ -6633,9 +6679,29 @@ function showTauntBanner(p, phrase) {
   // top edge of the stage, clear of the board and the pieces, because
   // the spectator's whole job is watching the AIs play underneath it.
   el.className = "taunt-overlay show p" + p + ((typeof S !== "undefined" && S && (S.mode === "bet" || S.mode === "betonline")) ? " bet-high" : "");
+  // THE SHOW — rebuilt so no browser can miss it. Visibility is set
+  // with direct INLINE styles, synchronously, in this same task as
+  // the press that fired the taunt: no dependence on a class toggle
+  // being picked up later, no requestAnimationFrame, and no CSS
+  // transition or animation gates the card becoming visible (every
+  // remaining keyframe starts at the fully visible rest state —
+  // see the .taunt-card note in the stylesheet). The forced reflow
+  // below makes the browser lay out and paint the card in exactly
+  // this state before any later work (sound, 3D stamps) runs. The
+  // overlay is a direct child of <body> (moved above) with
+  // position:fixed and z-index 99990, so no stacking context in
+  // any layout — battle included — can cover it: the only other
+  // fixed layers are the coin overlay (z-index 80) and this one.
+  el.style.display = "flex";
+  el.style.opacity = "1";
+  el.style.visibility = "visible";
+  var card = el.querySelector(".taunt-card");
+  if (card) { card.style.opacity = "1"; card.style.visibility = "visible"; }
+  void el.offsetHeight; // forced reflow: the card is painted visible NOW
   if (TAUNT.bannerTimer !== null) clearTimeout(TAUNT.bannerTimer);
   TAUNT.bannerTimer = setTimeout(function () {
     el.classList.remove("show");
+    el.style.display = "none";
     TAUNT.bannerTimer = null;
   }, 4000);
 }
@@ -6803,9 +6869,17 @@ function makeCloud(x,y,z,s){
   var m=new THREE.MeshStandardMaterial({color:0xdfe5e8,roughness:1,metalness:0,transparent:true,opacity:0.82});
   env.cloudMats.push(m);
   var puffs=3+(Math.random()*3|0);
-  for(var i=0;i<puffs;i++){ var p=new THREE.Mesh(new THREE.SphereGeometry((0.8+Math.random()*0.7)*s,14,10),m);
-    p.position.set((i-puffs/2)*0.9*s,(Math.random()*0.3)*s,(Math.random()*0.5-0.25)*s); p.scale.y=0.45; g.add(p); }
-  g.position.set(x,y,z); g.userData.speed=0.14+Math.random()*0.2; g.userData.fade=1;
+  // The cloud's true horizontal footprint, puff by puff: the fade in
+  // animateWorld is driven by THIS, not by the group's centre — a
+  // big cloud's leading puffs can reach ~8 units past its centre,
+  // far enough to spill over the board while the centre still reads
+  // as "clear" (exactly how a cloud came to cover half the board in
+  // zoomed-in Top-down while the centre-based test passed).
+  var frx=0, frz=0;
+  for(var i=0;i<puffs;i++){ var pr=(0.8+Math.random()*0.7)*s; var p=new THREE.Mesh(new THREE.SphereGeometry(pr,14,10),m);
+    p.position.set((i-puffs/2)*0.9*s,(Math.random()*0.3)*s,(Math.random()*0.5-0.25)*s); p.scale.y=0.45; g.add(p);
+    frx=Math.max(frx,Math.abs(p.position.x)+pr); frz=Math.max(frz,Math.abs(p.position.z)+pr); }
+  g.position.set(x,y,z); g.userData.speed=0.14+Math.random()*0.2; g.userData.fade=1; g.userData.rx=frx; g.userData.rz=frz;
   scene.add(g); env.clouds.push(g);
   return g;
 }
@@ -7308,7 +7382,7 @@ function initGL(){
   // whole board fits. The layout simply follows how the device is held.
   camDist=camTargetDist=(canvas.clientWidth>canvas.clientHeight)?13.6:17.5;
 
-  var downX=0,downY=0,downT=0;
+  var downX=0,downY=0;
   /* Page-scroll handoff: the canvas swallows every touch (touch-action:none),
      so a finger drag that means "scroll the page" used to die on the board —
      the page felt stuck. A single-finger drag that is mostly VERTICAL now
@@ -7325,7 +7399,7 @@ function initGL(){
     activePtrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(Object.keys(activePtrs).length===2){ pinching=true; pinchSuppress=true; dragging=false; dragRotating=false; pinchGap=ptrGap(); pinchDist=camTargetDist; return; }
     if(pinchSuppress)return;
-    dragging=true; dragMoved=0; dragRotating=false; dragScrolling=false; scrollLastY=e.clientY; dragStartAngle=camTargetAngle; lastPX=downX=e.clientX; lastPY=downY=e.clientY; downT=Date.now();
+    dragging=true; dragMoved=0; dragRotating=false; dragScrolling=false; scrollLastY=e.clientY; dragStartAngle=camTargetAngle; lastPX=downX=e.clientX; lastPY=downY=e.clientY;
   });
   canvas.addEventListener("pointermove",function(e){
     if(activePtrs[e.pointerId])activePtrs[e.pointerId]={x:e.clientX,y:e.clientY};
@@ -7352,7 +7426,16 @@ function initGL(){
     if(!dragging)return; dragging=false;
     if(dragScrolling){ dragScrolling=false; return; }
     if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; return; }
-    if(dragMoved<=10 && Date.now()-downT<600){ pick(e); }
+    // A tap is decided by MOVEMENT alone, never by press duration:
+    // a press that stays within the jitter radius counts as a tap
+    // however long it is held (a deliberate slow press of 600–750ms
+    // used to fall outside the old 600ms window and silently do
+    // nothing — worst on the Spies, placed last onto the fullest
+    // board, and on battle selection). Drags are already excluded
+    // above: a scroll drag and a rotate drag return before this
+    // point, and any press that travelled further than the radius
+    // was a drag, not a tap.
+    if(dragMoved<=10){ pick(e); }
   }
   canvas.addEventListener("pointerup",endPointer);
   canvas.addEventListener("pointercancel",function(e){ delete activePtrs[e.pointerId]; if(Object.keys(activePtrs).length<2)pinching=false; if(!Object.keys(activePtrs).length)pinchSuppress=false; dragging=false; dragScrolling=false; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
@@ -8032,18 +8115,31 @@ function animateWorld(t,dt){
   env.grass.forEach(function(g2){ g2.rotation.z=Math.sin(t*2.0+g2.userData.phase)*0.14*(0.5+gust); g2.rotation.x=Math.sin(t*1.6+g2.userData.phase)*0.08; });
   env.clouds.forEach(function(cl,ci2){ cl.position.x+=cl.userData.speed*dt*(0.7+gust*0.5)*(storm?2.2:1);
     if(cl.position.x>38)cl.position.x=-38;
-    // Clouds never cover the play area: while a cloud is over the
-    // board footprint (|x| and |z| within 8 — a margin beyond the
-    // ±5 tile edge) its own material eases to invisible, and eases
-    // back to the weather opacity once it drifts clear, so the
-    // board and its units stay fully visible (worst case was
-    // Top-down) while the sky stays alive around the scene edges.
-    // Applied here, after the global weather opacity above, so the
-    // per-cloud factor is the last word on each cloud's material
-    // (env.cloudMats is in the same order as env.clouds).
-    var overBoard = Math.abs(cl.position.x)<=8 && Math.abs(cl.position.z)<=8;
+    // Clouds never cover the play area — guaranteed by FOOTPRINT,
+    // not by centre: the test uses the cloud's own puff extents
+    // (userData.rx / rz, measured in makeCloud) against the board's
+    // ±5 tile edge. If any part of the footprint overlaps the board
+    // the cloud is invisible THIS frame (a hard zero, no easing
+    // lag); a further 2.5-unit guard band beyond the footprint
+    // eases it out fast on approach and back in once clear, so the
+    // fade is always finished before a puff can arrive. Camera
+    // position and zoom are irrelevant to the test — it is pure
+    // world position — so zooming right in while Top-down cannot
+    // bring a cloud over the board either. Weather outside the
+    // board is untouched. Applied here, after the global weather
+    // opacity above, so the per-cloud factor is the last word on
+    // each cloud's material (env.cloudMats is in the same order as
+    // env.clouds).
     if(cl.userData.fade===undefined)cl.userData.fade=1;
-    cl.userData.fade += ((overBoard?0:1)-cl.userData.fade)*(1-Math.exp(-(dt||0.016)*1.4));
+    var crx=cl.userData.rx||3, crz=cl.userData.rz||3;
+    var ax=Math.abs(cl.position.x), az=Math.abs(cl.position.z);
+    if(ax < 5+crx && az < 5+crz){ cl.userData.fade = 0; }
+    else {
+      var nearBoard = ax < 5+crx+2.5 && az < 5+crz+2.5;
+      var fadeTarget = nearBoard ? 0 : 1;
+      cl.userData.fade += (fadeTarget-cl.userData.fade)*(1-Math.exp(-(dt||0.016)*(fadeTarget?1.4:5)));
+      if(cl.userData.fade<0.001)cl.userData.fade=0; else if(cl.userData.fade>0.999)cl.userData.fade=1;
+    }
     var cm2 = env.cloudMats[ci2]; if(cm2) cm2.opacity = cloudOp*cl.userData.fade; });
   var mistBase = (BOARD_THEME==="graveyard"?2.0:1) * (snow?1.25 : (w==="rain"?1.1 : storm?0.8 : 1));
   env.mists.forEach(function(m2){ m2.position.x+=m2.userData.speed*dt*(0.6+wind*0.4); m2.position.z+=Math.sin(t*0.2+m2.userData.speed*40)*dt*0.1;
