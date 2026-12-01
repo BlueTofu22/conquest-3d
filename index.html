@@ -57,6 +57,16 @@
   @media (max-width:860px){.taunt-overlay{height:62vh;min-height:360px}}
   @media (orientation:landscape) and (max-height:520px){.taunt-overlay{height:80vh;min-height:300px}}
   @media (orientation:portrait) and (max-width:860px){.taunt-overlay{height:56vh;min-height:340px}}
+  /* WAR mode: the taunt banner rides tight against the very top
+     edge of the stage — higher, smaller and slimmer than the normal
+     takeover — so while a WAR match is being spectated it never
+     sits over the board or the pieces. Only WAR matches wear the
+     bet-high class (set in showTauntBanner); every other mode keeps
+     the original banner position. */
+  .taunt-overlay.bet-high{padding:6px 10px 0}
+  .taunt-overlay.bet-high .taunt-card{padding:8px 14px 7px;border-radius:10px;max-width:96%}
+  .taunt-overlay.bet-high .taunt-big{font-size:clamp(.8rem,2.6vw,1.25rem)}
+  .taunt-overlay.bet-high .taunt-sub{margin-top:3px;font-size:.72rem}
   .taunt-card{text-align:center;max-width:92%;padding:13px 20px 11px;border-radius:14px;border:2px solid #8a6a1f;background:linear-gradient(170deg,#f9e08a,#eebd45);box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.45);animation:tauntCardIn .3s cubic-bezier(.2,1.6,.4,1) both,tauntSway 1.8s ease-in-out .4s infinite alternate}
   .taunt-overlay.p1 .taunt-card{border-color:#9a9aa8;background:linear-gradient(170deg,rgba(22,22,28,.97),rgba(6,6,9,.97));box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
   @keyframes tauntCardIn{0%{transform:translateY(-30px) scale(.8) rotate(-3deg);opacity:0}100%{transform:translateY(0) scale(1) rotate(0);opacity:1}}
@@ -361,6 +371,15 @@
   .commentary h3{margin:0 0 4px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--card-bronze)}
   .commentary p{margin:5px 0}
   .commentary .git-gud{margin-top:9px;font-weight:700;font-style:italic}
+  /* WAR mode — AI vs AI. The end-of-match card wears the same gold
+     as the commentary card: the yellow card is the WAR mode's home
+     colour, from the first pick to the result. */
+  .bet-card{border:1px solid var(--card-bronze);border-radius:10px;padding:16px 16px 10px;margin:10px 0;background:linear-gradient(165deg,#f7dc8a,var(--card) 55%,#dfa92f);color:var(--card-ink);box-shadow:inset 0 1px 0 rgba(255,246,200,.7),0 6px 18px rgba(60,40,0,.18);text-align:center}
+  .bet-card-kicker{font-size:.78rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--card-bronze)}
+  .bet-card-title{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:clamp(1.5rem,5vw,2.1rem);margin:4px 0 6px;letter-spacing:.03em}
+  .bet-card-reason{margin:4px 0;line-height:1.5}
+  .bet-card-outcome{margin:10px 0 4px;font-size:1.02rem;line-height:1.55;border-top:1px solid rgba(124,90,16,.4);padding-top:10px}
+  .victory-bet{margin-top:9px;font-weight:700;font-size:1.02rem;color:#ffd94d}
   .coin-stage{text-align:center;padding:10px 0}
   .coin3d{width:126px;height:126px;margin:0 auto 10px;perspective:720px}
   .coin-disc{position:relative;width:100%;height:100%;transform-style:preserve-3d}
@@ -643,6 +662,9 @@
           <li><strong>Bait Trapping</strong> — Offer a unit that looks exposed to draw the enemy in, then punish the attack.</li>
         </ul>
         <p><strong>Make it yours:</strong> Combine styles — start Defensive and turn Aggressive, or hold Reactive then set a Bait Trap to finish.</p>
+
+        <h3>WAR — AI vs AI</h3>
+        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game.</p>
 
         <h3>7. The Spirit of Conquest</h3>
         <p class="spirit">Conquest is a game of tactical command and strategic planning. The deployment phase is the first test of a commander's ability. Every placement reveals an intention. Every formation creates opportunities. Every opening can become a trap.</p>
@@ -1848,7 +1870,7 @@
       var S;
       function freshState() {
         return {
-          mode: "2p",              // 2p | 1p | online
+          mode: "2p",              // 2p | 1p | online | bet (WAR, solo) | betonline (WAR, online)
           aiDifficulty: "medium",  // easy | medium | hard
           boardTheme: "battlefield", // battlefield | graveyard — board look only, aesthetic only
           aiThinking: false,
@@ -1881,6 +1903,165 @@
         };
       }
       S = freshState();
+
+      /* ================= WAR mode — AI vs AI =================
+         A fourth mode next to 2 Players, vs AI and Online: both armies
+         are played by the strongest AI in the game (the WAR engine —
+         see pickWarAction), each shifting between Aggressive,
+         Defensive, Baiting and Balanced as the war develops, so no two
+         wars run the same way and there is always something to learn
+         from watching them. The player picks an army and watches:
+         just the war, the taunts the PLAYERS throw at each other,
+         and the yellow card at the end saying who won and how. WAR also plays
+         online: two players in one room each send their own AI army
+         into the same war (the host runs it; the guest watches the
+         identical war live). WAR runs at a slow, deliberate pace — a
+         long thinking pause before every AI action. BET sits outside
+         S on purpose — S is wiped on every restart, the WAR record is
+         not. (The object keeps its old short name internally.) */
+      function isWarMode() { return S.mode === "bet" || S.mode === "betonline"; }
+      function isNetMode() { return S.mode === "online" || S.mode === "betonline"; }
+      var BET = {
+        pick: 0,            // solo WAR: the army the player follows (0 Living, 1 Undead)
+        active: null,       // {pick} while a WAR match is running — this player's army
+        lastWinner: null,   // 0 | 1 | -1 (draw) once a war has finished
+        recorded: true,     // whether the current result has been noted
+        thinking: false,    // a WAR AI is in its thinking pause right now
+        style: { 0: "balance", 1: "balance" },     // each AI's current playstyle
+        styleTurns: { 0: 0, 1: 0 },                // battle turns each AI has taken
+        stylesAnnounced: false
+      };
+      var BET_STYLE_NAMES = { aggro: "Aggressive", hold: "Defensive", bait: "Baiting", balance: "Balanced" };
+      function rollBetStyle(except) {
+        var pool = ["aggro", "hold", "bait", "balance"].filter(function (s) { return s !== except; });
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      // The mixed playstyle, priced into action choice: the current
+      // style leans the AI toward or away from each kind of action, so
+      // an Aggressive spell hunts kills, a Defensive spell values safe
+      // moves and reloads, a Baiting spell favours the tempting move
+      // that sets up the recapture. The base judgement stays the
+      // Brutal AI's — the style only tilts it, and it keeps changing.
+      function betStyleFactor(p, kind) {
+        if (!isWarMode()) return 1;
+        var st = BET.style[p] || "balance";
+        if (st === "aggro") return kind === "attack" ? 1.04 : kind === "move" ? 0.99 : 0.98;
+        if (st === "hold") return kind === "attack" ? 0.99 : kind === "move" ? 1.03 : 1.02;
+        if (st === "bait") return kind === "move" ? 1.03 : kind === "attack" ? 1.0 : 1;
+        return 1;
+      }
+      // Runs once per battle turn an AI takes in a WAR match:
+      // announces the opening styles, then re-rolls a side's style
+      // every six of its turns — the mix that keeps the best-vs-best
+      // match-up unpredictable, and worth studying.
+      function betStyleTick() {
+        var p = S.current;
+        if (!BET.stylesAnnounced) {
+          BET.stylesAnnounced = true;
+          log("Opening styles — " + who(0) + " AI: " + BET_STYLE_NAMES[BET.style[0]] + " · " + who(1) + " AI: " + BET_STYLE_NAMES[BET.style[1]] + ". Both shift as the battle develops.");
+        }
+        BET.styleTurns[p]++;
+        if (BET.styleTurns[p] % 6 === 0) {
+          var ns = rollBetStyle(BET.style[p]);
+          if (ns !== BET.style[p]) {
+            BET.style[p] = ns;
+            log(who(p) + " AI shifts style — now playing " + BET_STYLE_NAMES[ns] + ".");
+          }
+        }
+      }
+      /* The AIs never taunt each other. In WAR the taunting belongs
+         to the players: the Taunt button jeers with your own army
+         (see doTaunt) — solo, at the opposing AI's army; online, the
+         jeer relays to your rival exactly as in Online mode. */
+
+      function myWarFaction() {
+        // Online WAR: the host's army is Player 1's faction and the
+        // guest's is Player 2's — each player follows (and taunts as)
+        // their own army. Solo WAR has no room; this returns the pick.
+        if (S.mode === "betonline" && typeof NET !== "undefined" && NET.role) return S.playerFaction[NET.myPlayer()];
+        return BET.pick;
+      }
+      function syncWarGuest() {
+        if (S.mode !== "betonline" || typeof NET === "undefined" || NET.role !== "guest") return;
+        if (S.phase === "setup") { BET.active = null; return; }
+        if (!BET.active) { BET.active = { pick: S.playerFaction[1] }; BET.recorded = false; }
+      }
+      function warRecord() {
+        if (!isWarMode() || S.phase !== "over" || BET.recorded) return;
+        BET.recorded = true;
+        BET.lastWinner = S.winner;
+      }
+      function warStatusLine() {
+        var styleTxt = "Living AI: <strong>" + BET_STYLE_NAMES[BET.style[0]] + "</strong> · Undead AI: <strong>" + BET_STYLE_NAMES[BET.style[1]] + "</strong> — both shift as the war develops.";
+        var think = BET.thinking ? " <strong>The AI to move is thinking…</strong>" : "";
+        if (!BET.active) return "The two strongest AIs in Conquest are at war — sit back and watch. " + styleTxt + think;
+        if (S.mode === "betonline") return "Your army: <strong>" + PLAYER_NAMES[myWarFaction()] + "</strong> · Rival's army: <strong>" + PLAYER_NAMES[1 - myWarFaction()] + "</strong>. " + styleTxt + think;
+        return "Your army: <strong>" + PLAYER_NAMES[BET.active.pick] + "</strong>. " + styleTxt + " Watch and learn." + think;
+      }
+      function warMyPick() { return BET.active ? BET.active.pick : myWarFaction(); }
+      function warOutcomeText() {
+        var mine = warMyPick();
+        if (S.winner === -1) return "A draw — neither army yielded the field, and honours are even.";
+        if (S.winner === mine) return "Your army — the " + PLAYER_NAMES[mine] + " — <strong>won the war</strong>. The full story is in the yellow card below the board.";
+        return "The " + PLAYER_NAMES[S.winner] + " took the war — your army, the " + PLAYER_NAMES[mine] + ", fell. The full story is in the yellow card below the board.";
+      }
+      function warOutcomeShort() {
+        var mine = warMyPick();
+        if (S.winner === -1) return "A draw — honours even.";
+        if (S.winner === mine) return "Your army wins the war!";
+        return "Your army fell.";
+      }
+      /* The yellow card: the first thing in a WAR match's result —
+         which faction won, in big letters, and then the "How the
+         battle went" commentary on how the winner won. */
+      function warCardHtml() {
+        var wp = S.winner, mine = warMyPick();
+        var title = wp === -1 ? "A DRAW" : "THE " + PLAYER_NAMES[wp].toUpperCase() + " WIN";
+        var line;
+        if (wp === -1) line = "Neither army yielded the field — honours even.";
+        else if (wp === mine) line = "Your army — the " + PLAYER_NAMES[mine] + " — won the war.";
+        else line = "The " + PLAYER_NAMES[wp] + " won the war — your army, the " + PLAYER_NAMES[mine] + ", fell.";
+        var h = '<div class="bet-card"><div class="bet-card-kicker">WAR result</div>' +
+          '<div class="bet-card-title">' + title + "</div>" +
+          '<p class="bet-card-reason">' + S.winReason + "</p>" +
+          '<p class="bet-card-outcome">' + line + "</p></div>";
+        h += matchCommentaryHtml();
+        return h;
+      }
+      function prepareWar(pick) {
+        BET.active = { pick: pick };
+        BET.recorded = false;
+        BET.thinking = false;
+        BET.style = { 0: rollBetStyle(null), 1: rollBetStyle(null) };
+        BET.styleTurns = { 0: 0, 1: 0 };
+        BET.stylesAnnounced = false;
+        S.aiDifficulty = "hard"; // the WAR engine runs at full strength for both armies
+        S.tossCaller = Math.random() < 0.5 ? 0 : 1; // the toss caller is itself a fair coin flip
+        S.factionPicked = true;
+      }
+      // Solo WAR: the picked army's AI fights the other AI while the
+      // player watches. The pick never touches the engine — the same
+      // strongest AI plays both sides, and the coin toss alone
+      // decides who deploys first.
+      function startWarMatch() {
+        if (S.phase !== "setup" || S.mode !== "bet") return;
+        S.playerFaction = [0, 1];
+        S.factionPick = 0;
+        prepareWar(BET.pick);
+        log("WAR is declared — the Living and Undead AIs take the field. Your army: the " + PLAYER_NAMES[BET.pick] + ".");
+        startToss();
+      }
+      // Online WAR: the host starts the one war both players watch.
+      // The host's client runs both AIs and relays every state; the
+      // guest's client only spectates (and taunts).
+      function startOnlineWar() {
+        if (S.phase !== "setup" || S.mode !== "betonline" || typeof NET === "undefined" || NET.role !== "host" || NET.status !== "connected") return;
+        var hf = S.factionPick === 1 ? 1 : 0;
+        S.playerFaction = [hf, 1 - hf];
+        prepareWar(hf);
+        log("WAR is declared — the host's " + PLAYER_NAMES[S.playerFaction[0]] + " AI meets the guest's " + PLAYER_NAMES[S.playerFaction[1]] + " AI, live on both screens.");
+        startToss();
+      }
 
       /* ---- Match facts: plain counters, filled in as the battle happens,
          read back at the end for the stats table and the short commentary.
@@ -1938,6 +2119,7 @@
         // In a solo game, name the sides the way the player thinks of them:
         // "You" and "The AI" — never a bare "Player 2" for the computer.
         if (S.mode === "1p") return (playerOfFaction(p) === 0 ? "You" : "The AI") + " · " + PLAYER_NAMES[p];
+        if (isWarMode()) return "AI · " + PLAYER_NAMES[p];
         return "Player " + (playerOfFaction(p) + 1) + " · " + PLAYER_NAMES[p];
       }
       function callerFaction() { return S.playerFaction[S.tossCaller]; }
@@ -2235,6 +2417,8 @@
       }
       function render() {
         applyBoardTheme();
+        syncWarGuest();
+        warRecord();
         if (typeof syncUnits === "function") syncUnits();
         if (typeof syncSceneTheme === "function") syncSceneTheme();
         renderPanel();
@@ -2349,11 +2533,14 @@
             '<h2 class="victory-title">' + victoryLetters(title) + "</h2>" +
             '<div class="victory-who">' + whoLine + "</div>" +
             '<div class="victory-reason">' + S.winReason + "</div>" +
+            (isWarMode() && BET.active
+              ? '<div class="victory-bet">' + warOutcomeShort() + "</div>"
+              : "") +
             (!isDraw && S.winReason.indexOf("surrendered") !== -1
               ? '<div class="victory-gitgud" aria-label="git gud">' + victoryLetters("git gud") + "</div>"
               : "") +
             '<div class="victory-actions">' +
-              '<button class="btn primary" type="button" data-act="restart">Play again</button>' +
+              '<button class="btn primary" type="button" data-act="restart">' + (isWarMode() ? "Another WAR" : "Play again") + "</button>" +
               '<button class="btn" type="button" data-act="see-result">See battle result</button>' +
               '<button class="btn" type="button" data-act="victory-hide">View board</button>' +
             "</div>" +
@@ -2418,34 +2605,40 @@
           else if (S.tossResult) h += "<p>The coin landed on <strong>" + (S.tossResult === "H" ? "Heads — the Skull" : "Tails — the Crossed Swords") + "</strong>.</p>";
           h += "</div>";
           if (!S.tossResult && !S.flipping) {
-            if (S.mode === "1p" && S.tossCaller === 1) {
+            if (isWarMode()) {
+              h += '<div class="ai-note">The AIs are settling the toss between themselves — the war is about to begin.</div>';
+            } else if (S.mode === "1p" && S.tossCaller === 1) {
               h += '<div class="ai-note">The AI is calling the toss…</div>';
-            } else if (S.mode === "online" && NET.myPlayer() !== S.tossCaller) {
+            } else if (isNetMode() && NET.myPlayer() !== S.tossCaller) {
               h += '<div class="ai-note">Waiting for your opponent to call and flip the coin…</div>';
             } else {
               h += '<div class="btn-row"><button class="btn" data-act="call" data-v="H">' + COIN_HEADS_SVG.replace('aria-hidden', 'class="coin-ic" aria-hidden') + 'Call Heads — Skull</button><button class="btn" data-act="call" data-v="T">' + COIN_TAILS_SVG.replace('aria-hidden', 'class="coin-ic" aria-hidden') + 'Call Tails — Crossed Swords</button></div>';
               if (S.tossCall) h += '<p class="small muted">' + playerLabel(cf) + ' calls <strong>' + (S.tossCall === "H" ? "Heads (Skull)" : "Tails (Crossed Swords)") + '</strong>. ' + PLAYER_SHORT[of] + ' holds ' + (S.tossCall === "H" ? "Tails (Crossed Swords)" : "Heads (Skull)") + '.</p><div class="btn-row"><button class="btn primary" data-act="flip">Flip the coin</button></div>';
             }
           }
-          if (S.mode !== "online" && !S.flipping) h += '<div class="btn-row"><button class="btn" data-act="back-setup">&#8592; Back — change setup</button></div>';
-          if (S.mode === "online") h += onlineBarHtml();
+          if (!isNetMode() && !isWarMode() && !S.flipping) h += '<div class="btn-row"><button class="btn" data-act="back-setup">&#8592; Back — change setup</button></div>';
+          if (isNetMode()) h += onlineBarHtml();
           h += "</div>";
         } else {
           var w = S.tossWinner;
           h += '<div class="coin-card">';
           h += "<h2>" + playerLabel(w) + " wins the toss</h2>";
           if (S.tossResult) h += '<div class="coin-result">The coin landed on <strong>' + (S.tossResult === "H" ? "Heads — the Skull" : "Tails — the Crossed Swords") + "</strong> — " + playerLabel(w) + " picks the opening.</div>";
-          h += "<p>The winner picks the opening — tap one to start deploying. Wrong setup? Go back and change it before you pick.</p>";
-          if (S.mode === "1p" && playerOfFaction(w) === 1) {
+          h += isWarMode()
+            ? "<p>The winning AI picks its own opening — then both armies deploy, and the war is on.</p>"
+            : "<p>The winner picks the opening — tap one to start deploying. Wrong setup? Go back and change it before you pick.</p>";
+          if (isWarMode()) {
+            h += '<div class="ai-note">The AI won the toss — it picks the opening itself.</div>';
+          } else if (S.mode === "1p" && playerOfFaction(w) === 1) {
             h += '<div class="ai-note">The AI won the toss — it picks the opening itself. You will not be asked.</div>';
-          } else if (S.mode === "online" && playerOfFaction(w) !== NET.myPlayer()) {
+          } else if (isNetMode() && playerOfFaction(w) !== NET.myPlayer()) {
             h += '<div class="ai-note">Your opponent won the toss and is picking the opening…</div>';
           } else {
             h += '<button class="choice-card" data-act="choose" data-v="first"><strong>Deploy First</strong><span>You place first — and take the first battle turn.</span></button>';
             h += '<button class="choice-card" data-act="choose" data-v="second"><strong>Deploy Second</strong><span>Your opponent places first, but you place last — seeing their whole formation.</span></button>';
           }
-          if (S.mode !== "online") h += '<div class="btn-row"><button class="btn" data-act="back-setup">&#8592; Back — change setup</button></div>';
-          if (S.mode === "online") h += onlineBarHtml();
+          if (!isNetMode() && !isWarMode()) h += '<div class="btn-row"><button class="btn" data-act="back-setup">&#8592; Back — change setup</button></div>';
+          if (isNetMode()) h += onlineBarHtml();
           h += "</div>";
         }
         el.innerHTML = h;
@@ -2463,6 +2656,17 @@
         if (!el) return;
         if (S.phase !== "over") { el.hidden = true; el.innerHTML = ""; return; }
         var wp = S.winner;
+        if (isWarMode()) {
+          // WAR matches lead with the yellow card: the winning
+          // faction in big letters, the settlement, and the commentary
+          // on how the winner won — then the same stats table as always.
+          el.innerHTML = "<h2>Battle Result</h2>" +
+            warCardHtml() +
+            matchStatsHtml() +
+            '<div class="btn-row"><button class="btn" type="button" data-act="to-board">&#8593; Back to board</button><button class="btn" type="button" data-act="victory-show">Show announcement</button></div>';
+          el.hidden = false;
+          return;
+        }
         var head = wp === -1 ? "Draw" : playerLabel(wp) + " wins";
         el.innerHTML = "<h2>Battle Result</h2>" +
           '<p class="result-sub"><strong>' + head + ".</strong> " + S.winReason + " The numbers and the story of the battle — check what went wrong, and what decided it.</p>" +
@@ -2501,7 +2705,7 @@
          the pick stands. Local games only: an online opening is shared
          with the opponent the moment it is picked. */
       function openingChangeable() {
-        return S.phase === "deploy" && S.mode !== "online" && poolTotal(0) === 13 && poolTotal(1) === 13;
+        return S.phase === "deploy" && !isNetMode() && poolTotal(0) === 13 && poolTotal(1) === 13;
       }
       function renderDeployDock() {
         var el = document.getElementById("deploy-dock");
@@ -2568,7 +2772,9 @@
         if (S.phase === "over" && sndPrevPhase !== "over") {
           if (S.winner === -1) AUDIO.sfx("draw");
           else {
-            var mine = myFaction();
+            // In a WAR match the "local player" is the side the
+            // spectator backed — the win and lose sounds follow the bet.
+            var mine = isWarMode() ? (BET.active ? BET.active.pick : null) : myFaction();
             AUDIO.sfx(mine === null || S.winner === mine ? "win" : "lose");
           }
         }
@@ -3031,6 +3237,7 @@
           h += '<button class="choice-card' + (S.mode === "2p" ? " selected" : "") + '" data-act="mode" data-v="2p"><strong>2 Players — pass and play</strong><span>Two commanders, one device. Take turns on this screen.</span>' + (S.mode === "2p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           h += '<button class="choice-card' + (S.mode === "1p" ? " selected" : "") + '" data-act="mode" data-v="1p"><strong>1 Player — vs AI</strong><span>Solo against the computer. You are Player 1; the AI plays the other side and takes its own turns.</span>' + (S.mode === "1p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           h += '<button class="choice-card' + (S.mode === "online" ? " selected" : "") + '" data-act="mode" data-v="online"><strong>Online — play a friend anywhere</strong><span>Play a friend over the internet, no account needed. One player creates a room and shares the code; the other joins with it.</span>' + (S.mode === "online" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+          h += '<button class="choice-card' + (isWarMode() ? " selected" : "") + '" data-act="mode" data-v="bet"><strong>WAR — AI vs AI</strong><span>Two AI armies fight a full war while you watch — solo on this device, or online against a friend\'s army in the same war. Pick a side, taunt your rival, and learn from the strongest play in Conquest.</span>' + (isWarMode() ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           if (S.mode === "1p") {
             h += '<h2 style="margin-top:16px;">AI difficulty</h2>';
             [["easy", "Easy", "For learning. Takes free kills, but does not plan ahead."],
@@ -3056,6 +3263,51 @@
             h += '<p class="online-status' + (NET.status === "connected" ? " ok" : (NET.status === "disconnected" || NET.status.indexOf("error") === 0 ? " bad" : "")) + '">' + onlineStatusText() + "</p>";
             if (NET.role) h += '<div class="btn-row"><button class="btn" data-act="leave-room">Leave room</button></div>';
           }
+          if (isWarMode()) {
+            h += '<h2 style="margin-top:16px;">WAR</h2>';
+            h += '<button class="choice-card' + (S.mode === "bet" ? " selected" : "") + '" data-act="war-scope" data-v="bet"><strong>Solo WAR</strong><span>On this device: pick your army and watch the two AIs go to war.</span>' + (S.mode === "bet" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+            h += '<button class="choice-card' + (S.mode === "betonline" ? " selected" : "") + '" data-act="war-scope" data-v="betonline"><strong>Online WAR</strong><span>Two players, two devices: each of you sends an AI army into the same war and watches it live.</span>' + (S.mode === "betonline" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+            if (S.mode === "bet") {
+              h += "<p>Two AI armies — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole war while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI shifts between Aggressive, Defensive, Baiting and Balanced as the war develops, so no two wars run alike. Pick your army, throw taunts at the enemy with the Taunt button, and study the best Conquest there is.</p>";
+              [0, 1].forEach(function (f) {
+                var selB = BET.pick === f;
+                h += '<button class="choice-card' + (selB ? " selected" : "") + '" data-act="war-pick" data-v="' + f + '">' +
+                  '<span class="pick-head"><span class="piece-lg p' + f + '">' + ARMIES[f] + "</span>" +
+                  "<strong>" + PLAYER_NAMES[f] + "</strong></span>" +
+                  "<span>Played by the strongest AI in Conquest.</span>" +
+                  (selB ? '<span class="pick-tag">Your army</span>' : "") + "</button>";
+              });
+              h += '<div class="btn-row"><button class="btn primary" data-act="war-start">Start WAR</button></div>';
+              if (BET.lastWinner !== null && BET.lastWinner !== undefined) h += '<p class="small muted">Last war: ' + (BET.lastWinner === -1 ? "a draw — honours even." : "the " + PLAYER_NAMES[BET.lastWinner] + " won.") + "</p>";
+            } else {
+              h += '<h2 style="margin-top:16px;">Online room</h2>';
+              if (!NET.role) {
+                h += "<p>Host? Create a room and send the code to your rival. Joining? Enter the code they sent you. Each of you fights with your own AI army in the same war — the host runs the war and both screens show the identical battle, live.</p>";
+                h += '<div class="btn-row"><button class="btn primary" data-act="create-room">Create Room</button></div>';
+                h += '<input class="code-input" id="join-code" type="text" maxlength="6" placeholder="CODE" autocomplete="off" value="' + NET.joinCode + '" aria-label="Room code to join" />';
+                h += '<div class="btn-row"><button class="btn" data-act="join-room">Join Room</button></div>';
+              } else if (NET.role === "host") {
+                h += "<p>Your room code — send it to your rival:</p>";
+                h += '<div class="room-code">' + (NET.code || "······") + "</div>";
+                h += "<p>Pick your army — your rival takes the other, and the two AIs fight the war on both screens. Taunt your rival with the Taunt button while the AIs fight.</p>";
+                [0, 1].forEach(function (f) {
+                  var selH = S.factionPick === f;
+                  h += '<button class="choice-card' + (selH ? " selected" : "") + '" data-act="war-faction" data-v="' + f + '">' +
+                    '<span class="pick-head"><span class="piece-lg p' + f + '">' + ARMIES[f] + "</span>" +
+                    "<strong>" + PLAYER_NAMES[f] + "</strong></span>" +
+                    "<span>Played by the strongest AI in Conquest.</span>" +
+                    (selH ? '<span class="pick-tag">Your army</span>' : "") + "</button>";
+                });
+                if (NET.status === "connected") h += '<div class="btn-row"><button class="btn primary" data-act="war-start">Start WAR</button></div>';
+                else h += "<p><strong>Waiting for your rival to join</strong> — the Start WAR button appears here the moment they are in the room.</p>";
+              } else {
+                h += "<p>You are joining room <strong>" + NET.code + "</strong>. Your army is the <strong>" + PLAYER_NAMES[S.playerFaction[1]] + "</strong> — the host's " + PLAYER_NAMES[S.playerFaction[0]] + " AI fights yours in the same war, live on both screens. Taunt your rival with the Taunt button while the AIs fight.</p>";
+                if (NET.status === "connected") h += "<p><strong>Connected.</strong> Waiting for the host to start the war…</p>";
+              }
+              h += '<p class="online-status' + (NET.status === "connected" ? " ok" : (NET.status === "disconnected" || NET.status.indexOf("error") === 0 ? " bad" : "")) + '">' + onlineStatusText() + "</p>";
+              if (NET.role) h += '<div class="btn-row"><button class="btn" data-act="leave-room">Leave room</button></div>';
+            }
+          }
           h += '<h2 style="margin-top:16px;">Board theme</h2>';
           h += "<p>Board look only — <strong>the game plays the same</strong> either way.</p>";
           [["battlefield", "Battlefield — Living", "Grass and mud — warm earthy greens and browns, a war-torn field."],
@@ -3063,6 +3315,7 @@
             var selT = (S.boardTheme || "battlefield") === th[0];
             h += '<button class="choice-card' + (selT ? " selected" : "") + '" data-act="board-theme" data-v="' + th[0] + '"><strong>' + th[1] + '</strong><span>' + th[2] + '</span>' + (selT ? '<span class="pick-tag">Board look</span>' : "") + "</button>";
           });
+          if (!isWarMode()) {
           h += "<h2 style=\"margin-top:16px;\">Who calls the coin toss?</h2>";
           h += S.mode === "1p"
             ? "<p>Who calls it — you, or the AI? The caller calls Heads or Tails and flips. The other side holds the opposite face.</p>"
@@ -3102,6 +3355,7 @@
           } else if (S.mode === "online" && NET.status !== "connected") {
             h += '<p class="small muted">The game starts once your opponent has joined the room. Pick your faction whenever you are ready — the coin toss opens by itself the moment they join.</p>';
           }
+          }
         }
         else if (S.phase === "toss") {
           // The toss itself lives in the centre-screen overlay now (see
@@ -3110,13 +3364,13 @@
           var cf = callerFaction(), of = 1 - cf;
           h += "<h2>The Coin Toss</h2>";
           h += '<p>The coin toss is open in the middle of your screen. <strong>' + playerLabel(cf) + ' calls</strong> — ' + playerLabel(of) + ' holds the other side.</p>';
-          if (S.mode === "online") h += onlineBarHtml();
+          if (isNetMode()) h += onlineBarHtml();
         }
         else if (S.phase === "choice") {
           var w = S.tossWinner;
           h += "<h2>" + playerLabel(w) + " wins the toss</h2>";
           h += "<p>The opening choice is open in the middle of your screen. The pick is final.</p>";
-          if (S.mode === "online") h += onlineBarHtml();
+          if (isNetMode()) h += onlineBarHtml();
         }
         else if (S.phase === "deploy") {
           var p = S.current;
@@ -3125,19 +3379,24 @@
             '<span class="sub">Place ' + toPlace + " more unit" + (toPlace === 1 ? "" : "s") + " this turn · " + poolTotal(p) + " left to deploy · anywhere unoccupied</span></div></div>";
           if (S.mode === "1p" && p === aiFaction()) h += '<div class="ai-note">The AI is deploying its units… watch the board.</div>';
           if (S.mode === "online" && p !== myFaction()) h += '<div class="ai-note">Your opponent is deploying — their placements appear on the board as they make them.</div>';
+          if (isWarMode()) h += '<div class="ai-note">' + warStatusLine() + "</div>";
           // There is exactly ONE unit picker: the dock directly below
           // the board. The panel used to carry a second identical set
           // of unit buttons — pure duplication, and on a phone a long
           // scroll away from the squares being filled. It now just
           // points at the dock and keeps the deploy controls.
+          if (isWarMode()) {
+            h += '<div class="btn-row"><button class="btn danger" data-act="restart">Abandon WAR</button></div>';
+          } else {
           h += '<p class="small muted">Pick your units in the strip directly below the board — choose a unit there, then tap a square on the board to place it.</p>';
           h += '<div class="btn-row"><button class="btn" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo placement</button></div>";
           if (openingChangeable()) h += '<div class="btn-row"><button class="btn" data-act="back-choice">&#8592; Change opening — Deploy First / Second</button></div>';
           h += '<div class="btn-row"><button class="btn danger' + (S.surrenderArmed ? " armed" : "") + '" data-act="surrender">' +
             (S.surrenderArmed ? "Tap again to confirm surrender" : "Surrender") + "</button></div>";
+          }
           h += '<p class="small muted">Turns alternate: two units a turn, one on the last turn. Placed units cannot move. Watch the enemy formation and answer it.</p>';
           h += scoreboardHtml();
-          if (S.mode === "online") h += onlineBarHtml();
+          if (isNetMode()) h += onlineBarHtml();
         }
         else if (S.phase === "battle") {
           var bp = S.current;
@@ -3147,7 +3406,10 @@
           h += scoreboardHtml();
           if (S.mode === "1p" && bp === aiFaction()) h += '<div class="ai-note">The AI is taking its turn…</div>';
           if (S.mode === "online" && bp !== myFaction()) h += '<div class="ai-note">Waiting for your opponent\'s move — it will appear on the board and in the battle log.</div>';
-          if (S.selected !== null) {
+          if (isWarMode()) {
+            h += '<div class="ai-note">' + warStatusLine() + "</div>";
+            h += '<div class="btn-row"><button class="btn danger" data-act="restart">Abandon WAR</button></div>';
+          } else if (S.selected !== null) {
             var su = S.board[S.selected];
             if (su) {
               h += '<div class="hint-box"><strong>' + PLAYER_SHORT[su.p] + " " + typeName(su.p, su.t) + " at " + coord(S.selected) + (su.x ? " — EXPOSED" : "") + "</strong> selected. " +
@@ -3156,6 +3418,7 @@
           } else {
             h += '<p class="small muted">Tap one of your units to see its moves and attacks. Green = move · red = attack · grey ✕ = blocked — trying it still costs your turn. The Symbols card under the board explains every badge.</p>';
           }
+          if (!isWarMode()) {
           var selU = S.selected !== null ? S.board[S.selected] : null;
           if (isUnloaded(selU) && selU.p === bp && !(S.mode === "1p" && bp === aiFaction()) && !(S.mode === "online" && bp !== myFaction())) {
             h += '<div class="btn-row"><button class="btn primary" data-act="reload">Reload rifle — end turn loaded</button></div>';
@@ -3166,7 +3429,8 @@
           h += '<div class="btn-row"><button class="btn danger' + (S.surrenderArmed ? " armed" : "") + '" data-act="surrender">' +
             (S.surrenderArmed ? "Tap again to confirm surrender" : "Surrender") + "</button></div>";
           h += '<div class="btn-row"><button class="btn" data-act="restart">Abandon game &amp; restart</button></div>';
-          if (S.mode === "online") h += onlineBarHtml();
+          }
+          if (isNetMode()) h += onlineBarHtml();
         }
         else if (S.phase === "over") {
           var wp = S.winner;
@@ -3176,10 +3440,11 @@
             h += '<div class="winner-banner p' + wp + '"><span class="big">' + playerLabel(wp) + " wins</span>" + S.winReason + "</div>";
           }
           h += scoreboardHtml();
+          if (isWarMode() && BET.active) h += '<div class="ai-note">' + warOutcomeText() + "</div>";
           h += '<p class="small muted">The full battle result — the match stats and how the battle went — is directly below the board.</p>';
           h += '<div class="btn-row"><button class="btn" data-act="see-result">See result &amp; commentary</button><button class="btn" data-act="victory-show">Show announcement</button></div>';
-          h += '<div class="btn-row"><button class="btn primary" data-act="restart">Play again</button></div>';
-          if (S.mode === "online") h += onlineBarHtml();
+          h += '<div class="btn-row"><button class="btn primary" data-act="restart">' + (isWarMode() ? "Another WAR" : "Play again") + "</button></div>";
+          if (isNetMode()) h += onlineBarHtml();
         }
         panelEl.innerHTML = h;
       }
@@ -3197,10 +3462,16 @@
       }
 
       /* ================= Modes: helpers ================= */
-      function aiFaction() { return S.playerFaction[1]; }
+      function aiFaction() {
+        // In a WAR match BOTH factions are AI-driven, so the "AI
+        // faction" is simply whichever side is acting right now — every
+        // AI routine below (deployment, move generation, scoring) is
+        // written against aiFaction() and so plays either army as-is.
+        return isWarMode() ? S.current : S.playerFaction[1];
+      }
       function humanFaction() { return S.playerFaction[0]; }
       function myFaction() {
-        if (S.mode === "online") return S.playerFaction[NET.myPlayer()];
+        if (isNetMode()) return S.playerFaction[NET.myPlayer()];
         if (S.mode === "1p") return humanFaction();
         return null;
       }
@@ -3210,7 +3481,7 @@
         S.flipping = true; render();
         var result = Math.random() < 0.5 ? "H" : "T";
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        var dur = reduced ? 60 : 1500;
+        var dur = reduced ? 60 : (isWarMode() ? 1100 : 1500); // WAR toss: a watchable spin
         // Spin the real two-faced disc: the skull and crossed-swords faces
         // alternate as it tumbles, easing out onto the winning face — five
         // full turns for Heads, five and a half for Tails.
@@ -3284,6 +3555,18 @@
         return Math.max(0, aiActionCount - last);
       }
       function isAiTurn() {
+        if (isWarMode()) {
+          // Online WAR: only the host's client runs the AIs — the
+          // guest spectates the identical war from relayed state.
+          if (S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host")) return false;
+          // Both sides are AI: the toss caller calls, the toss winner
+          // picks the opening, and every deployment and battle turn is
+          // played by the computer. The spectator never acts.
+          if (S.phase === "toss") return !S.tossResult && !S.flipping;
+          if (S.phase === "choice") return S.tossWinner !== null;
+          if (S.phase === "deploy" || S.phase === "battle") return true;
+          return false;
+        }
         if (S.mode !== "1p") return false;
         if (S.phase === "toss") return S.tossCaller === 1 && !S.tossResult && !S.flipping;
         if (S.phase === "choice") return S.tossWinner !== null && playerOfFaction(S.tossWinner) === 1;
@@ -3292,17 +3575,31 @@
       }
       function scheduleAI() {
         if (!isAiTurn() || aiTimer !== null) return;
+        if (isWarMode()) { BET.thinking = true; paintWarThinking(); }
         aiTimer = setTimeout(function () {
           aiTimer = null;
+          BET.thinking = false;
           aiStep();
-        }, S.phase === "deploy" ? 800 : (S.phase === "choice" ? 700 : 1000));
+        }, isWarMode()
+          // WAR pace: a long, deliberate THINKING pause before every AI
+          // action — deployment placements and battle moves alike — so
+          // the war reads clearly, decision by decision, and the AI is
+          // visibly thinking (the panel note says so) before each move
+          // lands. Other modes keep their own timings untouched.
+          ? (S.phase === "deploy" ? 1700 : (S.phase === "choice" ? 1400 : (S.phase === "battle" ? 2100 : 1500)))
+          : (S.phase === "deploy" ? 800 : (S.phase === "choice" ? 700 : 1000)));
+      }
+      function paintWarThinking() {
+        if (!BET.thinking || typeof document === "undefined" || !document.querySelector) return;
+        var n = document.querySelector(".ai-note");
+        if (n) n.innerHTML = warStatusLine();
       }
       function aiStep() {
         if (!isAiTurn()) { render(); return; }
         if (S.phase === "toss") {
           if (!S.tossCall) {
             S.tossCall = Math.random() < 0.5 ? "H" : "T";
-            log(who(aiFaction()) + " (AI) calls " + (S.tossCall === "H" ? "Heads" : "Tails") + ".");
+            log(who(callerFaction()) + " (AI) calls " + (S.tossCall === "H" ? "Heads" : "Tails") + ".");
             render();
           } else {
             performFlip();
@@ -3434,7 +3731,11 @@
       }
       function greedyDeployPick(p) {
         var best = null, bestScore = -Infinity;
-        var jitter = S.aiDifficulty === "hard" ? 2 : 9;
+        // WAR deployment is near-optimal: the shared greedy scorer at
+        // jitter 1, identical for both armies — the strongest square
+        // wins, with just enough variation that wars do not open with
+        // the same two formations every time.
+        var jitter = S.aiDifficulty === "hard" ? (isWarMode() ? 1 : 2) : 9;
         ["inf", "cav", "rif", "dis", "spy"].forEach(function (t) {
           if (S.pools[p][t] <= 0) return;
           for (var idx = 0; idx < CELLS; idx++) {
@@ -3567,7 +3868,7 @@
         });
         return { value: best, target: bestTarget };
       }
-      function sim2peek(a) { return applyActionToBoard(S.board, a); }
+      function simA() { return applyActionToBoard(S.board, a); }
       function findUnitIdx(board, p, t) {
         for (var i = 0; i < CELLS; i++) { var u = board[i]; if (u && u.p === p && u.t === t) return i; }
         return -1;
@@ -3586,6 +3887,14 @@
       function scoreAiAction(a, hard) {
         var p = aiFaction(), enemy = 1 - p;
         var unit = S.board[a.from];
+        // The simulated board for THIS action, built once and reused:
+        // the move branch used to re-clone the whole board for every
+        // sim2peek call. Every use below only reads the simulation
+        // (withBoard swaps and reads; applyActionToBoard clones before
+        // it ever writes), so one cached clone gives identical scores
+        // for a fraction of the work — on a phone and in training alike.
+        var _simA = null;
+        function simA() { if (!_simA) _simA = applyActionToBoard(S.board, a); return _simA; }
         if (!unit || a.kind === "blocked") return -1000;
         var idle = aiIdle(unit);
         var turnsLeft = TURN_LIMIT - S.battleTurn;
@@ -3704,7 +4013,7 @@
         // walking one INTO the shadow is a blunder. Infantry never trigger
         // either term: isDisrupted is always false for them.
         var disruptedNow = isDisrupted(a.from);
-        var disruptedAfter = withBoard(sim2peek(a), function () { return isDisrupted(a.to); });
+        var disruptedAfter = withBoard(simA(), function () { return isDisrupted(a.to); });
         if (disruptedNow && !disruptedAfter) mv += hard ? 55 : 35;
         if (!disruptedNow && disruptedAfter) mv -= hard ? 45 : 25;
         // Infantry are never disrupted, so the shadow is their hunting
@@ -3714,7 +4023,7 @@
         if (unit.t === "inf") {
           var foeDisM = findUnitIdx(S.board, enemy, "dis");
           if (foeDisM !== -1 && cheb(a.to, foeDisM) === 1) {
-            var shadowAtks = withBoard(sim2peek(a), function () { return legalAttacks(a.to); });
+            var shadowAtks = withBoard(simA(), function () { return legalAttacks(a.to); });
             var hasPrey = false, huntsSpy = false;
             shadowAtks.forEach(function (x) {
               if (x.blocked) return;
@@ -3738,7 +4047,7 @@
             var br = rowOf(a.from) + dd[0], bc = colOf(a.from) + dd[1];
             if (br >= 0 && br < BS && bc >= 0 && bc < BS) { var bu = S.board[br * BS + bc]; if (bu && bu.p === enemy && (bu.t === "rif" || bu.t === "cav")) coverBefore++; }
             var ar = rowOf(a.to) + dd[0], ac = colOf(a.to) + dd[1];
-            if (ar >= 0 && ar < BS && ac >= 0 && ac < BS) { var au = sim2peek(a)[ar * BS + ac]; if (au && au.p === enemy) { if (au.t === "rif" || au.t === "cav") coverAfter++; if (au.t === "spy") spyThreat = true; } }
+            if (ar >= 0 && ar < BS && ac >= 0 && ac < BS) { var au = simA()[ar * BS + ac]; if (au && au.p === enemy) { if (au.t === "rif" || au.t === "cav") coverAfter++; if (au.t === "spy") spyThreat = true; } }
           });
           mv += (coverAfter - coverBefore) * (hard ? 34 : 22);
           if (coverAfter > 0 && coverBefore === 0) mv += 12;
@@ -3747,7 +4056,7 @@
           // now, and silencing one that is about to hit one of your pieces
           // is worth most of all. An adjacent infantryman is not coverage —
           // he is a threat the Disruptor cannot switch off.
-          var simD = sim2peek(a);
+          var simD = simA();
           var coverVal = 0, liveSilenced = 0;
           DIRS.forEach(function (dd) {
             var ar = rowOf(a.to) + dd[0], ac = colOf(a.to) + dd[1];
@@ -3813,7 +4122,7 @@
           // be shot like anyone else, and attacksOnSquare prices those
           // shots in automatically. Ending in danger is a blunder UNLESS
           // the square sets up the Disruptor kill next turn.
-          var spySim = sim2peek(a);
+          var spySim = simA();
           var meleeThreat = attacksOnSquare(spySim, enemy, a.to);
           if (meleeThreat > 0) {
             var setsUpKill = foeDisIdx !== -1 && cheb(a.to, foeDisIdx) === 1;
@@ -3848,7 +4157,7 @@
         var uv = unitValue(unit.t);
         var dBefore = nearestEnemyDist(S.board, a.from, p);
         var dAfter = nearestEnemyDist(S.board, a.to, p);
-        var sim2 = applyActionToBoard(S.board, a);
+        var sim2 = simA();
         var destAttackers = attacksOnSquare(sim2, enemy, a.to);
         var srcAttackers = attacksOnSquare(S.board, enemy, a.from);
         var destDanger = destAttackers > 0, srcDanger = srcAttackers > 0;
@@ -3961,7 +4270,321 @@
         }
         return mv;
       }
+      /* ================= WAR engine — the strongest AI in the game =================
+         WAR mode only. Where the normal hard AI scores every action
+         with the shared evaluator and looks one capture ahead for its
+         best few, the WAR engine screens EVERY legal action first with
+         fast attack maps (what can be taken, what would be lost, where
+         the danger stands), then puts its finalists through the full
+         shared evaluation PLUS an exact reply simulation — the
+         opponent's single best capture or trample, played out on the
+         board — and a whole-board evaluation of the position that
+         remains: material, Shield Formations, the Disruptor still
+         standing, and, as the 100-turn limit closes in, the raw unit
+         count that decides the war. It exploits every mechanic the
+         rules allow, priced exactly: formations, Disruptor cover and
+         the Spy hunt, tramples (an enemy under the hooves is profit; a
+         friendly is priced at its full value, paid only when the
+         position after the enemy's best reply still comes out ahead),
+         reload discipline, target priority and endgame count play.
+         One shared engine, identical for Living and Undead — same
+         weights, same search, no favour — tuned by ultra-fast
+         headless self-play against the hard AI and against itself.
+         TRAINING RECORD (exact, headless, this engine vs the shipped
+         Brutal AI, fair coin toss, factions split evenly): before
+         this retrain 57W-37L-6D in 100 games; final verification of
+         the shipped engine, 100 fresh games: 83W-17L-0D — as Living
+         40W-10L, as Undead 43W-7L. The shutout was the target and
+         was NOT reached: all 17 Brutal wins were unit-count wins at
+         the 100-turn limit (none by elimination; 9 by a margin of
+         1–2 units), most in games where this side's Disruptor fell
+         early while Brutal's survived. Mirror check after tuning,
+         this engine against itself, 40 games: Living 16 wins,
+         Undead 18 wins, 6 draws — 47.1% / 52.9% of decided games,
+         first deployer Living in 19 of 40.
+         ROUND 2 (exact, headless, same protocol — fair coin toss,
+         factions split evenly): the Round 1 leak was attacked
+         head-on. warEval now prices Disruptor jeopardy — the nearest
+         enemy Spy's distance to each side's Disruptor, discounted by
+         the friendly infantry and cavalry standing guard — at every
+         stage of the game, and the unit count is priced from 45
+         turns out instead of only inside the last 25 (the open-game
+         count weight also rose from 10 to 14). A/B on identical
+         seeds, 100 games each: the Round 1 engine 88W-10L-2D;
+         jeopardy alone 90W-7L-3D; jeopardy + the count ramp
+         91W-7L-2D (this shipped engine); a third variant with a far
+         heavier Disruptor-shadow price regressed to 89W-9L-2D and
+         was reverted. On the A/B seeds no loss had this side's
+         Disruptor fall by turn 10 — Round 1's signature wound — and
+         all seven remaining losses were count losses, six of them
+         by 1–2 units. Final verification of the shipped engine, 100
+         fresh games: 84W-13L-3D — as Living 38W-9L-3D, as Undead
+         46W-4L-0D — 86.6% of decided games, up from 83.0% in
+         Round 1. The shutout was again the target and was again NOT
+         reached: 11 of the 13 Brutal wins were count wins at the
+         limit and 2 were eliminations; this side's Disruptor fell
+         in 8 of the 13, Brutal's survived all game in only 3, and
+         Brutal out-shot this side in 12 of the 13 — the rifle duel
+         is the next frontier. Mirror check after tuning, 40 games:
+         Living 13 wins, Undead 18 wins, 9 draws — 41.9% / 58.1% of
+         decided games, first deployer Living in 17 of 40.
+         ROUND 3 (exact, headless, same protocol — fair coin toss,
+         factions split evenly): the rifle duel was the named target
+         and the audit widened to every phase — deployment, opening
+         moves, trade and trample selection, Spy and Disruptor play
+         both ways, cavalry, riflemen and the count game. The Round 2
+         engine was first re-measured on 200 fresh games: 86W-13L-1D
+         and 83W-13L-4D on two seed sets. Six candidates were
+         A/B-tested on identical seeds — 40-game screens against the
+         base engine's 33W-4L-3D on the same seeds: rifle readiness
+         priced in warEval (loaded riflemen standing on a live shot)
+         33W-5L-2D — reverted; a heavier Disruptor-shadow price
+         (silD 14 to 22 in the open game) 32W-5L-3D — reverted; a
+         flat shot-commitment bonus in the final scoring changed not
+         one game in 40 at +6 and scored 32W-5L-3D at +18 —
+         reverted; a reload-screening fix (the screen priced a
+         reload by its live-board shots, but an unloaded rifleman
+         has no legal attacks by definition, so the 42-point branch
+         could never fire; priced on the reloaded board instead)
+         matched the base at 33W-4L-3D — no proven gain, not
+         adopted, the finding kept for a future round; and rifle
+         exposure — a rifleman standing in an enemy firing line,
+         priced in warEval beyond the one-ply reply — screened best
+         at 34W-4L-2D and was extended to a full 100-game A/B on
+         identical seeds: 84W-13L-3D against the base engine's
+         83W-13L-4D. One extra win is not proof, so it was reverted
+         too. NO candidate shipped: the engine that plays this war
+         is the Round 2 engine, unchanged, its Round 2 gains intact
+         (in the final verification below, Brutal's Disruptor stood
+         all game in only 2 of the 7 losses). Final verification of
+         the shipped engine, 100 fresh games: 88W-7L-5D — as Living
+         42W-5L-3D, as Undead 46W-2L-2D — 92.6% of decided games,
+         the strongest verification reading yet, recorded as a
+         reading on a fresh seed set, not as a gain. The shutout
+         was again the target and was again NOT reached: all 7
+         Brutal wins were count wins at the 100-turn limit — none
+         by elimination — three of them by a single unit, and
+         Brutal out-shot this side in all 7. Mirror check after
+         the round, 40 games: Living 17 wins, Undead 17 wins,
+         6 draws — exactly 50.0% / 50.0% of decided games, first
+         deployer Living in 24 of 40. 760 recorded games this
+         round.
+         ROUND 4 (exact, headless, same protocol — fair coin toss,
+         factions split evenly; the angle changed by design:
+         endgame conversion and deeper search instead of more
+         weight-tuning, and bigger samples — 100-game screens on
+         identical seeds, any winner to be confirmed on 200): the
+         Round 2 engine was re-measured on the screen seeds at
+         82W-16L-2D. Four candidates were screened against it on
+         those identical seeds. Endgame conversion scoring in
+         pickWarAction — over the last 25 turns, refuse any line
+         whose post-reply count falls below the lead it protects,
+         pay for count gains when behind, tax drifting with no
+         recapture behind it — scored 81W-16L-3D: the same sixteen
+         losses, one win softened to a draw; reverted. Endgame
+         exposure in warEval — a unit standing in an enemy firing
+         line or charge lane priced as half-lost over the last 25
+         turns — scored 82W-16L-2D, the identical record on the
+         identical loss set; reverted. Deeper search — the
+         finalist pool widened to 30 in the last 25 turns, this
+         side's best recapture played out in full and the enemy's
+         second capture priced after it, the same deep line on
+         rifle-duel replies — scored 75W-18L-7D, a clear
+         regression: the deep line over-trusts one forced sequence
+         in a game where the enemy chooses its reply freely, the
+         same failure the third ply showed in the first tuning;
+         reverted. Conversion and exposure together scored
+         82W-16L-2D, identical again; reverted. No candidate beat
+         the base engine, so no 200-game confirmation was
+         triggered and NO candidate shipped: the engine that
+         plays this war is still the Round 2 engine, unchanged,
+         its Round 2 gains intact. The screens also show why the
+         endgame terms had nothing to bite on: over the last 25
+         turns warEval already prices the count at 100 a unit and
+         the reply simulation already prices the immediate count
+         swing, so the losses that remain are decided earlier, in
+         the rifle duel of the middle game — Brutal out-shot this
+         side in 14 of the base engine's 16 screen losses. Final
+         verification of the shipped engine, 100 fresh games:
+         86W-8L-6D — as Living 44W-2L-4D, as Undead 42W-6L-2D —
+         91.5% of decided games. The shutout was again the target
+         and was again NOT reached: all 8 Brutal wins were count
+         wins at the 100-turn limit — none by elimination — three
+         of them by a single unit, Brutal out-shot this side in 6
+         of the 8, and Brutal's Disruptor stood all game in only
+         2 of the 8. Mirror check after the round, 40 games:
+         Living 19 wins, Undead 16 wins, 5 draws — 54.3% / 45.7%
+         of decided games, first deployer Living in 20 of 40.
+         640 recorded games this round. */
+      function warAttackMap(board, byP) {
+        var map = new Array(CELLS).fill(0);
+        withBoard(board, function () {
+          for (var i = 0; i < CELLS; i++) {
+            var u = board[i];
+            if (!u || u.p !== byP) continue;
+            legalAttacks(i).forEach(function (a) { if (!a.blocked) map[a.idx]++; });
+          }
+        });
+        return map;
+      }
+      // Disruptor jeopardy (WAR-only, Round 2 training): how close the
+      // nearest enemy Spy is to a side's Disruptor, discounted by the
+      // friendly infantry and cavalry standing guard within two squares.
+      // A Spy needs one turn to step adjacent and the next to strike, so
+      // distance 3 is already a two-turn death sentence if nobody moves —
+      // the first tuning round's losses showed the Disruptor dying on
+      // turns 5-7 to exactly this approach, priced too late by a search
+      // that only sees the kill once the Spy is already adjacent.
+      function disJeopardy(board, side) {
+        var disIdx = findUnitIdx(board, side, "dis");
+        if (disIdx === -1) return 0;
+        var spyIdx = nearestUnitIdx(board, disIdx, 1 - side, "spy");
+        if (spyIdx === -1) return 0;
+        var d = cheb(disIdx, spyIdx);
+        var j = d <= 1 ? 46 : d === 2 ? 30 : d === 3 ? 16 : d === 4 ? 6 : 0;
+        if (j === 0) return 0;
+        var guards = 0;
+        for (var gi = 0; gi < CELLS; gi++) { var gu = board[gi]; if (gu && gu.p === side && gi !== disIdx && (gu.t === "inf" || gu.t === "cav") && cheb(gi, disIdx) <= 2) guards++; }
+        return Math.max(0, j - guards * 9);
+      }
+      function warEval(board, p) {
+        var foe = 1 - p, mat = 0, cnt = 0, i, u;
+        for (i = 0; i < CELLS; i++) { u = board[i]; if (!u) continue; if (u.p === p) { mat += unitValue(u.t); cnt++; } else { mat -= unitValue(u.t); cnt--; } }
+        var shieldD = shieldMembersOn(board, p).size - shieldMembersOn(board, foe).size;
+        var disD = (findUnitIdx(board, p, "dis") !== -1 ? 1 : 0) - (findUnitIdx(board, foe, "dis") !== -1 ? 1 : 0);
+        // Disruption differential: how many of each side's riflemen and
+        // cavalry are standing silenced in the enemy Disruptor's shadow.
+        // Retrained after the second 100-game batch vs Brutal (57W-37L-6D):
+        // the losses were count losses at the limit — the infantry line
+        // traded away (all six infantry lost in 22 of 37 losses) and the
+        // riflemen silenced for long stretches (20.5 disrupted turns per
+        // loss against 13.2 per win, and half as many shots fired). So the
+        // count and the shadow are now priced from much earlier, and a
+        // formed shield line is worth holding on to.
+        var silD = 0;
+        for (i = 0; i < CELLS; i++) { u = board[i]; if (!u || (u.t !== "rif" && u.t !== "cav")) continue; if (isDisruptedOn(board, i)) silD += (u.p === p ? -1 : 1); }
+        var jeopD = disJeopardy(board, foe) - disJeopardy(board, p);
+        // (A separate Spy-differential price was tried on top of this
+        // and A/B-tested on identical seeds — 100 games each: with it
+        // 70.8% of decided games, without it 77.6% — so it came back
+        // out. Material already prices the Spy; the extra weight made
+        // the engine hoard its Spies instead of spending them on the
+        // Disruptor hunt that wins wars.)
+        var turnsLeft = TURN_LIMIT - S.battleTurn;
+        if (turnsLeft <= 25) return cnt * 100 + mat * 0.25 + shieldD * 4 + disD * 14 + silD * 6 + jeopD * 0.4; // the count IS the win at the limit — play for it early
+        if (turnsLeft <= 45) return cnt * 34 + mat * 0.6 + shieldD * 7 + disD * 22 + silD * 10 + jeopD * 0.7; // the count starts mattering long before the last 25 turns
+        return mat + shieldD * 10 + disD * 30 + cnt * 14 + silD * 14 + jeopD;
+      }
+      // The opponent's best capture on this board — value AND the
+      // action itself, tramples included — so the reply can be played
+      // out exactly, not just priced.
+      function bestCaptureActionOn(board, byP) {
+        var foe = 1 - byP, best = 0, bestAction = null;
+        withBoard(board, function () {
+          for (var i = 0; i < CELLS; i++) {
+            var u = board[i]; if (!u || u.p !== byP) continue;
+            var atks = legalAttacks(i);
+            for (var j = 0; j < atks.length; j++) {
+              if (atks[j].blocked) continue;
+              var tgt = board[atks[j].idx]; if (!tgt) continue;
+              var sim = applyActionToBoard(board, { kind: "attack", from: i, to: atks[j].idx });
+              var dest = (u.t === "cav" || u.t === "spy") ? atks[j].idx : i;
+              var recapP = Math.min(1, attacksOnSquare(sim, foe, dest));
+              var net = unitValue(tgt.t) - recapP * unitValue(u.t);
+              if (net > best) { best = net; bestAction = { kind: "attack", from: i, to: atks[j].idx }; }
+            }
+          }
+          for (var ci = 0; ci < CELLS; ci++) {
+            var cu = board[ci]; if (!cu || cu.p !== byP || cu.t !== "cav") continue;
+            var cmvs = legalMoves(ci);
+            for (var cj = 0; cj < cmvs.length; cj++) {
+              var ctr = trampleOn(board, ci, cmvs[cj]);
+              if (ctr === -1) continue;
+              var cvic = board[ctr]; if (!cvic || cvic.p === byP) continue;
+              var csim = applyActionToBoard(board, { kind: "move", from: ci, to: cmvs[cj] });
+              var crecap = attacksOnSquare(csim, foe, cmvs[cj]) > 0 || trampleThreatsOn(csim, cmvs[cj], byP) > 0;
+              var cnet = unitValue(cvic.t) - (crecap ? unitValue("cav") : 0);
+              if (cnet > best) { best = cnet; bestAction = { kind: "move", from: ci, to: cmvs[cj] }; }
+            }
+          }
+        });
+        return { value: best, action: bestAction };
+      }
+      function pickWarAction(actions) {
+        var p = aiFaction(), foe = 1 - p;
+        var foeMap = warAttackMap(S.board, foe);
+        var screened = [];
+        actions.forEach(function (a) {
+          var u = S.board[a.from]; if (!u) return;
+          if (a.kind === "blocked") return;
+          var uv = unitValue(u.t), s = 0;
+          if (a.kind === "attack") {
+            var tg = S.board[a.to]; if (!tg) return;
+            var dest = (u.t === "cav" || u.t === "spy") ? a.to : a.from;
+            var danger = foeMap[dest] || 0;
+            var tAtks = legalAttacks(a.to);
+            for (var ti = 0; ti < tAtks.length; ti++) if (tAtks[ti].idx === dest && !tAtks[ti].blocked) { danger = Math.max(0, danger - 1); break; }
+            s = 60 + unitValue(tg.t) - (danger > 0 ? uv * 0.95 : 0);
+            if (tg.t === "dis") s += 40;
+          } else if (a.kind === "reload") {
+            var hasShot = false;
+            legalAttacks(a.from).forEach(function (x) { if (!x.blocked) hasShot = true; });
+            s = hasShot ? 42 : 6;
+          } else {
+            s = 10;
+            var tr = u.t === "cav" ? trampleOn(S.board, a.from, a.to) : -1;
+            if (tr !== -1) { var vic = S.board[tr]; if (vic) s += vic.p === p ? -unitValue(vic.t) * 1.25 : unitValue(vic.t) * 0.95; }
+            if (foeMap[a.to] > 0) s -= uv * 0.55;
+            if (foeMap[a.from] > 0 && foeMap[a.to] === 0) s += uv * 0.4;
+            s += (nearestEnemyDist(S.board, a.from, p) - nearestEnemyDist(S.board, a.to, p)) * 7;
+          }
+          s += Math.min(aiIdle(u), 8) * 4;
+          screened.push({ a: a, s: s });
+        });
+        if (!screened.length) return actions[0];
+        screened.sort(function (x, y) { return y.s - x.s; });
+        var finalists = screened.slice(0, 22);
+        var curEval = warEval(S.board, p);
+        var best = null, bestFinal = -Infinity;
+        finalists.forEach(function (entry) {
+          var a = entry.a;
+          var full = scoreAiAction(a, true) * betStyleFactor(p, a.kind);
+          var sim = applyActionToBoard(S.board, a);
+          var foeLeft = 0; sim.forEach(function (u2) { if (u2 && u2.p === foe) foeLeft++; });
+          var final;
+          if (foeLeft === 0) final = full + 4000;
+          else {
+            var reply = bestCaptureActionOn(sim, foe);
+            var after = reply.action ? applyActionToBoard(sim, reply.action) : sim;
+            // One ply deeper than the first tuning: after the enemy's
+            // best reply lands, price this side's best recapture on the
+            // board that remains — a line that still answers back is
+            // worth more than one that goes quiet, and a trade with no
+            // recapture behind it is how the count used to bleed away.
+            // The recapture, priced as a value: this side's best
+            // capture or trample on the post-reply board. Playing that
+            // third ply out in full and evaluating the board after it
+            // was also tried — same A/B, and it scored worse (the deep
+            // line over-trusted one forced sequence in a game where the
+            // enemy gets a free choice of replies), so the value price
+            // is what ships.
+            var recap = bestCaptureOn(after, p);
+            // The position term outweighs the shared scorer here
+            // (1.35, with the finalist pool widened to 22): the
+            // shared scorer is the enemy's own evaluator, and letting
+            // it dictate terms is how the earlier build only matched
+            // Brutal. A/B on identical seeds, 100 games each — this
+            // weighting 82W-16L-2D, the previous one 76W-17L-7D, and
+            // far more even across the factions (Living 81.2% /
+            // Undead 86.0% of decided games, against 91.5% / 71.7%).
+            final = full + (warEval(after, p) - curEval) * 1.35 + recap.value * 0.35 + Math.random() * 0.5;
+          }
+          if (final > bestFinal) { bestFinal = final; best = a; }
+        });
+        return best || finalists[0].a;
+      }
       function pickAiAction(actions) {
+        if (isWarMode()) return pickWarAction(actions);
         var attacks = actions.filter(function (a) { return a.kind === "attack"; });
         var moves = actions.filter(function (a) { return a.kind === "move"; });
         if (S.aiDifficulty === "easy") {
@@ -3998,7 +4621,9 @@
         }
         var hard = S.aiDifficulty === "hard";
         var jitter = hard ? 2 : 7;
-        var scored = actions.map(function (a) { return { a: a, s: scoreAiAction(a, hard) + Math.random() * jitter }; });
+        // The mixed playstyle tilts the raw scores before the lookahead
+        // judges them (betStyleFactor is 1 outside WAR mode).
+        var scored = actions.map(function (a) { return { a: a, s: scoreAiAction(a, hard) * betStyleFactor(aiFaction(), a.kind) + Math.random() * jitter }; });
         scored.sort(function (x, y) { return y.s - x.s; });
         if (!hard) return scored[0].a;
         // Hard lookahead: judge the top candidates by the opponent's best reply.
@@ -4026,6 +4651,9 @@
         return best || scored[0].a;
       }
       function aiBattleStep() {
+        var actingP = aiFaction();
+        var foeBefore = countUnits(1 - actingP);
+        if (isWarMode()) betStyleTick();
         var actions = aiBattleActions();
         if (!actions.length) {
           log(who(aiFaction()) + " (AI) has no legal move or attack — the turn passes.");
@@ -4131,13 +4759,16 @@
         });
       }
       function sendState() {
-        if (S.mode !== "online" || NET.applying) return;
+        if (!isNetMode() || NET.applying) return;
         if (!NET.role) return;
         /* The host is the authority from the moment the room exists — its state
            is published (retained) so a joining guest is synced immediately. A
            guest only publishes once connected: before that its local state is
            still the empty setup state and must never overwrite the host's. */
         if (NET.role === "guest" && NET.status !== "connected") return;
+        /* WAR online: the host runs the war and is the only publisher
+           of state — the guest's client must never overwrite it. */
+        if (S.mode === "betonline" && NET.role !== "host") return;
         relayPublish("state", { state: serializeState() }, true);
       }
       function netSendReset() { relayPublish("reset", {}, false); }
@@ -4225,7 +4856,7 @@
         if (!st || !st.phase) return;
         NET.applying = true;
         S = Object.assign(freshState(), sanitizeRemoteState(st));
-        S.mode = "online";
+        S.mode = st.mode === "betonline" ? "betonline" : "online";
         render();
         NET.applying = false;
       }
@@ -4265,7 +4896,8 @@
         } else if (env.type === "reset") {
           NET.applying = true;
           var keepThemeR = S.boardTheme;
-          S = freshState(); S.mode = "online"; S.boardTheme = keepThemeR || "battlefield";
+          var keepModeR = S.mode === "betonline" ? "betonline" : "online";
+          S = freshState(); S.mode = keepModeR; S.boardTheme = keepThemeR || "battlefield"; BET.active = null;
           render();
           NET.applying = false;
         } else if (env.type === "taunt") {
@@ -4582,6 +5214,7 @@
       }
 
       function onCell(idx) {
+        if (isWarMode()) return; // spectators watch — board taps do nothing in a WAR match
         if (S.mode === "1p" && isAiTurn()) return;
         if (S.mode === "online" && (S.phase === "deploy" || S.phase === "battle") && S.current !== myFaction()) return;
         if (S.phase === "deploy") {
@@ -4633,7 +5266,7 @@
       }
       function maybeStartToss() {
         if (S.phase !== "setup" || !S.factionPicked) return false;
-        if (S.mode === "online" && !(NET.role === "host" && NET.status === "connected")) return false;
+        if (isNetMode() && !(NET.role === "host" && NET.status === "connected")) return false;
         startToss();
         return true;
       }
@@ -4642,13 +5275,17 @@
         var btn = e.target.closest("[data-act]");
         if (!btn || btn.disabled) return;
         var act = btn.getAttribute("data-act"), v = btn.getAttribute("data-v");
-        if (S.mode === "online" && NET.role === "guest" && (act === "faction" || act === "caller" || act === "board-theme" || act === "start-toss")) return;
+        if (isNetMode() && NET.role === "guest" && (act === "faction" || act === "caller" || act === "board-theme" || act === "start-toss")) return;
         if (act === "mode") {
           if (NET.role) return; // leave the room before switching mode
           S.mode = v;
           render();
         }
         else if (act === "difficulty") { S.aiDifficulty = v; render(); }
+        else if (act === "war-pick") { BET.pick = parseInt(v, 10); render(); }
+        else if (act === "war-scope") { if (NET.role) return; S.mode = v === "betonline" ? "betonline" : "bet"; render(); }
+        else if (act === "war-faction") { if (S.mode === "betonline" && NET.role === "guest") return; var wf = parseInt(v, 10); S.factionPick = wf; S.playerFaction = [wf, 1 - wf]; BET.pick = wf; render(); }
+        else if (act === "war-start") { if (S.mode === "betonline") { if (NET.role === "host") startOnlineWar(); } else startWarMatch(); }
         else if (act === "create-room") { createRoom(); }
         else if (act === "join-room") { joinRoom(); }
         else if (act === "leave-room") { leaveRoom(); render(); }
@@ -4662,18 +5299,21 @@
         else if (act === "board-theme") { S.boardTheme = v === "graveyard" ? "graveyard" : "battlefield"; render(); }
         else if (act === "start-toss") { startToss(); }
         else if (act === "call") {
+          if (isWarMode()) return; // the AI caller calls its own toss
           if (S.mode === "1p" && S.tossCaller === 1) return;
           if (S.mode === "online" && NET.myPlayer() !== S.tossCaller) return;
           S.tossCall = v; render();
         }
         else if (act === "flip") {
+          if (isWarMode()) return;
           if (S.mode === "1p" && S.tossCaller === 1) return;
-          if (S.mode === "online" && NET.myPlayer() !== S.tossCaller) return;
+          if (isNetMode() && NET.myPlayer() !== S.tossCaller) return;
           performFlip();
         }
         else if (act === "choose") {
+          if (isWarMode()) return; // the toss-winning AI picks its own opening
           if (S.mode === "1p" && playerOfFaction(S.tossWinner) === 1) return;
-          if (S.mode === "online" && playerOfFaction(S.tossWinner) !== NET.myPlayer()) return;
+          if (isNetMode() && playerOfFaction(S.tossWinner) !== NET.myPlayer()) return;
           doChoose(v);
         }
         else if (act === "type") {
@@ -4704,6 +5344,7 @@
           render();
         }
         else if (act === "surrender") {
+          if (isWarMode()) return; // a WAR match is never surrendered — the AIs play it out, or the player abandons it
           if (!S.surrenderArmed) { S.surrenderArmed = true; render(); return; }
           var surrenderer = S.current;
           if (S.mode === "1p") surrenderer = humanFaction();
@@ -4740,7 +5381,7 @@
           }
         }
         else if (act === "back-setup") {
-          if (S.mode === "online") return;
+          if (isNetMode()) return;
           if (S.phase !== "toss" && S.phase !== "choice") return;
           S.phase = "setup";
           S.tossCall = null; S.tossResult = null; S.tossWinner = null; S.flipping = false;
@@ -4760,7 +5401,13 @@
           // rematch is one faction tap away from the coin toss.
           var keepMode = S.mode, keepDiff = S.aiDifficulty, keepTheme = S.boardTheme;
           var keepFaction = S.factionPick, keepCaller = S.tossCaller;
-          var notifyPeer = keepMode === "online" && NET.role;
+          var notifyPeer = isNetMode() && NET.role;
+          if (keepMode === "bet" || keepMode === "betonline") {
+            // Abandoning a WAR simply ends it; a fresh war is
+            // declared from the setup screen.
+            BET.active = null;
+            BET.thinking = false;
+          }
           if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
           S = freshState();
           S.mode = keepMode;
@@ -4787,7 +5434,8 @@
       var tauntReadyAt = 0, tauntTick = null;
       function tauntFaction() {
         if (S.mode === "1p") return humanFaction();
-        if (S.mode === "online") return myFaction();
+        if (isNetMode()) return myFaction();
+        if (isWarMode()) return BET.active ? BET.active.pick : BET.pick; // WAR: you jeer with your own army — the AIs themselves stay silent
         if (S.phase === "over") return S.winner >= 0 ? S.winner : null;
         return S.current; // pass-and-play: the player whose turn it is does the taunting
       }
@@ -4831,7 +5479,7 @@
         ];
         log(tauntLines[Math.floor(Math.random() * tauntLines.length)]);
         renderBoardLog();
-        if (S.mode === "online" && NET.role) relayPublish("taunt", { faction: f }, false);
+        if (isNetMode() && NET.role) relayPublish("taunt", { faction: f }, false);
         refreshTauntBtn();
         if (tauntTick === null) tauntTick = setInterval(refreshTauntBtn, 250);
       }
@@ -4856,6 +5504,7 @@
       /* 3D bridge: is the local human the one to act right now? (drives board highlights) */
       function humanTurn() {
         if (S.phase !== "deploy" && S.phase !== "battle") return true;
+        if (isWarMode()) return false; // WAR matches are spectated — the human never acts
         if (S.mode === "1p") return !isAiTurn();
         if (S.mode === "online") return S.current === myFaction();
         return true;
@@ -5716,7 +6365,10 @@ function showTauntBanner(p, phrase) {
   card.appendChild(big);
   card.appendChild(sub);
   el.appendChild(card);
-  el.className = "taunt-overlay p" + p;
+  // In a WAR match the banner rides high (bet-high): tight to the
+  // top edge of the stage, clear of the board and the pieces, because
+  // the spectator's whole job is watching the AIs play underneath it.
+  el.className = "taunt-overlay p" + p + ((typeof S !== "undefined" && S && (S.mode === "bet" || S.mode === "betonline")) ? " bet-high" : "");
   el.hidden = false;
   if (TAUNT.bannerTimer !== null) clearTimeout(TAUNT.bannerTimer);
   TAUNT.bannerTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; TAUNT.bannerTimer = null; }, 3900);
