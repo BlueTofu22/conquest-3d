@@ -148,6 +148,16 @@
   .panel-logo{text-align:center;margin-bottom:10px;background:#222127;border:1px solid #3a3842;border-radius:12px;padding:10px 10px 6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 12px rgba(0,0,0,.25)}
   .panel-logo img{width:100%;height:auto;display:block;margin:0 auto;border-radius:6px}
   .panel-logo .game-tagline{margin:3px 0 2px;font-size:.95rem;font-style:italic;color:#b7bda9}
+  /* The How to Play link sits directly under the title plaque on the
+     start screen — the first thing a new commander sees, before the
+     mode and faction cards. It is a plain full-width link in the
+     panel's own primary button style; tapping it opens the tutorial
+     film on its own page, in the browser's own video player — the
+     film is not embedded in the game, so the game never loads or
+     plays it and stays light. */
+  .tutorial-btn{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:0 0 14px;font-size:1rem;text-align:center;text-decoration:none}
+  .tutorial-btn .tut-play{display:inline-block;margin-right:8px;font-size:.85em}
+  .tutorial-btn .tut-sub{display:block;font-weight:400;font-size:.82rem;opacity:.85;margin-top:2px}
   .muted{color:var(--muted)} .small{font-size:.88rem}
   .turn-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-left:6px solid var(--bronze);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-weight:700}
   .turn-banner .dot{width:14px;height:14px;border-radius:50%;margin-top:3px;flex:none}
@@ -608,7 +618,6 @@
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
   <div class="coin-overlay" id="coin-overlay" hidden role="dialog" aria-modal="true" aria-label="Coin toss and opening choice"></div>
-
       <section class="rules" aria-label="Official rules and gameplay manual">
         <h2>Official Rules &amp; Gameplay Manual</h2>
         <p class="rules-lede">Two armies, 13 units each, on a 10 × 10 board. One action per turn. Win by wiping out the enemy — or by holding more units when Turn 100 ends. No hit points: a legal attack always kills. Every kill is permanent.</p>
@@ -3350,6 +3359,7 @@
         var h = "";
         if (S.phase === "setup") {
           h += '<div class="panel-logo"><img src="' + "assets/logo-conquest-chained.webp" + '" alt="Conquest symbol — white silhouette of a knight holding a hanging banner bearing the Mr. Tofu sigil, his sword raised, above the word CONQUEST with a bronze chain running low through the letters" width="1584" height="1616" /><p class="game-tagline">Conquer your enemies</p></div>';
+          h += '<a class="btn primary tutorial-btn" href="https://www.youtube.com/watch?v=tEro5mOTrGU" target="_blank" rel="noopener"><span><span class="tut-play" aria-hidden="true">&#9654;</span>How to Play<span class="tut-sub">Watch the tutorial video — five minutes, every lesson (opens in a new tab)</span></span></a>';
           h += "<h2>Game mode</h2>";
           h += '<button class="choice-card' + (S.mode === "2p" ? " selected" : "") + '" data-act="mode" data-v="2p"><strong>2 Players — pass and play</strong><span>Two commanders, one device. Take turns on this screen.</span>' + (S.mode === "2p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           h += '<button class="choice-card' + (S.mode === "1p" ? " selected" : "") + '" data-act="mode" data-v="1p"><strong>1 Player — vs AI</strong><span>Solo against the computer. You are Player 1; the AI plays the other side and takes its own turns.</span>' + (S.mode === "1p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
@@ -5732,6 +5742,7 @@
       });
 
       panelEl.addEventListener("click", panelClick);
+
       var deployDockEl = document.getElementById("deploy-dock");
       if (deployDockEl) deployDockEl.addEventListener("click", panelClick);
       var victoryEl = document.getElementById("victory-overlay");
@@ -5761,6 +5772,10 @@
 <script>
 /* ================= 3D scene — a living battlefield ================= */
 var renderer, scene, camera, raycaster, pointerV;
+/* Performance state: CQ_COARSE marks touch / small-screen devices, which
+   get a gentler render-resolution cap and cheaper shadows; CQ_PR is the
+   live pixel ratio the frame loop adapts up and down to hold frame rate. */
+var CQ_COARSE=false, CQ_PR=1, CQ_PR_CAP=2;
 var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null;
 var tileShadeMats={light:[],dark:[]};
 var camDist=17.5, camTargetDist=17.5, dragging=false, dragMoved=0, lastPX=0, lastPY=0;
@@ -7325,7 +7340,7 @@ function buildWorld(){
 
   env.hemi=new THREE.HemisphereLight(0xf6ecd4,0x2c332a,0.80); scene.add(env.hemi);
   env.sun=new THREE.DirectionalLight(0xffe9bd,1.25); env.sun.position.set(8,14,6); env.sun.castShadow=true;
-  env.sun.shadow.mapSize.set(2048,2048); env.sun.shadow.camera.left=-10; env.sun.shadow.camera.right=10; env.sun.shadow.camera.top=10; env.sun.shadow.camera.bottom=-10; env.sun.shadow.camera.far=40; env.sun.shadow.bias=-0.0006; env.sun.shadow.normalBias=0.02;
+  env.sun.shadow.mapSize.set(CQ_COARSE?1024:2048,CQ_COARSE?1024:2048); env.sun.shadow.camera.left=-10; env.sun.shadow.camera.right=10; env.sun.shadow.camera.top=10; env.sun.shadow.camera.bottom=-10; env.sun.shadow.camera.far=40; env.sun.shadow.bias=-0.0006; env.sun.shadow.normalBias=0.02;
   scene.add(env.sun);
   var rim=new THREE.DirectionalLight(0xbfd4ff,0.42); rim.position.set(-8,6,-7); scene.add(rim);
 
@@ -7362,8 +7377,16 @@ function initGL(){
     // The one and only renderer / WebGL context this page ever makes.
     try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true}); }
     catch(e){ window.__glFailed=true; glShowError(); canvas.style.display="none"; return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-    renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    // The battlefield renders every frame, forever, so render resolution
+    // is the biggest lever on phone GPUs: touch / small-screen devices
+    // start from a gentler cap and plainer (cheaper) shadow filtering,
+    // and the frame loop steps the ratio down — or back up — to hold a
+    // smooth frame rate on whatever GPU is actually driving the page.
+    CQ_COARSE = (window.matchMedia && window.matchMedia("(pointer:coarse)").matches) || Math.min(window.screen.width||9999, window.screen.height||9999) < 520;
+    CQ_PR_CAP = CQ_COARSE ? 1.6 : 2;
+    CQ_PR = Math.min(window.devicePixelRatio||1, CQ_PR_CAP);
+    renderer.setPixelRatio(CQ_PR);
+    renderer.shadowMap.enabled=true; renderer.shadowMap.type=CQ_COARSE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
     if(THREE.ACESFilmicToneMapping!==undefined){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.21; }
     renderer.outputEncoding=THREE.sRGBEncoding;
     canvas.addEventListener("webglcontextlost",onGLContextLost,false);
@@ -7552,11 +7575,23 @@ function initGL(){
     syncViewBtns();
   }
   var clock=(typeof performance!=="undefined")?{last:performance.now()}:null;
+  var cqEmaMs=16, cqEmaN=0, cqLastStep=0;
   function frame(){
     requestAnimationFrame(frame);
     try{
       if(GL_CONTEXT_LOST)return; // context gone: skip the frame entirely — the loop stays alive so the restored context picks up seamlessly
-      var now=performance.now(), dt=Math.min(0.05,(now-(clock?clock.last:now))/1000); if(clock)clock.last=now;
+      var now=performance.now(), rawMs=now-(clock?clock.last:now), dt=Math.min(0.05,rawMs/1000); if(clock)clock.last=now;
+      // Adaptive resolution: watch the real frame time and trade pixels
+      // for smoothness — step the ratio down when frames run long, back
+      // up when there is headroom. Steps are small and spaced out, so
+      // the change is invisible in play; the look is untouched, only
+      // the render scale moves.
+      if(rawMs>0&&rawMs<250){ cqEmaMs=cqEmaMs*0.92+rawMs*0.08; cqEmaN++;
+        if(cqEmaN>=45 && now-cqLastStep>1200){
+          if(cqEmaMs>20 && CQ_PR>1){ CQ_PR=Math.max(1,Math.round((CQ_PR-0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); cqLastStep=now; cqEmaN=0; }
+          else if(cqEmaMs<12.5 && CQ_PR<CQ_PR_CAP){ CQ_PR=Math.min(CQ_PR_CAP,Math.round((CQ_PR+0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); cqLastStep=now; cqEmaN=0; }
+        }
+      }
       env.t+=dt; animT+=dt*warAnimRate(); var t=env.t;
       applyCamera(dt);
       animateWorld(t,dt);
@@ -8086,6 +8121,10 @@ function animateUnit(grp,t,idx,dt){
   }
 }
 
+/* Reused scratch colours for animateWorld — it runs every frame, so it
+   must not allocate: fresh THREE.Color objects per frame were pure GC
+   churn on top of the render itself. */
+var AW_SKY=new THREE.Color(), AW_CLOUD=new THREE.Color(), AW_FC=new THREE.Color(), AW_FLASH=new THREE.Color(0xdfe9ff);
 function animateWorld(t,dt){
   // Season + weather drive the light, sky, wind and precipitation. A gentle slow
   // breathing in the light keeps the field feeling alive within the chosen conditions.
@@ -8099,7 +8138,7 @@ function animateWorld(t,dt){
   if(storm && t>env.nextFlash){ env.flash=1; env.nextFlash=t+3.5+Math.random()*7.5;
     setTimeout(sfxThunder,260+Math.random()*450); }
   var flash=env.flash*(Math.random()<0.25?0.35:1);
-  var sunI=cfg.sunI*breathe, hemiI=cfg.hemiI, sky=new THREE.Color(cfg.sky), cloudCol=new THREE.Color(cfg.cloud);
+  var sunI=cfg.sunI*breathe, hemiI=cfg.hemiI, sky=AW_SKY.setHex(cfg.sky), cloudCol=AW_CLOUD.setHex(cfg.cloud);
   var cloudOp=0.6, fogNear=27, fogFar=62;
   if(w==="clear"){ sunI*=1.08; cloudOp=0.45; fogNear=30; fogFar=70; }
   if(w==="rain"){ sunI*=0.68; hemiI*=0.88; sky.multiplyScalar(0.8); cloudCol.setHex(0xb9bfc2); cloudOp=0.95; fogNear=23; fogFar=50; }
@@ -8109,7 +8148,7 @@ function animateWorld(t,dt){
   if(env.sun){ env.sun.intensity=sunI; env.sun.color.setHex(cfg.sun); }
   if(env.hemi)env.hemi.intensity=hemiI+flash*1.4;
   if(scene&&scene.fog){ scene.fog.near=fogNear; scene.fog.far=fogFar;
-    var fc=sky.clone(); if(flash>0)fc.lerp(new THREE.Color(0xdfe9ff),flash*0.75);
+    var fc=AW_FC.copy(sky); if(flash>0)fc.lerp(AW_FLASH,flash*0.75);
     scene.fog.color.copy(fc); if(scene.background&&scene.background.copy)scene.background.copy(fc); }
   env.cloudMats.forEach(function(cm){ cm.color.copy(cloudCol); cm.opacity=cloudOp; });
   env.grass.forEach(function(g2){ g2.rotation.z=Math.sin(t*2.0+g2.userData.phase)*0.14*(0.5+gust); g2.rotation.x=Math.sin(t*1.6+g2.userData.phase)*0.08; });
