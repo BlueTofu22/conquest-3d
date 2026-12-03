@@ -2935,6 +2935,7 @@
         BET.active = { pick: pick };
         BET.recorded = false;
         BET.thinking = false;
+        BET.speed = 1; // every new WAR starts at 1× — a fast-forward chosen for the last war never carries into the next one
         BET.style = { 0: rollBetStyle(null), 1: rollBetStyle(null) };
         BET.styleTurns = { 0: 0, 1: 0 };
         BET.stylesAnnounced = false;
@@ -6231,8 +6232,21 @@
             for (var di = 0; di < 5; di++) if (S.pools[S.current][dord[di]] > 0) { S.deployType = dord[di]; break; }
           }
           deployAt(idx);
-          deployCursor = idx; // the keyboard cursor follows the last placement, mouse or keys
-          fixDeployCursor();
+          /* The cursor lands EXACTLY on the square just placed —
+             the same rule the hover path follows. It used to be
+             stepped forward to the next empty square right here
+             (fixDeployCursor), so after a MOUSE placement the
+             cursor silently sat one square ahead of the unit the
+             player had just put down, and a following ArrowRight +
+             Enter placed a full square further on than the player
+             aimed (mouse-place at C1, cursor found at D1, keys
+             placed at E1). Only a KEYBOARD placement still steps
+             forward to the next empty square — the keydown handler
+             asks for that itself via deployPlaceAdvance, since a
+             keys-only player places square after square without
+             ever re-aiming. */
+          deployCursor = idx;
+          if (deployPlaceAdvance) { deployPlaceAdvance = false; fixDeployCursor(); }
           render();
           return;
         }
@@ -6358,6 +6372,7 @@
         if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
         BET.active = null;
         BET.thinking = false;
+        BET.speed = 1; // the war is over — its pace dies with it (prepareWar resets it again when the next war is declared)
         if (typeof resetFieldTransient === "function") resetFieldTransient();
         panelClickGuardUntil = Date.now() + 350;
       }
@@ -6679,6 +6694,7 @@
          — the 3D script's camera handler stands down for them (the
          view buttons still rotate the camera). */
       var deployCursor = 0;
+      var deployPlaceAdvance = false; // set by the keydown handler around a keyboard Enter/Space placement: only then does onCell step the cursor on to the next empty square (see onCell)
       var deployCursorShown = false; // the gold placement ring is only drawn once the player actually drives the cursor with the keyboard — a tap player must never see a stray ring sitting on an empty square
       function fixDeployCursor() {
         if (deployCursor === null) return;
@@ -6717,7 +6733,7 @@
         else if (e.key === "ArrowDown") r = Math.min(BS - 1, r + 1);
         else if (e.key === "Enter" || e.key === " ") {
           fixDeployCursor();
-          if (deployCursor !== null) onCell(deployCursor);
+          if (deployCursor !== null) { deployPlaceAdvance = true; onCell(deployCursor); deployPlaceAdvance = false; }
         }
         else handled = false;
         if (handled) {
@@ -6831,6 +6847,48 @@ function resetCamera(){
   camFocusX=0; camFocusZ=0;
   if(!camLocked){ camAngle=0; camTargetAngle=0; camTop=false; }
 }
+/* The board's hard edge in world units: tile centres run to ±4.5 and
+   a tile's rim to ±5. The camera's look-at target may roam the board
+   (the selected-unit homing uses the rim squares) but must NEVER sit
+   beyond it — a target out on the empty field around the board is
+   exactly the "close-up of green nothing" failure: the camera dutifully
+   frames grass while the board stands outside the picture, and because
+   the side views only re-aimed the ANGLE, no view or zoom press could
+   bring the board back. clampCamFocus enforces the edge; it runs on
+   every frame in applyCamera, so no code path — easing, homing, a
+   stale snapshot, a corrupted value — can leave the target off-board
+   for longer than a frame. */
+var CAM_FOCUS_LIM=5;
+function clampCamFocus(){
+  if(!isFinite(camFocusX))camFocusX=0;
+  if(!isFinite(camFocusZ))camFocusZ=0;
+  if(camFocusX>CAM_FOCUS_LIM)camFocusX=CAM_FOCUS_LIM; else if(camFocusX<-CAM_FOCUS_LIM)camFocusX=-CAM_FOCUS_LIM;
+  if(camFocusZ>CAM_FOCUS_LIM)camFocusZ=CAM_FOCUS_LIM; else if(camFocusZ<-CAM_FOCUS_LIM)camFocusZ=-CAM_FOCUS_LIM;
+}
+/* Recovery for the view and zoom commands: if the look-at target is
+   EVER off-board (or a distance has gone unusable), the command first
+   snaps the target back to the board centre and restores a sane
+   distance, THEN applies itself — so the view buttons and the zoom
+   buttons can always bring the board back, in every phase, whatever
+   state the camera was left in. A healthy camera is untouched: the
+   player's own framing and zoom are never overridden. */
+function recoverBoardCamera(){
+  var bad=false;
+  if(!isFinite(camFocusX)||!isFinite(camFocusZ))bad=true;
+  if(Math.abs(camFocusX)>CAM_FOCUS_LIM||Math.abs(camFocusZ)>CAM_FOCUS_LIM)bad=true;
+  if(!(camDist>0)||!(camTargetDist>0))bad=true;
+  if(!isFinite(camAngle)||!isFinite(camTargetAngle))bad=true;
+  if(!bad)return;
+  camFocusX=0; camFocusZ=0;
+  if(!isFinite(camTargetAngle))camTargetAngle=0;
+  if(!isFinite(camAngle))camAngle=camTargetAngle;
+  if(!(camDist>0)||!(camTargetDist>0)){
+    var cv=document.getElementById("gl");
+    var def=(cv&&cv.clientWidth>cv.clientHeight)?13.6:17.5;
+    camDist=camTargetDist=def;
+  }
+  camDist=clampZoom(camDist); camTargetDist=clampZoom(camTargetDist);
+}
 /* Deployment dock selections call this (from the game script): the
    camera must be showing the deployment board area after a dock tap,
    never stranded looking at empty ground. A healthy camera is left
@@ -6841,15 +6899,11 @@ function resetCamera(){
 function ensureBoardFraming(){
   var bad=false;
   if(!(camDist>0)||!(camTargetDist>0)||!isFinite(camFocusX)||!isFinite(camFocusZ))bad=true;
-  if(Math.abs(camFocusX)>5.01||Math.abs(camFocusZ)>5.01)bad=true;
+  if(Math.abs(camFocusX)>CAM_FOCUS_LIM||Math.abs(camFocusZ)>CAM_FOCUS_LIM)bad=true;
+  if(camDist<ZOOM_MIN-0.001||camDist>ZOOM_MAX+0.001||camTargetDist<ZOOM_MIN-0.001||camTargetDist>ZOOM_MAX+0.001)bad=true;
   if(!bad)return;
-  camFocusX=0; camFocusZ=0;
-  if(!(camTargetDist>0)||!(camDist>0)){
-    var cv=document.getElementById("gl");
-    var def=(cv&&cv.clientWidth>cv.clientHeight)?13.6:17.5;
-    camDist=camTargetDist=def;
-  }
-  camTargetDist=clampZoom(camTargetDist);
+  recoverBoardCamera();
+  camTargetDist=clampZoom(camTargetDist); camDist=clampZoom(camDist);
 }
 var PLAYER_COLORS=[0xa51d22,0x17171c], PLAYER_DARK=[0x5e1013,0x0a0a0d];
 var env={ trees:[], clouds:[], grass:[], mists:[], flags:[], rain:null, rainPos:null, sun:null, hemi:null, t:0,
@@ -7404,6 +7458,15 @@ function buildUnit(p,t){
   if(p===1){ g = t==="inf"?buildSkeletonWarrior(p):(t==="cav"?buildSkeletonCavalry(p):(t==="rif"?buildSkeletonRifleman(p):(t==="dis"?buildDisruptor(p):buildSpy(p)))); }
   else { g = t==="inf"?buildWarrior(p):(t==="cav"?buildCavalry(p):(t==="rif"?buildRifleman(p):(t==="dis"?buildDisruptor(p):buildSpy(p)))); }
   IN_UNIT=false;
+  /* The figure's true height, measured off the built model before
+     outlines and the pick proxy go on: pick() scores a tap against
+     a head-and-shoulders anchor at this height as well as the
+     figure's centre, so a tap on the part of a tall unit that is
+     actually VISIBLE above the unit in front of it — a Disruptor's
+     hood and shoulders rising behind a Rifleman — reads as a tap
+     on that unit, not on the occluder or on empty air. */
+  var pickBox=new THREE.Box3().setFromObject(g);
+  g.userData.topY=(pickBox.max.y>0.5&&pickBox.max.y<3)?pickBox.max.y:1.3;
   addOutlines(g);
   /* PICK PROXY — every figure also carries an invisible cylinder
      (radius 0.46, standing the figure's full height) that exists
@@ -8537,6 +8600,30 @@ function initGL(){
   }
   canvas.addEventListener("pointerup",endPointer);
   canvas.addEventListener("pointercancel",function(e){ delete activePtrs[e.pointerId]; if(Object.keys(activePtrs).length<2)pinching=false; if(!Object.keys(activePtrs).length)pinchSuppress=false; dragging=false; dragScrolling=false; pickCam=null; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
+  /* A press that starts on the board and is released OFF it — over
+     the deployment dock, the panel, anywhere else on the page —
+     never reaches the canvas's own pointerup, so `dragging` used to
+     stay true forever: applyCamera then held the camera frozen
+     mid-press (the tap-hold) with every view and zoom command
+     easing state nothing rendered, and only an accidental later
+     gesture ever freed it. A window-level release now ends any
+     canvas drag the canvas itself did not get to end, so the
+     camera can never be stranded by a stray press. */
+  window.addEventListener("pointerup",function(e){
+    if(e.target===canvas)return; // the canvas's own handler owns releases on the board
+    if(!dragging&&!pinching)return;
+    delete activePtrs[e.pointerId];
+    if(Object.keys(activePtrs).length<2)pinching=false;
+    if(!Object.keys(activePtrs).length)pinchSuppress=false;
+    dragging=false; dragScrolling=false; pickCam=null;
+    if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; }
+  });
+  window.addEventListener("pointercancel",function(){
+    if(!dragging&&!pinching)return;
+    for(var pk in activePtrs)delete activePtrs[pk];
+    pinching=false; pinchSuppress=false; dragging=false; dragScrolling=false; pickCam=null;
+    if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; }
+  });
   // Mouse wheel zoom — proportional, so it glides through the whole range.
   canvas.addEventListener("wheel",function(e){ e.preventDefault(); camTargetDist=clampZoom(camTargetDist*Math.exp((e.deltaY||0)*0.0016)); },{passive:false});
   /* Hover sync for the keyboard placement cursor: while a human is
@@ -8596,12 +8683,12 @@ function initGL(){
      and the focus resets to the board centre, clearing any
      selected-unit offset. The side views only turn the camera —
      they never touch the zoom at all. */
-  function setView(deg,top){ camTop=!!top; camFocusX=0; camFocusZ=0; if(top){ var fit=topFitDist(); camDist=fit; camTargetDist=fit; } else camTargetAngle=deg; }
+  function setView(deg,top){ recoverBoardCamera(); camTop=!!top; camFocusX=0; camFocusZ=0; if(top){ var fit=topFitDist(); camDist=fit; camTargetDist=fit; } else camTargetAngle=deg; }
   document.getElementById("btnViewLiving").addEventListener("click",function(){ setView(0,false); });
   document.getElementById("btnViewUndead").addEventListener("click",function(){ setView(180,false); });
   document.getElementById("btnViewTop").addEventListener("click",function(){ setView(camTargetAngle,true); });
-  document.getElementById("btnRotL").addEventListener("click",function(){ if(camLocked)return; camTop=false; camTargetAngle=Math.round(camTargetAngle/45)*45-45; });
-  document.getElementById("btnRotR").addEventListener("click",function(){ if(camLocked)return; camTop=false; camTargetAngle=Math.round(camTargetAngle/45)*45+45; });
+  document.getElementById("btnRotL").addEventListener("click",function(){ if(camLocked)return; recoverBoardCamera(); camTop=false; camTargetAngle=Math.round(camTargetAngle/45)*45-45; });
+  document.getElementById("btnRotR").addEventListener("click",function(){ if(camLocked)return; recoverBoardCamera(); camTop=false; camTargetAngle=Math.round(camTargetAngle/45)*45+45; });
   var rotLockBtn=document.getElementById("btnRotLock");
   function updateRotLock(){
     rotLockBtn.textContent=camLocked?"Rotation Lock: On":"Rotation Lock: Off";
@@ -8635,6 +8722,7 @@ function initGL(){
       var now=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
       if(e.type==="click"&&now-zoomPressAt<500)return;
       if(e.type==="pointerdown")zoomPressAt=now;
+      recoverBoardCamera(); // a zoom press first re-centres an off-board target — zooming a lost view only framed the emptiness closer
       if(!(camTargetDist>0))camTargetDist=17.5; // a corrupted target can never wedge the zoom dead
       camTargetDist=clampZoom(camTargetDist*factor);
     };
@@ -8690,6 +8778,16 @@ function initGL(){
        re-centre the focus on every press, so the board can always be
        brought back. */
     if(!(camDist>0)||!(camTargetDist>0)||!isFinite(camFocusX)||!isFinite(camFocusZ))resetCamera();
+    /* Hard guarantee, every frame: the look-at target is clamped to
+       the board area and both distances to the zoom range, so the
+       camera can never be left framing empty ground off the board's
+       edge — whatever any single code path did to the state, the
+       next frame puts the target back on the field, and the view /
+       zoom commands (see recoverBoardCamera) snap it to the centre
+       outright when they find it off-board. */
+    clampCamFocus();
+    camTargetDist=clampZoom(camTargetDist);
+    if(camDist<ZOOM_MIN)camDist=ZOOM_MIN; else if(camDist>ZOOM_MAX)camDist=ZOOM_MAX;
     /* While a press is still within the tap radius the camera
        HOLDS: the player is aiming at the frame on screen, and a
        tap is resolved against the press-time snapshot of it (see
@@ -9504,7 +9602,24 @@ function pick(e){
       var i=parseInt(k,10);
       var d=anchorD(wx(i),0.1,wz(i));
       var g=unitGroups[i];
-      if(g){ var fd=anchorD(g.position.x,g.position.y+0.74,g.position.z); if(fd<d)d=fd; }
+      if(g){
+        var fd=anchorD(g.position.x,g.position.y+0.74,g.position.z); if(fd<d)d=fd;
+        /* Head-and-shoulders anchor: the top of the figure (its
+           measured height, at 85% so spear and lance tips — thin
+           air, not body — do not become targets). A unit standing
+           BEHIND another is mostly hidden, but the part of it that
+           shows — the Disruptor's hood above the Rifleman in front
+           of him — is exactly what the player taps. With only the
+           centre anchor, that tap scored nearer the FRONT unit's
+           centre (which projects right beside the visible head in
+           side view) and the occluded unit could not be selected
+           at all. The top anchor sits on the visible body, so the
+           tap lands on the unit it was aimed at; a tap on the front
+           unit's own body or on a ground square still scores nearer
+           those anchors, so the front unit and move orders keep
+           their meaning. */
+        var topD=anchorD(g.position.x,g.position.y+(g.userData.topY||1.3)*(g.userData.sc||1)*0.85,g.position.z); if(topD<d)d=topD;
+      }
       dists[i]=d;
       if(d<bestD){ bestD=d; best=i; }
     });
@@ -9601,11 +9716,24 @@ function pick(e){
      tap landed ON or immediately beside one of the player's own
      figures. So: if the closest own figure's centre is within
      four-fifths of a square (screen-measured, so it scales with
-     zoom) of the tap, and it beats or matches the resolved
-     winner's own claim, the tap was on that figure. A tap centred
-     on a neighbouring square sits a full square from the figure's
-     centre and is untouched, so move orders, attacks and the
-     tall-neighbour resolution keep their meaning. */
+     zoom) of the tap — or within a finger's radius of it, whichever
+     reaches further — and no other square was CLEARLY tapped
+     instead, the tap was on that figure. The finger-radius floor
+     is the small figures' rescue: at max zoom-out a whole square
+     is only a handful of pixels, so the four-fifths rule shrank
+     below a fingertip and the Rifleman — the smallest figure on
+     the field — kept losing near-centre taps that a Warrior's bulk
+     caught easily, or dropped them on the Warrior beside him. The
+     clarity guard keeps the wider net honest: when the resolved
+     winner is a square of its own (a move target, an enemy), the
+     figure only takes the tap if the tap is nearer the figure's
+     centre than that square's anchor; when the winner is another
+     of the player's own units, the closest figure takes it unless
+     the winner's anchor is clearly closer still. A tap centred on
+     a neighbouring square sits a full square from the figure's
+     centre with the winner's anchor at zero, and is untouched, so
+     move orders, attacks and the tall-neighbour resolution keep
+     their meaning. */
   if(typeof S!=="undefined" && S && S.phase==="battle"){
     var uB=null, uD=Infinity, v9=new THREE.Vector3();
     for(var ui=0;ui<100;ui++){
@@ -9625,7 +9753,8 @@ function pick(e){
       var sqD=(bx-ax)*(bx-ax)+(by-ay)*(by-ay);
       var winIsOwn=(win!==null && S.board[win] && S.board[win].p===S.current);
       var winD=(win!==null && primary.dists && primary.dists[win]!==undefined)?primary.dists[win]:Infinity;
-      if(uB!==win && uD<=0.64*sqD && (!winIsOwn || uD<winD))win=uB;
+      var thresh=Math.max(0.64*sqD,26*26); // four-fifths of a square, or a 26px finger radius — whichever reaches further
+      if(uB!==win && uD<=thresh && (winIsOwn ? (uD<=winD+0.30*sqD) : (uD<winD)))win=uB;
     }
   }
   if(win===null){
