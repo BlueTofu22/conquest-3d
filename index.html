@@ -781,11 +781,10 @@
 <script>
       /* ================= Audio: synthesized SFX + background music =================
          Everything is generated with WebAudio — no audio files
-         at all. (The kick drum was briefly a real recorded
-         one-shot loaded from assets/, on Ye's order; he then
-         replaced it with a synthesised THICK BASS DROP — see
-         the BASS DROP note in the music section — and the
-         sample and its loader are gone.) The bass is the plain
+         at all. (All drums and percussion are gone from
+         the music on Ye's order — the beat is a soft lofi
+         pulse now; see the LOFI RHODES note in the music
+         section.) The bass is the plain
          fingered walking line again — the slap/pop bass
          recordings were removed on Ye's order (see the SLAP
          REMOVED / GUITAR EMPHASIS pass note in the music
@@ -1185,377 +1184,74 @@
         }
 
         /* ---- background music: FOUR NOTES TO WAR — the
-           RHODES cut, now with the BRASS, THE ORGAN, THE
-           CHOIR, THE ANALOG PAD, THE ELECTRIC GUITAR AND
-           THE VIOLIN ALL GONE, the RHODES carrying the tune
-           with the VIBRAPHONE doubling underneath. Ye's orders: "make it Rhodes style,
-           keep the march," then "change the brass to something
-           else," then, of the cathedral organ and the male
-           choir that followed it: "No — think of something
-           else, we need a great combo with Rhodes style." So
-           the march itself is UNTOUCHED — the same four-note
-           cell, D · D · F · Eb in D minor, dotted march rhythm
-           (LONG-short-LONG-LONG), struck identically on every
-           bar, harmony never leaving Dm, drone under every
-           bar, tempo still Ye's 49 BPM and the 8-bar loop
-           still about 39 seconds, the boom-bap beat and its
-           gentle swing still in place, the walking bass still
-           threading quietly in the background, and still no
-           shaker and no vinyl crackle anywhere. The layer
-           doubling the motif is now a VIBRAPHONE — the
-           classic partner for a Rhodes, both of them struck
-           metal (tine and bar), voiced low and slow with a
-           long sustain so each note tolls like a distant war
-           bell under the march (see vibesNote below). The
-           ELECTRIC GUITAR that briefly led the motif is
-           GONE too, and the SOLO VIOLIN that briefly
-           doubled underneath it is GONE as well, on Ye's
-           order — "Bring back the previous one minus
-           violin" — restoring the combo Ye approved with
-           "That sounds good": the RHODES carrying the tune
-           up front with the VIBRAPHONE tolling underneath,
-           and nothing else doubling the motif. The
-           lead keyboard voice is a
-           RHODES ELECTRIC PIANO. Each note now speaks
-           with the Rhodes signature: a soft, round sine
-           body that blooms and rings mellow, a bright
-           inharmonic TINE PING at the attack (a partial
-           just under 4x the fundamental that dies within
-           the first fraction of the note, the metallic
-           "ting" of the tine being struck), a whisper of
-           high shimmer above that, and a slow, gentle
-           TREMOLO (about 4.6 Hz) breathing through every
-           note — the suitcase-Rhodes wobble. The hammer
-           noise tick is gone: a Rhodes has no hammer on
-           felt, only a tine and a pickup. The left hand
-           plays the same Rhodes voice, softer and lower,
-           so the whole keyboard is one instrument. The
-           result should feel like the same army marching
-           past a warm electric piano at dusk, war bells
-           tolling somewhere far behind the column — the
-           doom intact, the voice gone smooth and soulful.
-           Every voice is plain oscillators and noise only —
-           no feedback loops anywhere. The engine itself is
-           untouched: same known-good startup, plain gain
-           buses, no compressor / gates, and NO convolver
-           reverb. TWO ADDITIONS, both on Ye's order, both
-           kept deliberately safe after the old iPhone
-           silence: (1) A TOUCH OF ECHO FOR SPACE — the lead
-           alone (Rhodes tune + vibraphone double, via
-           mLead) plays through an echo send: the dry note
-           passes straight to the music bus, and two fixed
-           delay taps — an eighth note and a dotted eighth,
-           at low gain, each darkened by its own lowpass —
-           repeat it quietly behind. The taps are
-           FEEDBACK-FREE: no delay output ever returns to a
-           delay input, so nothing can build up or run away.
-           Drums, bass, drone and the Rhodes' left hand stay
-           dry. (2) THE ANSWERING PHRASE — call and response:
-           on every other loop, a short, softer Rhodes reply
-           (A – C – D, the ANSWER table) answers the march
-           in its final bar, through the same echo send. The
-           march itself — notes, rhythm, 49 BPM, drums,
-           walking bass — is exactly as it was.
-
-           MODERNISED, WITH A FULL DRUM KIT (Ye, 2 Dec 2026):
-           Ye's wife called the old sound outdated, so the
-           PRODUCTION is new and the COMPOSITION is not —
-           every note table below (MELODY, ANSWER, WALK,
-           APPROACH, LEFT, CHORDS, ROOTS) is the tune it
-           always was, same 49 BPM, same swing, same 8-bar
-           loop. The Rhodes and vibraphone are cleaned up
-           (tighter tuning, clearer top, gentler tremolo),
-           the walking bass is a polished modern bass voice
-           in place of the detuned lo-fi growl, and the
-           drone now carries a soft contemporary pad layer.
-           And on Ye's explicit order — reversing his own
-           old no-drums rule — the soft lo-fi percussion is
-           REPLACED by a full acoustic drum kit, synthesised
-           voice by voice to sound like real drums and mixed
-           UP FRONT as the track's engine: a punchy kick and
-           a cracking snare driving every beat, closed hats
-           on every eighth and an open hat at the phrase
-           turns, tom fills rolling into the loop's second
-           half and back into bar 1, and a crash over the
-           war drum's boom opening each loop. The kit hits
-           hard; the tune rides with it, unchanged.
-           HARDER DRUMS PASS (Ye, 2 Dec 2026, later): the
-           72 BPM / reversed-bass experiment was rejected
-           and reverted in full — tempo, bass line, bass
-           voice and every other voice are exactly as
-           above. The ONLY change: the kit itself hits
-           harder. Kick body 0.72→0.94 with a near-instant
-           attack and a louder beater click, snare shell
-           0.30→0.45 and wire snap 0.38→0.57, hats, open
-           hat, toms, crash and the war drum all raised to
-           match (roughly +40–50% across the kit). Same
-           pattern, same steps, same tune — more punch.
-           TECHNO DRUMS + 55 BPM PASS (Ye, 2 Dec 2026,
-           final word): the "techno bass hard sound" ask
-           was clarified by Ye himself — "No i meant the
-           drum sounds", then "Techno drum beat instead",
-           then tempo 55. So: (1) the DRUM VOICES are now
-           a hard TECHNO kit — a deep synthetic kick with
-           a hard click transient, a clap-style crack on
-           the backbeat, tight synthetic hats — electronic
-           in character, no longer imitating an acoustic
-           kit, at the same hardened levels (see the kit
-           voices below). (2) The drum PATTERN is now a
-           classic hard techno groove: four-on-the-floor
-           kick on every beat, clap on beats 2 and 4, open
-           hat on every offbeat, closed hats driving the
-           beat eighths; the tom fills and the mid-loop
-           crash are GONE, and the war drum + crash remain
-           only as a single strike opening each loop (see
-           scheduleStep). (3) TEMPO is 55 BPM (from 49) —
-           the 8-bar loop now runs about 35 seconds. The
-           BASS is exactly as it was — modern polished
-           voice, original walking line and register (a
-           brief bass-voice detour this same evening was
-           reverted in full on Ye's correction) — and the
-           melody, chords, swing, Rhodes, vibes and pad
-           are all untouched.
-           HARMONICA + ACOUSTIC KIT PASS (Ye, 2 Dec 2026,
-           latest word): Ye heard the techno build and
-           called it terrible. So: (1) TEMPO is 52 BPM —
-           not the techno build's 55, not the old 49.
-           (2) The TECHNO DRUMS ARE GONE ENTIRELY — both
-           the synthetic voices and the four-on-the-floor
-           techno pattern. Restored in their place is the
-           ACOUSTIC real-kit build from the pre-techno
-           "harder drums" pass, at those same hardened
-           levels: hard kick on every beat, cracking snare
-           on 2 and 4, closed hats on the eighths, open
-           hat at the phrase turns, tom fills rolling out
-           of bars 4 and 8, crash + war drum opening each
-           loop (see the kit voices and scheduleStep).
-           (3) A HARMONICA now carries the MELODY — the
-           exact same notes and rhythm from the MELODY
-           table, unchanged — as the track's lead voice:
-           a breathy reed tone with vibrato and a slight
-           bend into each note (see harmonicaNote). The
-           Rhodes and vibraphone step back to softer
-           support underneath it. Bass line, bass voice,
-           chords, answering phrase, swing, pad and
-           structure are all exactly as they were.
-           BASS EMPHASIS PASS (Ye, 2 Dec 2026, latest
-           word): Ye approved the harmonica build —
-           "that sounds good" — with ONE tweak: "make
-           the bass emphasize". So the WALKING BASS is
-           brought FORWARD in the mix as a featured
-           voice alongside the harmonica lead: every
-           layer of mBass is raised (sub, fundamental,
-           fingered layer and octave shadow roughly
-           doubled), the fingered pluck attacks faster
-           and harder so each note's start speaks
-           clearly, and the top is opened a touch for
-           presence. Bass notes, register and rhythm
-           are IDENTICAL — same WALK / APPROACH tables,
-           same lengths — and nothing else moves: 52
-           BPM, the acoustic hardened kit, the harmonica
-           lead and every other voice stay exactly as
-           they were, mixed so the bass stands out
-           without drowning the harmonica or the drums.
-           HARMONICA TO BACKGROUND / BASS LEADS PASS
-           (Ye, 2 Dec 2026, latest word): "Put harmonica
-           in the background so is bass" — the front/back
-           roles swap. The HARMONICA moves to the
-           BACKGROUND: same MELODY notes and rhythm,
-           unchanged, but mixed down substantially
-           (lead gain 0.30 → 0.10) and softened through
-           a darker 1450 Hz lowpass with its breath
-           whisper lowered to match, so it plays as a
-           soft supporting texture behind everything.
-           The BASS becomes the front / featured voice:
-           the emphasised mBass from the pass above is
-           kept EXACTLY as it is — same gains, same
-           attack, same notes — and now leads the track
-           outright. Drums, tempo (52 BPM), Rhodes,
-           vibes, chords and structure are untouched.
-           SLAP / POP PASS (Ye, 2 Dec 2026, latest word,
-           same build): "Add slapping and pop bass" —
-           the lead bass gains funk slap/pop
-           articulation (see mBass and the step map in
-           scheduleStep): SLAP on bar steps 0 and 4
-           (strong downbeats — hard thumb-slap transient
-           over a deeper, brighter body), POP on steps
-           3 and 6 (off-step / ghost positions — sharp
-           snapped pluck, bright twang, fast decay, less
-           sub), FINGERED elsewhere (steps 1, 2, 5 and
-           the step-7 approach) with the emphasised voice
-           unchanged. Same notes, register and rhythm;
-           the harmonica background move above stands.
-           SLAP / POP TEXTURE PASS (Ye, 2 Dec 2026,
-           latest word): "Where is the slapping sound i
-           cant hear it, i need actual texture" — then
-           "Slapping needs to be aggressive." The first
-           slap/pop transients (a 0.20 click, a 0.15
-           snap) were inaudible on a phone, so both
-           voices are REBUILT as layered physical
-           events in mBass, transients mixed well above
-           the fingered voice (pluck peak 0.075):
-           SLAP = broadband thwack 0.46 + sizzle 0.30,
-           fret clank 0.52 @ 3.1 kHz + 0.34 @ 4.6 kHz
-           with metal pings, a 2.4x→1x pitch chirp at
-           0.20, a chest thump diving 340→68 Hz at
-           0.40, a three-bounce fret-buzz rattle tail
-           (0.20/0.13/0.08) over a buzzy string ring,
-           and a thumb scrape — plus small body lifts
-           (sub 0.165, fundamental 0.19, pluck 0.15).
-           POP = release crack 0.44, a staggered snap
-           stack (0.36/0.25/0.16 across 4–6.5 kHz), a
-           2.7x→2x twang at 0.15 with 3x/4.5x pings, a
-           buzzy ring and a two-bounce rattle. Same
-           steps (slap 0/4, pop 3/6), same notes, 52
-           BPM, background harmonica, acoustic kit —
-           nothing else moves.
-           REAL SLAP BASS PASS (Ye, 2 Dec 2026, latest
-           word): "Dont want that i want real slapping
-           bass not thwack." The synthesised slap/pop
-           imitation above is DELETED — every thwack,
-           clank, chirp and rattle layer is gone from
-           mBass. In its place the slap and pop steps
-           play REAL RECORDED bass guitar: CC0 slap
-           one-shots by VINOGRZ (Freesound 827393) for
-           the thumb steps, CC0 pulled-string one-shots
-           from NeoSoundFonts' BMS Pull Bass for the
-           pop steps, loaded from assets/ and
-           pitch-shifted to the line's notes from the
-           nearest recorded root (never more than 3
-           semitones), voiced in the bass guitar's own
-           octave below the written line — full sources,
-           licences and mapping in the REAL SLAP / POP
-           BASS RECORDINGS note by the note tables.
-           Fingered steps keep the emphasised synth
-           voice; the recordings lead at the front of
-           the mix. Same steps, same notes, 52 BPM,
-           background harmonica, acoustic kit, WAR fix
-           and video link all untouched.
-           SLAP TO BACKGROUND + RHYTHM GUITAR PASS
-           (Ye, 2 Dec 2026, latest word): Ye heard the
-           real-slap preview and steered twice. (1) The
-           SLAP/POP hits drop to the BACKGROUND — gains
-           0.85 → 0.30 (slap) and 0.78 → 0.26 (pop) —
-           present as texture behind the main voices,
-           no longer leading; the FINGERED walking bass
-           stays exactly as emphasised, the track's bass
-           foundation. (2) A RHYTHM GUITAR joins (see
-           mGuitar): funk chord chops on the CHORDS
-           table's Dm voicing (D F A D) — a full strum
-           on step 0, tight top-string chops on the
-           swung offbeats 3 and 5, an accent chop with
-           the snare on step 6 — clean-to-crunchy
-           electric tone at a supporting mid level with
-           the drums and bass, dry like them. Same 52
-           BPM, same swing, background harmonica,
-           acoustic kit, WAR fix and video link.
-           REAL KICK PASS (Ye, 2 Dec 2026, latest
-           word): "Need a real drum kick there" — the
-           KICK is now a real recorded acoustic kick
-           drum too: "KB_Kick_Acoustic_2" by
-           KaBlazik_Samples on Freesound (sound
-           561007), CC0, in assets/kick.wav, played on
-           every beat at the hardened level (see
-           playKickSample); the synth kick remains
-           only as the brief loading fallback. Snare,
-           hats, toms, crash and war drum stay as they
-           were.
-           SLAP REMOVED / GUITAR EMPHASIS PASS (Ye,
-           3 Dec 2026, latest word): "Remove the
-           slapping bass just walking bassline
-           emphasize the strumming guitar then add a
-           lead guitar with this notes". (1) The
-           SLAPPING BASS IS GONE ENTIRELY — the real
-           slap/pop recordings, their loader and their
-           step triggers (slap 0/4, pop 3/6) are all
-           removed, and the five CC0 sample files are
-           deleted from assets/. What remains is JUST
-           THE WALKING BASSLINE: the emphasised
-           fingered synth voice in mBass on EVERY step,
-           exactly the approved front/foundation bass.
-           The real kick recording STAYS. (2) THE
-           STRUMMING GUITAR IS EMPHASISED — the rhythm
-           guitar (see mGuitar) is now a FEATURED
-           voice: its peaks, string level, brightness
-           and drive are all raised well above the old
-           supporting level, so the strums and chops
-           stand clearly prominent in the mix. Its
-           PATTERN IS UNCHANGED: full strum on step 0,
-           muted chops on the swung offbeats 3 and 5,
-           accent chop with the snare on step 6.
-           (3) THE LEAD GUITAR IS WIRED BUT WAITING:
-           Ye's exact lead notes have not arrived yet,
-           so NO lead line is invented — the LEAD
-           table below the note tables stands EMPTY
-           and mLeadGuitar (a ready lead voice) plays
-           nothing until a follow-up build fills the
-           table with Ye's notes. Everything else
-           stands: 52 BPM, real kick on every beat,
-           the rest of the acoustic kit, background
-           harmonica, all chord/melody tables, the
-           new video link and the WAR fix.
-           LEAD GUITAR PASS (Ye, 3 Dec 2026, latest
-           word): "Add the lead guitar" — confirmed
-           with no separate note sheet: as with the
-           harmonica earlier ("playing same notes"),
-           the lead guitar plays THE TRACK'S OWN
-           MELODY. The LEAD table (below the note
-           tables) carries the MELODY table's notes
-           and rhythm exactly, played by mLeadGuitar —
-           an expressive electric lead (detuned
-           sawtooth pair, bright lowpass, slight
-           overdrive from the shared guitar drive,
-           singing sustain, vibrato blooming on held
-           notes, lead echo) at LEAD LEVEL, peak 0.34,
-           in FRONT of the mix, alongside the
-           emphasised strumming rhythm guitar and the
-           walking bass foundation. The answering
-           phrase is included on its usual terms: on
-           odd loops the lead guitar plays the ANSWER
-           entries too. The harmonica stays in the
-           BACKGROUND at its low level, doubling the
-           melody softly as texture, exactly as now.
-           MELODY / CHORDS / ANSWER data untouched;
-           52 BPM, real kick + acoustic kit, video
-           link and WAR fix all stand.
-           BASS DROP + 55 BPM + 3-LOOP STRUCTURE PASS
-           (Ye, 3 Dec 2026, final words): three settled
-           points. (1) THE KICK IS GONE — REPLACED BY A
-           THICK BASS DROP. Ye first asked for a thicker
-           kick recording ("The kick sounds awful find
-           thicker sounding kick"), then cancelled the
-           sample hunt outright: "just a drop of bass
-           instead — thick bass drop." So mKick is now a
-           synthesised BASS DROP on every beat where the
-           kick played, at the same hard up-front level:
-           a sub-bass sine diving ~165→36 Hz, a weight
-           layer holding ~48→38 Hz under the landing, a
-           quiet octave-up body so it reads on phone
-           speakers, and a soft low thud with NO beater
-           click (the click was the thin part Ye hated).
-           The recorded kick, its replacement candidate,
-           the loader code and BOTH sample files
-           (assets/kick.wav, assets/kick-big.wav) are
-           all removed — no audio assets remain. The
-           rest of the kit (snare, hats, toms, crash,
-           war drum) is untouched. (2) TEMPO IS 55 BPM —
-           Ye's exact word (correcting an earlier 58):
-           one 8-bar loop ≈ 34.9 s. (3) THE STRUCTURE IS
-           CONFIRMED: "music still progress with 3 loops
-           then ease and repeat" — phases advance per
-           FULL loop (a half-loop stepping variant tried
-           the same evening is superseded): loop 1
-           stripped → loop 2 building → loop 3 peak (the
-           former loop-4 treatment) → eases straight
-           back to loop 1, full cycle ≈1:45 at 55 BPM,
-           no gaps — bass and drums never stop. No bars
-           cut, no notes changed. The ANSWERING PHRASE
-           stays featured in the peak loop at its
-           written steps 58/61/63. Everything else
-           stands: distorted lead + rhythm guitars,
-           walking bass, background harmonica, no
-           shaker, video link, WAR fix. */
-        var BPM = 50, STEP_DUR = 60 / BPM / 2; // eighth notes — 50 BPM EXACTLY on Ye's final word (3 Dec 2026, replacing 49 in this build). The slow trance of the Conquest march: one 8-bar loop ≈ 38.4 s, and the two surviving phases (Loop 1 stripped ↔ Loop 2 building) swap every half loop — every 4 bars, ≈19.2 s. At 50 the bass drop lands on every beat like marching boots and the whole arrangement locks into the slow, hypnotic trance of the march — steady, relentless, nothing frantic on top. The tune, swing and all note tables are unchanged
+           LOFI RHODES cut (Ye, 3 Dec 2026, final word:
+           "Remove it make lofi tune but still same just
+           lofi bro slow march to war", refined the same
+           night: RHODES style as the signature voice, and
+           SINISTER + HYPE at once). The tune itself is
+           UNTOUCHED — every note table below (MELODY,
+           ANSWER, WALK, APPROACH, LEFT, CHORDS, ROOTS) is
+           the settled melody, same notes, same chords,
+           same dotted march rhythm, same fingered walking
+           bassline, same two-loop structure. What changed
+           is the TEMPO, the PRODUCTION and the PULSE:
+           (1) TEMPO 50 BPM — a slow march to war, on the
+           exact beat grid (STEP_DUR derives from BPM
+           alone), with the 4-second lookahead scheduler
+           and its on-grid recovery unchanged.
+           (2) NO DRUMS, NO PERCUSSION AT ALL — every
+           drum voice is deleted from this section: there
+           is no kick, no snare, no hat, no tom of any
+           kind, and no crash anywhere (crashes and the
+           crow caw were already removed game-wide and
+           stay out). The old heavy synth bass drop is
+           GONE too, replaced by mPulse: a SOFT, warm, low
+           lofi pulse on every beat — deep and round
+           sines only, a slow-march heartbeat with no EDM
+           edge and no transient click.
+           (3) LOFI RHODES ARRANGEMENT — a warm
+           Rhodes-style electric piano is the signature
+           voice: it carries the chords (the left hand,
+           voiced LOW for shadow) and doubles the melody
+           colour an octave down in the dark register,
+           with its mellow bell tone, softened tine ping
+           and gentle suitcase tremolo. The background
+           harmonica stays soft and breathy behind it,
+           the vibraphone tolls darker, the rhythm guitar
+           is re-voiced clean, warm and mellow (its old
+           distortion stage is disconnected). Every
+           attack is gentle, every top is rolled off —
+           warm, nothing harsh or synthetic.
+           (4) SINISTER + HYPE — the darkness comes from
+           voicing, register and timbre (low Rhodes, minor
+           colour, the deep pulse), never from new notes;
+           the drive comes from the walking bassline,
+           which pushes forward insistently up front, and
+           from LOOP 2, where the bass and pulse step up
+           in weight and the full texture (drone, low left
+           hand, lofi guitar chops, harmonica + Rhodes
+           melody layer) raises the intensity and menace.
+           STRUCTURE: three phases, swapping every half
+           loop (32 eighth steps, 19.2 s at 50 BPM):
+           phase 0 — LOOP 1, STRIPPED: walking bass +
+           the soft beat pulse alone. Phase 1 — LOOP 2,
+           BUILDING: everything above enters, heavier.
+           Phase 2 — LOOP 3, THE EVE OF BATTLE: the
+           arrangement falls away to near-silence — the
+           background cello steps forward and carries
+           the melody alone, the Rhodes answers only
+           with sparse, dark, widely-spaced chords, the
+           walking bass drops out, and the soft pulse
+           continues alone like a heartbeat; across the
+           second half the tension rebuilds (Rhodes
+           chords closer, a low swell rising, the bass
+           re-entering for the final bar) and hands over
+           seamlessly into Loop 1. One full three-phase
+           cycle = 96 eighth steps (57.6 s). The pulse
+           never stops. Every voice is plain oscillators
+           and noise only — no feedback loops, no
+           compressor, no convolver. */
+        var BPM = 50, STEP_DUR = 60 / BPM / 2; // eighth notes — 50 BPM (Ye, 3 Dec 2026: tempo set to 50, replacing 51 — "the sweet spot"; the slow march to war at the new pace). One 8-bar loop = 38.4 s, and the three phases (Loop 1 stripped → Loop 2 building → Loop 3 the eve of battle) swap every half loop — every 4 bars, 19.2 s; one full three-phase cycle = 96 eighth steps = 57.6 s. STEP_DUR derives from BPM alone (60/50/2 = 0.6 s per eighth), so every step stays evenly spaced on the exact 50 BPM grid with no drift. The tune, swing and all note tables are unchanged.
         var CHORDS = [
           [146.83, 174.61, 220.00, 293.66], // Dm — D F A D. Every bar. A march does not change chords.
           [146.83, 174.61, 220.00, 293.66], // Dm
@@ -1670,10 +1366,10 @@
         /* ---- PLAYBACK ROBUSTNESS (fix pass: glitchy stop-start
            music, Ye 3 Dec 2026) — the RECIPE above is untouched:
            same tune, same 50 BPM, same instruments, same
-           two-phase cycle, same bass drop on every beat. Only
+           three-phase cycle, same soft beat pulse on every beat. Only
            HOW FAR AHEAD notes are booked changes. The old
            scheduler booked just 0.3 s ahead on a 100 ms timer —
-           less than ONE eighth step (0.6 s) of buffer — so any
+           less than ONE eighth step (0.59 s) of buffer — so any
            main-thread block longer than a blink (a WAR/AI
            thinking step, a heavy render, an adaptive-quality
            switch) starved it: the already-booked notes ran out,
@@ -1695,7 +1391,7 @@
            from its anchored start. Scheduler health is exposed
            via AUDIO.debug() (scheduled horizon vs the audio
            clock) so playback can be verified in the page. ---- */
-        var SCHEDULE_AHEAD_SEC = 4.0; // ≈6–7 eighth steps queued at all times — survives multi-second main-thread blocks
+        var SCHEDULE_AHEAD_SEC = 4.0; // ≈6–7 eighth steps queued at all times at 50 BPM — survives multi-second main-thread blocks
         var SCHED_TICK_MS = 40; // frequent, cheap top-up checks on the scheduler's own timer — never tied to rendering
         var mStarted = false, mScheduledTotal = 0, mRecoveries = 0, mSkippedSteps = 0, mLastTickWall = 0, mMaxBehindSec = 0;
 
@@ -1736,21 +1432,15 @@
           [56, 293.66, 3], [59, 293.66, 1], [60, 349.23, 2], [62, 311.13, 2]  // bar 8: D. D F Eb — and the answering phrase joins on odd loops (see scheduleStep)
         ];
 
-        /* ---- THE BEAT IS A BASS DROP NOW ----
-           There is NO kick sample any more (Ye, 3 Dec
-           2026, final word on the kick saga): the
-           real-kick recording (Freesound 561007), the
-           thicker-recording replacement hunted down
-           after it, the loader and the sample files
-           (assets/kick.wav, assets/kick-big.wav) are
-           ALL REMOVED. In their place, every beat where
-           the kick played is now a THICK BASS DROP,
-           synthesised live in mKick (see the drum kit
-           section): "just a drop of bass instead —
-           thick bass drop." No assets, nothing to load,
-           the drop sounds from the very first beat. */
+        /* ---- THE BEAT IS THE SOFT LOFI PULSE NOW ----
+           There are NO audio samples and NO drums of any
+           kind in this track (Ye, 3 Dec 2026): every beat
+           is marked by mPulse, a soft, warm, low lofi
+           pulse synthesised live (see the pulse section
+           below). No assets, nothing to load, the pulse
+           sounds from the very first beat. */
 
-        /* -- voices: Rhodes leads the four-note motif with the vibraphone doubling underneath, the percussion section carries the march, the pounding bass carries the weight -- */
+        /* -- voices: the Rhodes is the signature voice, the vibraphone tolls underneath, the background harmonica breathes behind, the background cello bows the same melody deep underneath, the fingered walking bass drives up front, and the soft lofi pulse is the heartbeat -- */
         function rhodesNote(freq, t, dur, gain, dest) {
           // RHODES ELECTRIC PIANO — the keyboard half of the
           // motif's lead, re-voiced on Ye's order ("make it
@@ -1777,21 +1467,21 @@
           // things. No feedback, nothing to break.
           if (!ctx) return;
           var det = Math.random() * 2.4 - 1.2; // modernised: a tighter, studio-kept tuning — the old ±3-cent drift read as dated
-          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 3200; f.Q.value = 0.4; // warm but clear — the top opened up for a modern sheen
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2050; f.Q.value = 0.4; // LOFI: the top rolled well off — warm, dark and dusty, the tine speaking through felt
           var trem = ctx.createGain(); trem.gain.value = 1;
           var lfo = ctx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 4.6; // the suitcase tremolo
-          var lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.09; // gentler than the vintage wobble — polish, not seasickness
+          var lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.13; // the suitcase tremolo, a touch deeper for the lofi sway — warmth, not seasickness
           lfo.connect(lfoDepth); lfoDepth.connect(trem.gain);
           f.connect(trem); trem.connect(dest || musicBus); // the lead passes a dest — the echo send; everyone else lands dry on the music bus
           lfo.start(t); lfo.stop(t + dur + 0.5);
-          var partials = [[1, 1, 1], [2, 0.16, 0.45], [3.98, 0.38, 0.14], [9.96, 0.07, 0.045]]; // body, soft octave, TINE PING, shimmer
+          var partials = [[1, 1, 1], [2, 0.13, 0.45], [3.98, 0.16, 0.11], [9.96, 0.03, 0.04]]; // body, soft octave, TINE PING (lofi: muted to a dull bell tick, never bright), faint shimmer
           for (var i = 0; i < partials.length; i++) {
             var osc = ctx.createOscillator(); osc.type = "sine";
             osc.frequency.value = freq * partials[i][0]; osc.detune.value = det;
             var g = ctx.createGain();
             var pd = Math.max(0.06, dur * partials[i][2]);
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(gain * partials[i][1], t + 0.008);
+            g.gain.exponentialRampToValueAtTime(gain * partials[i][1], t + 0.022); // LOFI: a gentle, softened attack — no hard strike
             g.gain.exponentialRampToValueAtTime(0.0001, t + pd);
             osc.connect(g); g.connect(f);
             osc.start(t); osc.stop(t + pd + 0.05);
@@ -1823,7 +1513,7 @@
           // break.
           if (!ctx) return;
           var ring = Math.max(0.9, dur * 1.6); // the bar rings well past the written note — a bell's toll, not a pad
-          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 3600; f.Q.value = 0.3; // metal, but mellow — opened a touch for the modern mix
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2300; f.Q.value = 0.3; // LOFI: metal through fog — a dark toll under the march, not a glitter
           var trem = ctx.createGain(); trem.gain.value = 1;
           var lfo = ctx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 5.6; // the motor tremolo
           var lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.14; // a cleaner pulse than the old motor's sway
@@ -1885,7 +1575,7 @@
           out.gain.exponentialRampToValueAtTime(peak, t + 0.035); // the breath attack — the note swells in, never clicks
           out.gain.setValueAtTime(peak, t + Math.max(0.04, dur - rel));
           out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05); // the breath lets go
-          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1450; f.Q.value = 0.5; // background comb — darker and softer, so the reed sits behind the bass instead of in front of it
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1100; f.Q.value = 0.5; // LOFI background comb — darker and softer still, so the reed reads as distant breath behind the bass
           f.connect(out); out.connect(dest || musicBus);
           var bendMs = Math.min(0.09, dur * 0.35); // the bend into pitch — quicker on the short snap note
           // vibrato: fades in after the attack, like a player's does
@@ -1894,7 +1584,7 @@
           vibDepth.gain.setValueAtTime(0, t);
           vibDepth.gain.linearRampToValueAtTime(22, t + Math.min(0.28, dur * 0.6)); // ±22 cents at full bloom
           vib.connect(vibDepth); vib.start(t); vib.stop(t + dur + 0.1);
-          var layers = [[1, "sawtooth", 0.62], [2, "sawtooth", 0.16], [1, "sine", 0.34]]; // reed buzz, octave reed, chest
+          var layers = [[1, "sawtooth", 0.38], [2, "sawtooth", 0.09], [1, "sine", 0.46]]; // LOFI: the reed buzz pulled right back, the round sine chest carrying the tone — breath, not synth
           for (var i = 0; i < layers.length; i++) {
             var osc = ctx.createOscillator(); osc.type = layers[i][1];
             osc.frequency.setValueAtTime(freq * layers[i][0] * 0.986, t); // starts a touch flat…
@@ -1904,7 +1594,65 @@
             osc.connect(og); og.connect(f);
             osc.start(t); osc.stop(t + dur + 0.1);
           }
-          noise({ ft: "bandpass", f0: freq * 2.8, at: t, dur: Math.min(0.09, dur * 0.5), gain: 0.018, q: 1.2, att: 0.004, dest: dest || musicBus }); // the breath through the comb at the attack — lowered with the background level, a whisper behind the bass
+          noise({ ft: "bandpass", f0: freq * 2.8, at: t, dur: Math.min(0.09, dur * 0.5), gain: 0.010, q: 1.2, att: 0.010, dest: dest || musicBus }); // the breath through the comb at the attack — lowered with the background level, a whisper behind the bass
+        }
+        function celloNote(freq, t, dur, gain, dest) {
+          // The CELLO — the melody's BACKGROUND string
+          // voice, on Ye's order (3 Dec 2026: "Put a
+          // background cello please playing same
+          // notes"). It plays the MELODY table's exact
+          // notes and rhythm — the same freq and dur
+          // mLead receives from scheduleStep, at the
+          // written pitch, no transposition — doubling
+          // the Rhodes lead from deep underneath it at
+          // a soft background gain, so it warms and
+          // deepens the march without ever competing
+          // with or covering the Rhodes in front. A
+          // bowed string, built from plain oscillators
+          // only: (1) THE BOW — a SAWTOOTH fundamental
+          // for the string's rich harmonic body, softened
+          // through a dark 850 Hz lowpass so it reads as
+          // warm gut string rather than synth buzz, with
+          // a round SINE at the fundamental for chest and
+          // a whisper of sawtooth an octave up for bow
+          // sheen. (2) THE STROKE — the envelope swells
+          // in slowly (~90 ms) the way a bow takes the
+          // string, sustains at full weight, and releases
+          // gently — a drawn note, never a struck one, so
+          // even the dotted rhythm's short snap note bows
+          // rather than plucks. (3) THE VIBRATO — a
+          // ~5.2 Hz wobble on the pitch that FADES IN over
+          // the note (a cellist's vibrato arrives after
+          // the bow settles, never at the attack),
+          // deepening to about ±14 cents on held notes —
+          // narrower and slower than the harmonica's, the
+          // string player's hand, not the reed player's.
+          // No feedback, nothing to break.
+          if (!ctx) return;
+          var out = ctx.createGain();
+          var peak = gain;
+          var rel = Math.min(0.18, dur * 0.3);
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.exponentialRampToValueAtTime(peak, t + 0.09); // the bow attack — the note is drawn in, never struck
+          out.gain.setValueAtTime(peak, t + Math.max(0.05, dur - rel));
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06); // the bow lifts off
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 850; f.Q.value = 0.4; // warm and deep — gut string through a dark body, no synth edge
+          f.connect(out); out.connect(dest || musicBus);
+          // vibrato: fades in after the bow settles, like a player's does
+          var vib = ctx.createOscillator(); vib.type = "sine"; vib.frequency.value = 5.2;
+          var vibDepth = ctx.createGain();
+          vibDepth.gain.setValueAtTime(0, t);
+          vibDepth.gain.linearRampToValueAtTime(14, t + Math.min(0.32, dur * 0.65)); // ±14 cents at full bloom
+          vib.connect(vibDepth); vib.start(t); vib.stop(t + dur + 0.1);
+          var layers = [[1, "sawtooth", 0.34], [1, "sine", 0.52], [2, "sawtooth", 0.07]]; // string body, round chest, a whisper of octave sheen
+          for (var i = 0; i < layers.length; i++) {
+            var osc = ctx.createOscillator(); osc.type = layers[i][1];
+            osc.frequency.value = freq * layers[i][0];
+            vibDepth.connect(osc.detune);
+            var og = ctx.createGain(); og.gain.value = layers[i][2];
+            osc.connect(og); og.connect(f);
+            osc.start(t); osc.stop(t + dur + 0.1);
+          }
         }
         function mLead(freq, t, dur) {
           // MELODY LAYER: the four-note motif, now carried
@@ -1928,7 +1676,10 @@
           // stay a snap, so all voices honour the written
           // duration, with only the Rhodes' natural bell
           // ring and the vibraphone's long ring bleeding a
-          // little past it. All three voices play through
+          // little past it. All the voices of this layer —
+          // harmonica, Rhodes, vibraphone and the
+          // background cello doubling the same notes deep
+          // underneath (Ye, 3 Dec 2026) — play through
           // the ECHO SEND (leadEcho): the dry note reaches
           // the music bus untouched, and two quiet, darker
           // delay taps repeat it behind — a touch of echo
@@ -1936,9 +1687,11 @@
           // bass and drone stay dry: the echo belongs to
           // the lead alone.
           var leadDest = leadEcho || musicBus;
-          harmonicaNote(freq, t, Math.max(0.32, dur), 0.10, leadDest); // BACKGROUND level — a third of its old lead weight, so the emphasised bass leads and the reed textures behind it
-          rhodesNote(freq, t, Math.max(0.4, dur * 1.15), 0.13, leadDest);
+          harmonicaNote(freq, t, Math.max(0.32, dur), 0.09, leadDest); // BACKGROUND level — soft breath behind everything
+          rhodesNote(freq, t, Math.max(0.4, dur * 1.15), 0.15, leadDest); // THE RHODES — the lofi arrangement's signature voice, carrying the melody colour up front of this layer
+          rhodesNote(freq / 2, t, Math.max(0.4, dur * 1.15), 0.11, leadDest); // SINISTER: the same Rhodes note an octave DOWN — a low shadow doubling that darkens every melody strike without changing a single written note
           vibesNote(freq, t, dur, leadDest);
+          celloNote(freq, t, Math.max(0.32, dur), 0.075, leadDest); // BACKGROUND CELLO (Ye, 3 Dec 2026) — the SAME MELODY notes at the written pitch and rhythm, bowed warm and deep at a soft background gain (0.075, half the Rhodes' 0.15) underneath the lead — it deepens the sinister march without competing with or covering the Rhodes
         }
         function mAnswer(freq, t, dur) {
           // THE ANSWERING PHRASE — call and response, on
@@ -1957,11 +1710,14 @@
         }
         function mLeft(freq, t) {
           // The Rhodes' LEFT HAND — root and fifth, struck
-          // softly at the bar's start and midpoint. The same
-          // Rhodes voice as the lead, played at a third of
-          // its weight and an octave of calm lower, so it
-          // reads as the same instrument's other hand.
-          rhodesNote(freq, t, STEP_DUR * 3.4, 0.13);
+          // softly at the bar's start and midpoint, voiced
+          // an OCTAVE DOWN from the written LEFT table
+          // (Ye, 3 Dec 2026: low-register Rhodes voicings
+          // for the sinister colour — the table itself is
+          // untouched; only the register drops). Low,
+          // shadowy chord weight under the march: the
+          // same instrument's other hand, in the dark.
+          rhodesNote(freq / 2, t, STEP_DUR * 3.4, 0.17);
         }
         function mDrone(freq, t) {
           // The DRONE — the ominous floor under every bar,
@@ -2000,7 +1756,8 @@
             });
           });
         }
-        function mBass(freq, t, dur) {
+        function mBass(freq, t, dur, level) {
+          level = level || 1; // arrangement weight: 1 in the stripped loop, heavier in Loop 2 so the walk drives harder as the menace builds
           // The WALKING BASS — and now ONLY the walking
           // bass (Ye, 3 Dec 2026: "Remove the slapping
           // bass just walking bassline"). The slap/pop
@@ -2027,14 +1784,14 @@
           // settles into the note, the way a well-kept
           // studio bass speaks when it is mixed up front.
           // Tight, round and clean instead of gritty.
-          tone({ type: "sine", f0: freq / 2, at: t, dur: dur, gain: 0.115, att: 0.006, lp: 300, dest: musicBus }); // sub octave — the emphasised weight under the fingered walk
-          tone({ type: "sine", f0: freq, at: t, dur: dur, gain: 0.155, att: 0.004, lp: 720, dest: musicBus }); // fundamental — round, clear and forward, with a sharper attack
-          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1250; f.Q.value = 0.6; // top opened for presence — the emphasised fingered top
+          tone({ type: "sine", f0: freq / 2, at: t, dur: dur, gain: 0.115 * level, att: 0.010, lp: 280, dest: musicBus }); // sub octave — the emphasised weight under the fingered walk, attack softened for the lofi warmth
+          tone({ type: "sine", f0: freq, at: t, dur: dur, gain: 0.155 * level, att: 0.009, lp: 620, dest: musicBus }); // fundamental — round, clear and forward; LOFI: gentler attack, top rolled off, still up front — this line DRIVES the march
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 880; f.Q.value = 0.6; // LOFI: the fingered top warmed and darkened — presence without any synthetic edge
           var g = ctx.createGain();
-          var pluckPeak = 0.075; // the struck attack — the emphasised fingered pluck
-          var settleGain = 0.045; // the body the fingered note settles into
+          var pluckPeak = 0.075 * level; // the struck attack — the emphasised fingered pluck, weighted by the loop
+          var settleGain = 0.045 * level; // the body the fingered note settles into
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(pluckPeak, t + 0.006); // the strike — every note speaks clearly at once
+          g.gain.exponentialRampToValueAtTime(pluckPeak, t + 0.012); // the strike, softened — every note speaks clearly, none of them snap
           g.gain.exponentialRampToValueAtTime(settleGain, t + Math.max(0.03, dur * 0.45)); // then settles into the body of the note
           g.gain.setValueAtTime(settleGain, t + Math.max(0.04, dur * 0.7));
           g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -2046,7 +1803,7 @@
             osc.connect(f);
             osc.start(t); osc.stop(t + dur + 0.05);
           }
-          tone({ type: "triangle", f0: freq * 2, at: t, dur: dur * 0.9, gain: 0.034, att: 0.005, lp: 1600, dest: musicBus }); // octave shadow — doubled for presence on the fingered walk so it reads clearly on a phone speaker
+          tone({ type: "triangle", f0: freq * 2, at: t, dur: dur * 0.9, gain: 0.030 * level, att: 0.009, lp: 1200, dest: musicBus }); // octave shadow — doubled for presence on the fingered walk so it reads clearly on a phone speaker
         }
         var guitarCurve = null;
         function guitarDriveCurve() {
@@ -2093,59 +1850,47 @@
           return curve;
         }
         function mGuitar(freqs, t, kind, intensity) {
-          // The RHYTHM GUITAR — EMPHASISED, a FEATURED
-          // voice (Ye, 3 Dec 2026: "emphasize the
-          // strumming guitar"). Funk chord chops on the
-          // CHORDS table (Dm: D F A D, every bar), now
-          // mixed PROMINENTLY — peaks, string level,
-          // brightness, drive and pick attack all raised
-          // well above the supporting level this voice
-          // was born at, so the strums and chops stand
-          // clearly in front alongside the walking bass.
-          // The PATTERN is unchanged: a full STRUM on
-          // the bar's first step (strings staggered
-          // ~7 ms, ringing ~0.3 s), tight muted CHOPS on
-          // the swung offbeat steps 3 and 5 (top three
-          // strings only — F A D — darker and gone in
-          // ~0.09 s), and an ACCENT chop on step 6
-          // cracking with the snare (full chord,
-          // ~0.17 s). The voice: two detuned sawtooths
-          // per string through one lowpass (bright for
-          // strums, dark for muted chops), a PRE-GAIN
-          // stage and the rhythm's own DISTORTION curve
-          // above (tanh 4.2 — solid crunchy distortion
-          // on every strum and chop, a notch under the
-          // lead's 6.5 so the lead still cuts through),
-          // with a pick-noise "chick"
-          // struck at each event's head. Dry — no echo —
-          // like the drums and bass it grooves with. The
+          // The RHYTHM GUITAR — LOFI RE-VOICE (Ye, 3 Dec
+          // 2026): the distorted funk voice is GONE. In
+          // its place, a warm, clean, mellow guitar:
+          // triangle strings (no sawtooth edge) through
+          // a dark 1650 Hz lowpass, NO waveshaper, NO
+          // drive stage, NO pick-noise transient — just
+          // soft chord chops with a gentle attack, dusty
+          // and round, sitting in the lofi texture like
+          // a sampled guitar loop. The PATTERN is
+          // unchanged from the settled arrangement: a
+          // full STRUM on the bar's first step (strings
+          // staggered ~9 ms, ringing ~0.34 s), tight
+          // muted CHOPS on the swung offbeat steps 3 and
+          // 5 (top three strings only — F A D — darker
+          // and gone in ~0.10 s), and an ACCENT chop on
+          // step 6 (full chord, ~0.20 s). Dry — no echo —
+          // like the bass it grooves with. The
           // scheduler's swing already delays the odd
           // steps, so the chops shuffle with the tune.
           if (!ctx) return;
           var strum = kind === "strum", accent = kind === "accent";
           var notes = (strum || accent) ? freqs : freqs.slice(1); // chops ride the top three strings
-          var dur = strum ? 0.30 : accent ? 0.17 : 0.085;
-          var peak = (strum ? 0.46 : accent ? 0.42 : 0.34) * (intensity || 1); // peaks TRIMMED from the emphasised clean levels (0.55 / 0.50 / 0.40) — the new distortion adds harmonic energy, so the trim keeps the same front-of-layer weight without clipping; `intensity` is the progressive peak loop's extra push (see scheduleStep)
-          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = strum ? 3300 : accent ? 2900 : 2000; f.Q.value = 0.4; // brightened for presence (were 2500 / 2200 / 1500); muted chops still speak darkest
-          var rpre = ctx.createGain(); rpre.gain.value = 1.7; // the rhythm drive input — pushes the strings deep into the 4.2 curve so even muted chops distort, not just full strums
-          var shaper = ctx.createWaveShaper(); shaper.curve = guitarDriveCurve(); shaper.oversample = "2x";
+          var dur = strum ? 0.34 : accent ? 0.20 : 0.10;
+          var peak = (strum ? 0.30 : accent ? 0.27 : 0.21) * (intensity || 1); // lofi level — present in the texture, never harsh, never in front of the bass or Rhodes
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = strum ? 1650 : accent ? 1450 : 1050; f.Q.value = 0.4; // dark and warm at every kind — muted chops still speak darkest
           var g = ctx.createGain();
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(peak, t + 0.005); // the chop speaks at once
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur); // then dies on the beat — funk is in the silence between chops
-          f.connect(rpre); rpre.connect(shaper); shaper.connect(g); g.connect(musicBus);
-          var stagger = strum ? 0.007 : 0.002;
+          g.gain.exponentialRampToValueAtTime(peak, t + 0.014); // a gentle, softened attack — the chop blooms in, it never snaps
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur); // then dies into the groove — the space between chops is the funk
+          f.connect(g); g.connect(musicBus);
+          var stagger = strum ? 0.009 : 0.003;
           for (var i = 0; i < notes.length; i++) {
             var nt = t + i * stagger;
-            [-4, 5].forEach(function (cents) {
-              var osc = ctx.createOscillator(); osc.type = "sawtooth";
+            [-3, 3].forEach(function (cents) {
+              var osc = ctx.createOscillator(); osc.type = "triangle";
               osc.frequency.value = notes[i]; osc.detune.value = cents;
-              var og = ctx.createGain(); og.gain.value = 0.30; // per-string level raised 0.22 → 0.30 in the emphasis pass
+              var og = ctx.createGain(); og.gain.value = 0.30;
               osc.connect(og); og.connect(f);
               osc.start(nt); osc.stop(t + dur + 0.05);
             });
           }
-          noise({ ft: "bandpass", f0: 2600, at: t, dur: strum ? 0.028 : 0.018, gain: strum ? 0.085 : 0.065, q: 1, att: 0.001, dest: musicBus }); // the pick chick at the head of every strum and chop — raised with the rest of the voice in the emphasis pass
         }
         function mLeadGuitar(freq, t, dur) {
           // The LEAD GUITAR voice (Ye, 3 Dec 2026) —
@@ -2203,177 +1948,103 @@
           });
           noise({ ft: "bandpass", f0: 2800, at: t, dur: 0.02, gain: 0.05, q: 1, att: 0.001, dest: musicBus }); // the pick attack at the note's head
         }
-        /* ---- THE DRUM KIT — the ACOUSTIC REAL KIT,
-           RESTORED (Ye, 2 Dec 2026): the hard techno kit
-           is GONE — Ye heard it and called it terrible.
-           These are the voices of the pre-techno "harder
-           drums" build, back exactly as they were: a real
-           kit imitated voice by voice from oscillators
-           and shaped noise — a kick with a beater click
-           and a deep wooden body, a snare with a shell
-           crack and a wire snap, hats with a real cymbal's
-           sizzle and ring, and toms. (The kit's crash and
-           war drum voices are GONE — Ye ordered every
-           crash out of the game, 3 Dec 2026; soft
-           background tom accents mark those spots now —
-           see mTomAccent.)
-           Mixed UP FRONT and hitting hard at the hardened
-           levels of that build (kick body 0.94, snare
-           shell 0.45, wire snap 0.57, the rest raised to
-           match) — the tune rides with it, unchanged. ---- */
-        function mKick(t, level) {
-          // The BASS DROP — on every beat where the kick
-          // played (Ye, 3 Dec 2026, final word: "just a
-          // drop of bass instead — thick bass drop").
-          // Not a drum at all any more: a pitched SUB-BASS
-          // DROP. (1) THE DIVE — a sine that falls hard
-          // from ~165 Hz down to ~36 Hz across the hit:
-          // you hear the pitch drop and feel it land in
-          // the floor. (2) THE WEIGHT — a second sine
-          // sitting at the bottom (~48→38 Hz) that holds
-          // after the dive lands, so the thump has a
-          // thick, weighty tail instead of vanishing.
-          // (3) THE BODY — a quiet triangle an octave
-          // above the dive, following the same fall, so
-          // the drop still reads on a small phone speaker
-          // that cannot reproduce the sub. (4) THE THUD —
-          // a breath of lowpassed noise at the head: soft
-          // air and weight, deliberately NO beater click —
-          // the thin click is what Ye hated about the old
-          // kick. Mixed at the same hard, up-front level
-          // the kick held (peak ≈ the old 0.94 body), and
-          // gone before the next beat. The rest of the kit
-          // (snare, hats, toms) is untouched — the kit's old
-          // crash and war drum voices are removed game-wide
-          // (Ye, 3 Dec 2026; see mTomAccent).
-          tone({ type: "sine", f0: 165, f1: 36, at: t, dur: 0.34, gain: 1.0 * level, att: 0.002, dest: musicBus }); // THE DIVE — the pitch drop itself, at full hardened weight
-          tone({ type: "sine", f0: 48, f1: 38, at: t, dur: 0.44, gain: 0.55 * level, att: 0.004, dest: musicBus }); // THE WEIGHT — the sub floor the dive lands on, holding the thump thick
-          tone({ type: "triangle", f0: 330, f1: 72, at: t, dur: 0.22, gain: 0.16 * level, att: 0.002, lp: 900, dest: musicBus }); // THE BODY — the dive's shadow an octave up, so phones still feel the fall
-          noise({ ft: "lowpass", f0: 420, at: t, dur: 0.055, gain: 0.15 * level, dest: musicBus }); // THE THUD — soft low air at the head; weight, not click
+        /* ---- NO DRUMS. THE BEAT IS A SOFT LOFI PULSE NOW ----
+           Every drum and percussion voice that used to
+           live here is DELETED (Ye, 3 Dec 2026: drums out,
+           entirely — and the heavy synth bass drop that
+           replaced the kick is gone with them). There is
+           no kick, no snare, no hat, no tom, no crash and
+           no percussion kit of any kind anywhere in the
+           music. What marks the beat instead is mPulse:
+           a SOFT, warm, low pulse on every beat — two
+           round sines only (a deep fundamental settling
+           ~68→50 Hz, and its quiet octave shadow so small
+           speakers still feel it), with a slow, gentle
+           attack and a long round decay. No pitch dive,
+           no noise thud, no click, no EDM edge: a deep
+           heartbeat under the march, felt as much as
+           heard. ---- */
+        function mPulse(t, level) {
+          // THE SOFT LOFI BEAT PULSE — the slow-march
+          // heartbeat. Deep and round: the fundamental
+          // settles gently down into the floor instead of
+          // diving, the attack blooms over ~18 ms instead
+          // of striking, and the body decays over most of
+          // the beat so consecutive pulses feel like one
+          // continuous, breathing weight under the tune.
+          level = level || 1;
+          tone({ type: "sine", f0: 68, f1: 50, at: t, dur: 0.85, gain: 0.52 * level, att: 0.018, lp: 240, dest: musicBus }); // the deep body — round, warm, settling into the floor
+          tone({ type: "sine", f0: 102, f1: 100, at: t, dur: 0.5, gain: 0.13 * level, att: 0.016, lp: 320, dest: musicBus }); // the octave shadow — so the pulse still reads on a phone speaker that cannot reproduce the sub
         }
-        function mSnare(t, level) {
-          // The ACOUSTIC SNARE — beats 2 and 4, cracking
-          // hard: a SHELL CRACK (a short triangle knock
-          // dropping in pitch, at the hardened 0.45 level)
-          // struck at the same instant as the WIRE SNAP —
-          // bright noise through a highpass and a presence
-          // band, at the hardened 0.57 level — plus a short
-          // wire buzz trailing the hit as the snares rattle
-          // against the bottom head. Wood, skin and wire:
-          // a backbeat you feel in the teeth.
-          tone({ type: "triangle", f0: 196, f1: 128, at: t, dur: 0.07, gain: 0.45 * level, att: 0.001, dest: musicBus }); // the shell crack — hardened level
-          noise({ ft: "highpass", f0: 1700, at: t, dur: 0.13, gain: 0.57 * level, att: 0.001, dest: musicBus }); // the wire snap — hardened level
-          noise({ ft: "bandpass", f0: 4300, at: t, dur: 0.09, gain: 0.30 * level, q: 0.9, att: 0.001, dest: musicBus }); // presence — the crack's top edge
-          noise({ ft: "bandpass", f0: 2100, at: t + 0.03, dur: 0.11, gain: 0.14 * level, q: 1, dest: musicBus }); // the wire buzz trailing off
-        }
-        function mHat(t, accent, level) {
-          // The CLOSED HAT — on every eighth: two cymbals
-          // choked shut by the pedal, a bright metallic
-          // tick with a real sizzle's body, accented on
-          // the beats and lighter between them, at the
-          // hardened levels. Not a machine tick — the top
-          // layer rings a breath longer than a synth hat
-          // would, because metal does.
-          var g = (accent ? 0.40 : 0.26) * level;
-          noise({ ft: "highpass", f0: 7800, at: t, dur: 0.055, gain: g, att: 0.001, dest: musicBus });
-          noise({ ft: "bandpass", f0: 10800, at: t, dur: 0.035, gain: g * 0.55, q: 1.2, dest: musicBus }); // the cymbals' metallic edge
-        }
-        function mOpenHat(t, level) {
-          // The OPEN HAT — at the PHRASE TURNS (the last
-          // eighth of the bars that don't carry a tom
-          // fill): the same two cymbals left open, a
-          // sizzling wash that rings across the bar line
-          // and lifts the phrase into its next statement,
-          // at the hardened level.
-          noise({ ft: "highpass", f0: 7400, at: t, dur: 0.42, gain: 0.38 * level, att: 0.001, dest: musicBus });
-          noise({ ft: "bandpass", f0: 10200, at: t, dur: 0.3, gain: 0.18 * level, q: 1.1, dest: musicBus });
-        }
-        function mTomHit(freq, t, level) {
-          // A TOM — one voice, three pitches in the fills:
-          // a round pitch-dropping shell with a soft skin
-          // thump on the strike, tuned by the caller (high
-          // 220, mid 165, floor 110 in the bar-8 roll).
-          tone({ type: "sine", f0: freq * 1.28, f1: freq * 0.82, at: t, dur: 0.24, gain: 0.57 * level, att: 0.002, dest: musicBus });
-          tone({ type: "sine", f0: freq, at: t, dur: 0.16, gain: 0.2 * level, dest: musicBus }); // shell ring under the drop
-          noise({ ft: "lowpass", f0: 950, at: t, dur: 0.04, gain: 0.11 * level, dest: musicBus }); // skin thump
-        }
-        function mTomAccent(t, level) {
-          // THE TOM ACCENT — where the crash used to mark the
-          // music (Ye, 3 Dec 2026: "Add tom tom sounds
-          // instead", refined the same night: "they blend in
-          // at the background"). A short, warm two-tom murmur
-          // — mid tom, then low tom half a step later — mixed
-          // WELL UNDER the main kit (peaks ≈0.15 / 0.12
-          // against the fills' 0.57 shell): soft, deep
-          // texture behind the track, felt as much as heard,
-          // never a foreground marker. Called only at the
-          // phase openings in scheduleStep — the exact spots
-          // the loop-opening crash and the old peak accent
-          // used to occupy. No crash anywhere.
-          tone({ type: "sine", f0: 200, f1: 130, at: t, dur: 0.42, gain: 0.15 * level, att: 0.004, dest: musicBus }); // mid tom — the murmur's first breath
-          tone({ type: "sine", f0: 165, at: t, dur: 0.3, gain: 0.05 * level, dest: musicBus }); // shell ring under it
-          tone({ type: "sine", f0: 150, f1: 94, at: t + STEP_DUR * 0.5, dur: 0.48, gain: 0.12 * level, att: 0.004, dest: musicBus }); // low tom — settling under the groove half a step later
-          tone({ type: "sine", f0: 120, at: t + STEP_DUR * 0.5, dur: 0.34, gain: 0.04 * level, dest: musicBus }); // its shell ring
-          noise({ ft: "lowpass", f0: 700, at: t, dur: 0.04, gain: 0.03 * level, dest: musicBus }); // skin, barely there
-        }
-        /* THE CROW SOUNDS ARE GONE (Ye, 3 Dec 2026: "remove
-           the crow sounds lol — it bugs me"), AND THE CRASH
-           IS GONE EVERYWHERE (Ye, 3 Dec 2026, final word on
-           it — he still heard one after the music crashes
-           were cut, and it was the win fanfare's cymbal
-           wash: see SFX.win, replaced there too). There is
-           NO crash voice and NO crash call anywhere in this
-           game — not in the music scheduler, not in any SFX.
-           Where crashes used to mark the music (loop
-           openings, the old peak accent), warm TOM accents
-           now blend in at the background instead
-           (mTomAccent, above). What remains is the musical
-           kit Ye kept — the bass drop pulsing on every beat
-           like marching boots, snare, hats and toms — so
-           the phases turn on the groove, which is exactly
-           the slow-march trance character Ye asked for.
-           (The battlefield's literal crow caw SFX is removed
-           too — see the SFX table and the CROWS flock: the
-           birds still circle and feast visually, but they
-           are silent now.) */
+        /* THE CROW SOUNDS ARE GONE (Ye, 3 Dec 2026) AND
+           THERE IS NO CRASH ANYWHERE IN THIS GAME — both
+           stay out. The phases of the arrangement turn on
+           the soft pulse and the walking bass alone,
+           which is exactly the slow-march lofi character
+           Ye asked for. (The battlefield's crows still
+           circle visually, but they are silent.) */
         function scheduleStep(s, t) {
           var loopStep = s % 64, bar = Math.floor(loopStep / 8), st = loopStep % 8;
           // THE PROGRESSIVE ARRANGEMENT — FINAL SHAPE
           // (Ye, 3 Dec 2026, governing words: "remove
           // loop 4 keep 1 and 2 but make the time gap
-          // closer"). TWO phases only, alternating:
-          //   phase 0 — LOOP 1, STRIPPED: walking bass +
-          //     the drum foundation only (bass drop,
-          //     snare and hats; no fills, no drone, no
-          //     keys, no guitars, no harmonica).
-          //   phase 1 — LOOP 2, BUILDING: the distorted
-          //     rhythm guitar and the harmonica melody
-          //     layer enter, with the drone, left hand
-          //     and tom fills.
+          // closer" — and later the same night: "it
+          // needs a third loop to end the cycle").
+          // THREE phases, rotating in order:
+          //   phase 0 — LOOP 1, STRIPPED: the fingered
+          //     walking bass + the soft beat pulse alone
+          //     (no drone, no keys, no guitar, no
+          //     harmonica — and no drums anywhere, ever).
+          //   phase 1 — LOOP 2, BUILDING: the lofi rhythm
+          //     guitar and the harmonica + Rhodes melody
+          //     layer enter, with the drone and the low
+          //     left hand — and the bass and pulse step UP
+          //     in weight, so the building loop clearly
+          //     raises the intensity and the menace.
+          //   phase 2 — LOOP 3, THE EVE OF BATTLE (Ye,
+          //     3 Dec 2026: "it needs a third loop to end
+          //     the cycle — surprise me"): the arrangement
+          //     falls away to near-silence. The BACKGROUND
+          //     CELLO steps forward and carries the MELODY
+          //     alone — the same notes, exposed and emotive
+          //     at foreground level — the Rhodes answers
+          //     only with sparse, dark, widely-spaced
+          //     chords, the walking bass DROPS OUT, and
+          //     the soft beat pulse continues alone like a
+          //     heartbeat. Across the second half the
+          //     tension rebuilds: the Rhodes chords grow
+          //     slightly closer, a low cello/bass swell
+          //     rises, and the walking bass re-enters for
+          //     the final bar, handing over seamlessly
+          //     into Loop 1. Same 32-step span as Loops 1
+          //     and 2, same melody notes, no drums, no
+          //     percussion, no static/noise bed.
           // The PEAK (former loop 4) is REMOVED from the
           // cycle entirely — so the distorted LEAD GUITAR
           // and the ANSWERING PHRASE, which only ever
-          // played in the peak, no longer play at all,
-          // and the peak's harder drums (1.12) and extra
-          // guitar chops are gone with it.
+          // played in the peak, no longer play at all.
           // "MAKE THE TIME GAP CLOSER": the phase advances
           // every HALF loop — every 4 bars (32 eighth
-          // steps), ≈19.2 s at 50 BPM — so the alternation
-          // stripped ↔ building comes round twice as often
-          // as the old full-loop stepping, while the 8-bar
-          // tune itself still cycles seamlessly underneath
-          // (one full alternation = one 8-bar cycle,
-          // ≈38.4 s). Bass and drums never stop — no gap
-          // or silence anywhere. Where a crash once marked
-          // each phase opening, a soft background TOM
-          // accent now blends in instead (see the accent
-          // call below — mTomAccent); there is no crash
-          // anywhere in the game. The same progression
-          // runs wherever the track plays (menu, battle,
-          // WAR) — it is counted from the step counter
-          // alone.
-          var phase = Math.floor(s / 32) % 2; // TWO phases only, advancing every HALF loop (Ye, 3 Dec 2026, final structure: "remove loop 4 keep 1 and 2 but make the time gap closer"): Loop 1 stripped ↔ Loop 2 building, swapping every 4 bars ≈19.2 s at 50 BPM; one full alternation = one 8-bar tune cycle ≈38.4 s. The peak (former loop 4) is REMOVED — the lead guitar and answering phrase lived only there, so they no longer play
-          var textured = phase >= 1;
+          // steps), 19.2 s at 50 BPM — so the rotation
+          // stripped → building → eve of battle comes
+          // round at the same close gap as the old
+          // two-phase alternation, while the 8-bar tune
+          // itself still cycles seamlessly underneath
+          // (one full three-phase cycle = 96 eighth
+          // steps, ≈56.5 s). The pulse never stops — no
+          // crash or accent strike marks a phase opening:
+          // the phases turn on the groove alone. (The
+          // walking bass rests only inside Loop 3, by
+          // design, and re-enters for its final bar.)
+          // The same progression runs wherever the track
+          // plays (menu, battle, WAR) — it is counted
+          // from the step counter alone.
+          var phase = Math.floor(s / 32) % 3; // THREE phases in order 1→2→3→1, advancing every HALF loop (Ye, 3 Dec 2026: Loops 1 and 2 kept, plus a THIRD LOOP to end the cycle): Loop 1 stripped → Loop 2 building → Loop 3 the eve of battle, swapping every 4 bars = 19.2 s at 50 BPM; one full cycle = 96 eighth steps = 57.6 s. The peak (former loop 4) stays REMOVED — the lead guitar and answering phrase lived only there, so they still never play
+          var textured = phase === 1; // Loop 2 only — the full building texture (drone, left hand, guitar, harmonica layer) plays in NO other phase, Loop 3 included
+          var eve = phase === 2; // LOOP 3 — the eve of battle
+          var phaseStep = s % 32; // position inside the current 32-step phase (0–31): Loop 3's shape is counted from this
+          var eveSecondHalf = eve && phaseStep >= 16; // Loop 3, bars 3–4 of the phase: the tension rebuilds
+          var eveFinalBar = eve && phaseStep >= 24; // Loop 3, the phase's final bar: the walking bass re-enters to hand over into Loop 1
           // The BASS — WALKING, emphasised up front:
           // a note on every EIGHTH step. Steps 0–6 follow
           // the bar's WALK pattern through the D minor
@@ -2382,80 +2053,53 @@
           // rings just under an eighth, full and round
           // with a clear attack — the line now stands
           // out in FRONT, the harmonica behind it,
-          // walking with the kick's footsteps instead
-          // of under them.
+          // walking with the soft pulse's heartbeat
+          // instead of under it.
           // EVERY step is the plain FINGERED walking
           // voice now (Ye, 3 Dec 2026): the slap/pop
           // step map and its recordings are removed —
           // steps 0–6 walk the WALK table, step 7 leans
           // home on the APPROACH note, all in the one
           // emphasised fingered voice in mBass.
-          if (st < 7) mBass(ROOTS[bar] * WALK[bar][st], t, STEP_DUR * 0.92);
-          else mBass(APPROACH[bar], t, STEP_DUR * 0.92);
+          var bassLevel = textured ? 1.18 : 1; // HYPE: in Loop 2 the walk steps up and drives harder — the insistence is what fires players up with no drums to lean on
+          // LOOP 3: the walking bass DROPS OUT — it is
+          // silent for the first three bars of the eve
+          // of battle and re-enters ONLY for the phase's
+          // final bar (eveFinalBar), at plain Loop 1
+          // weight, so the march walks straight back
+          // into Loop 1 across the seam with no jolt.
+          if (!eve || eveFinalBar) {
+            if (st < 7) mBass(ROOTS[bar] * WALK[bar][st], t, STEP_DUR * 0.92, bassLevel);
+            else mBass(APPROACH[bar], t, STEP_DUR * 0.92, bassLevel);
+          }
           // The DRONE — one sustained floor note per bar,
           // struck on the bar's first step and held the
           // whole bar: the root an octave down. The floor
           // never lifts, for any bar of the march.
-          if (st === 0 && textured) mDrone(ROOTS[bar], t); // the drone enters with the texture (phase 1+) — the stripped loop is bass and drums alone
-          // The PERCUSSION SECTION — THE ACOUSTIC KIT,
-          // RESTORED (Ye, 2 Dec 2026): the pre-techno
-          // harder-drums pattern, back in full. Per bar,
-          // in eighth steps 0–7: the KICK lands hard on
-          // steps 0, 2, 4, 6 — every beat, at full weight;
-          // the SNARE cracks steps 2 and 6 — beats 2 and
-          // 4; CLOSED HATS tick every eighth, accented on
-          // the beats; the OPEN HAT rings the last eighth
-          // of each bar — the phrase turn — except where
-          // a fill owns that step; TOM FILLS roll out of
-          // bars 4 and 8 (two hits leaving bar 4, a
-          // four-hit descent leaving bar 8 and hurling
-          // the loop back into bar 1, the fill taking the
-          // snare's place on its final beat); and NO war
-          // drum or crash opens a phase any more — those
-          // metallic strikes are removed game-wide (Ye,
-          // 3 Dec 2026), and a soft background tom accent
-          // blends in at each phase opening instead (see
-          // the accent call below), so each phase turns on
-          // the bass drop and the kit alone. The kit
-          // rides the same 14% swing as everything else
-          // (see startMusic), so it shuffles WITH the tune
-          // instead of against it. drumLevel now follows
-          // the two-phase arrangement (see the phase
-          // map at the head of this function): 0.9 in
-          // Loop 1 (stripped), 1 in Loop 2 (building).
-          var drumLevel = phase === 0 ? 0.9 : 1; // two-phase drum weight: lighter in Loop 1, full in Loop 2 — the peak's 1.12 push is gone with the peak
-          // THE PHASE-OPENING ACCENT IS A BACKGROUND TOM NOW: where a crash + war drum once opened each loop (and a crash marked the old peak's bar 5), a soft tom murmur (mTomAccent) blends in at the background at every phase opening — every 32 steps, the exact points the phases swap — felt under the bass drop, never a foreground strike, no crash anywhere
-          if (s % 32 === 0) mTomAccent(t, drumLevel); // background tom accent at every phase opening (Loop 1 start and Loop 2 start alike)
-          var inFill = textured && ((bar === 3 && st >= 6) || (bar === 7 && st >= 4)); // the tom fills own these steps — from phase 1; the stripped loop keeps plain kick/snare/hats
-          if (st % 2 === 0) mKick(t, drumLevel); // hard kick — every beat
-          if ((st === 2 || st === 6) && !inFill) mSnare(t, drumLevel); // the cracking snare — beats 2 and 4, yielding to the fills
-          if (bar === 3 && st === 6) mTomHit(220, t, drumLevel); // bar 4's fill rolls out — high tom…
-          if (bar === 3 && st === 7) mTomHit(165, t, drumLevel); // …mid tom, and the phrase turns
-          if (bar === 7 && st === 4) mTomHit(220, t, drumLevel); // bar 8's fill — the full descent home:
-          if (bar === 7 && st === 5) mTomHit(165, t, drumLevel); // high, mid…
-          if (bar === 7 && st === 6) mTomHit(130, t, drumLevel); // …low…
-          if (bar === 7 && st === 7) mTomHit(110, t, drumLevel); // …floor tom, straight into bar 1
-          if (st === 7 && !inFill) mOpenHat(t, drumLevel); // open hat at the phrase turn — every bar a fill doesn't close
-          else if (!inFill || st < 6) mHat(t, st % 2 === 0, drumLevel); // closed hats on the eighths — accented on the beats, under everything
+          if (st === 0 && textured) mDrone(ROOTS[bar], t); // the drone enters with the texture (phase 1+) — the stripped loop is bass and pulse alone
+          // THE BEAT — THE SOFT LOFI PULSE, on every
+          // beat (steps 0, 2, 4, 6), in BOTH loops: the
+          // heartbeat never stops. In Loop 2 it steps up
+          // a touch (0.9 → 1.06 of its weight) with the
+          // bass, so the building loop pushes harder.
+          // There are NO other beat voices — no drums, no
+          // percussion, nothing struck or snapped
+          // anywhere in this track.
+          if (st % 2 === 0) mPulse(t, textured ? 1.06 : 0.9); // the soft, warm, low pulse — every beat, deep and round; in Loop 3 it is the ONLY rhythm left, a heartbeat under the lone cello
           // The Rhodes' left hand: root on the bar's first
           // beat, fifth at its midpoint — nothing else, ever.
           if (st === 0 && textured) mLeft(LEFT[bar][0], t); // the left hand enters with the texture (phase 1+)
           if (st === 4 && textured) mLeft(LEFT[bar][1], t);
-          // The RHYTHM GUITAR — EMPHASISED, a featured
-          // voice (Ye, 3 Dec 2026): funk chops on the
-          // bar's CHORDS voicing (Dm, every bar) at the
-          // raised level in mGuitar — a full strum
-          // opening the bar, tight top-string chops on
-          // the swung offbeats (steps 3 and 5), and an
-          // accent chop cracking with the snare on step
-          // 6. The PATTERN is unchanged from the
-          // supporting-level build; only its level and
-          // presence rose. Steps 1, 2, 4 and 7 stay
+          // The RHYTHM GUITAR — warm lofi chops on the
+          // bar's CHORDS voicing (Dm, every bar) in
+          // mGuitar: a full strum opening the bar, tight
+          // top-string chops on the swung offbeats
+          // (steps 3 and 5), and an accent chop on step
+          // 6. The PATTERN is unchanged from the settled
+          // arrangement; only the voice is new — clean,
+          // dark and mellow. Steps 1, 2, 4 and 7 stay
           // empty — the groove breathes between chops.
-          // The fills in bars 4 and 8 don't displace
-          // it; a real rhythm player chops straight
-          // through a fill.
-          if (textured && st === 0) mGuitar(CHORDS[bar], t, "strum", 1); // the rhythm guitar enters in Loop 2 (building) — distorted strums and chops at the one intensity the two-phase cycle uses
+          if (textured && st === 0) mGuitar(CHORDS[bar], t, "strum", 1); // the rhythm guitar enters in Loop 2 (building) — warm lofi strums and chops at the one intensity the three-phase cycle uses
           if (textured && (st === 3 || st === 5)) mGuitar(CHORDS[bar], t, "chop", 1);
           if (textured && st === 6) mGuitar(CHORDS[bar], t, "accent", 1);
           // The peak's pushed intensity (1.15) and its extra offbeat chops are gone with the peak (former loop 4) — Loop 2 is the fullest the cycle gets now.
@@ -2465,10 +2109,48 @@
           if (textured) for (var i = 0; i < MELODY.length; i++) { // the harmonica melody layer enters at phase 1 and stays for the rest of the cycle
             if (MELODY[i][0] === loopStep) mLead(MELODY[i][1], t, MELODY[i][2] * STEP_DUR * 0.9);
           }
+          // LOOP 3 — THE EVE OF BATTLE: the background
+          // cello steps FORWARD and carries the MELODY
+          // alone — the exact MELODY table notes at the
+          // written pitch and rhythm, bowed at foreground
+          // level (0.17, above the Rhodes' usual 0.15 lead
+          // weight) through the same echo send, with
+          // nothing else on top of it: no harmonica, no
+          // vibraphone, no guitar, no drone, no left
+          // hand. The same tune, exposed and emotive —
+          // the held breath before war.
+          if (eve) for (var ci = 0; ci < MELODY.length; ci++) { // Loop 3's melody is the cello alone, playing the MELODY table exactly as written
+            if (MELODY[ci][0] === loopStep) celloNote(MELODY[ci][1], t, Math.max(0.32, MELODY[ci][2] * STEP_DUR * 0.9), 0.17, leadEcho || musicBus);
+          }
+          // LOOP 3 — the Rhodes answers only with SPARSE,
+          // DARK, WIDELY-SPACED chords: root and fifth
+          // struck together (each already voiced an
+          // octave down inside mLeft, so the chord sits
+          // in the dark register). ONE chord at the
+          // phase's opening, a whole 16 steps of silence
+          // after it — then, across the second half as
+          // the tension rebuilds, the chords grow
+          // slightly closer: one at the second half's
+          // opening and one more at the final bar.
+          if (eve && phaseStep === 0) { mLeft(LEFT[bar][0], t); mLeft(LEFT[bar][1], t); } // the lone opening answer — then near-silence
+          if (eve && (phaseStep === 16 || phaseStep === 24)) { mLeft(LEFT[bar][0], t); mLeft(LEFT[bar][1], t); } // the rebuild: the answers draw closer together
+          // LOOP 3 — the REBUILD SWELL: at the second
+          // half's opening a low swell rises under the
+          // cello and holds to the phase's end — the
+          // bar's root an octave down as a slow-breathing
+          // sub sine (a five-step attack, so it swells
+          // rather than strikes) plus one long low cello
+          // bow on the same root — gathering underneath
+          // until the walking bass re-enters above it
+          // for the final bar and hands over into Loop 1.
+          if (eveSecondHalf && phaseStep === 16) {
+            tone({ type: "sine", f0: ROOTS[bar] / 2, at: t, dur: STEP_DUR * 16, gain: 0.09, att: STEP_DUR * 5, lp: 220, dest: musicBus }); // the low swell — root an octave down, swelling in over five steps, never struck
+            celloNote(ROOTS[bar] / 2, t, STEP_DUR * 15 * 0.9, 0.10, musicBus); // the low cello bow under the swell — the same root, drawn long
+          }
           // NO LEAD GUITAR, NO ANSWERING PHRASE (Ye, 3 Dec
           // 2026, final structure): both lived ONLY in the
           // peak phase (former loop 4), and the peak is
-          // removed from the cycle — Loop 1 and Loop 2 are
+          // removed from the cycle — Loops 1, 2 and 3 are
           // all that play now, so the distorted lead guitar
           // (LEAD table / mLeadGuitar) and the answering
           // phrase (ANSWER table / mAnswer) are never
