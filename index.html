@@ -37,6 +37,19 @@
   @media (orientation:portrait) and (max-width:860px){#gl{height:56vh;min-height:340px}}
   .stage-bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--panel2);border-top:1px solid var(--line)}
   .stage-bar button{flex:1 1 auto}
+  /* Army Costumes picker: sits in the stage bar with the camera
+     controls so it is on screen at setup and all through a game.
+     The menu opens UPWARD over the battlefield (the stage clips at
+     its own edges, so a downward menu would be cut off) and closes
+     on a pick, an outside click or Escape. Future costumes join
+     this same list as extra .costume-opt buttons. */
+  .stage-bar .costume-pick{flex:1 1 auto;display:flex;position:relative}
+  .stage-bar .costume-pick>button{flex:1 1 auto}
+  .costume-menu{position:absolute;left:0;bottom:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:6px;min-width:220px;background:var(--panel);border:1px solid var(--bronze);border-radius:10px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .costume-menu[hidden]{display:none}
+  .costume-menu .costume-opt{text-align:left;flex:none}
+  .costume-menu .costume-opt.sel{border-color:var(--bronze);box-shadow:inset 0 0 0 1px var(--bronze);font-weight:700}
+  .war-bar .war-exit{margin-top:6px}
   .stage-bar .taunt-btn{background:linear-gradient(165deg,#f4d67e,#dfa92f);color:#241a05;border-color:#8a6a1f;font-weight:700;white-space:nowrap;min-width:7.25rem}
   .stage-bar .taunt-btn:disabled{opacity:.55;cursor:default;color:#241a05;-webkit-text-fill-color:#241a05}
   /* The Taunt button fidgets while it is ready — a little wiggle every
@@ -254,6 +267,18 @@
   .war-speed .btn-row{margin:0}
   .war-abandon{position:relative;z-index:30}
   .war-abandon .btn{position:relative;z-index:31;pointer-events:auto}
+  /* The WAR control bar (speed + Abandon WAR) lives in this persistent
+     element under the board, OUTSIDE the re-rendered panel: during a
+     war the panel's innerHTML is rebuilt on every AI step, and a
+     button replaced or shifted by that rebuild ate presses and read
+     as "covered" while the AI was thinking. renderWarBar rebuilds this bar only when its
+     contents actually change (phase / speed / pace rights), so the
+     buttons are the same DOM nodes, in the same place, for the whole
+     war — clickable through every thinking pause and re-render. */
+  .war-bar{margin-top:8px;background:var(--panel);border:1px solid var(--card-bronze);border-radius:10px;padding:10px 12px;position:relative;z-index:30}
+  .war-bar[hidden]{display:none}
+  .war-bar .war-speed{margin:0}
+  .war-bar .war-abandon{margin-top:8px}
   .online-status{font-size:.88rem;color:var(--muted);margin:8px 0}
   .online-status.ok{color:#2e7d46}
   .online-status.bad{color:var(--atk)}
@@ -551,6 +576,13 @@
           <button class="btn" id="btnRotLock" type="button" aria-pressed="false">Rotation Lock: Off</button>
           <button class="btn" id="btnZoomOut" type="button">Zoom out</button>
           <button class="btn" id="btnZoomIn" type="button">Zoom in</button>
+          <span class="costume-pick">
+            <button class="btn" id="btnCostume" type="button" aria-haspopup="true" aria-expanded="false">Army Costumes: Default</button>
+            <span class="costume-menu" id="costumeMenu" role="menu" hidden>
+              <button class="btn costume-opt sel" type="button" data-costume="default" role="menuitemradio" aria-checked="true">Default</button>
+              <button class="btn costume-opt" type="button" data-costume="christmas" role="menuitemradio" aria-checked="false">Christmas — Santa hats</button>
+            </span>
+          </span>
         </div>
         <div class="field-bar">
           <label for="seasonSel">Season
@@ -593,6 +625,7 @@
       </div>
       <section class="battle-result" id="battle-result" hidden aria-label="Battle result"></section>
       <div class="deploy-dock" id="deploy-dock" hidden></div>
+      <div class="war-bar" id="war-bar" hidden></div>
       <div class="legend">
         <h3>Symbols</h3>
         <div class="sym-row">
@@ -730,7 +763,7 @@
         <p><strong>Make it yours:</strong> Combine styles — start Defensive and turn Aggressive, or hold Reactive then set a Bait Trap to finish.</p>
 
         <h3>WAR — AI vs AI</h3>
-        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. A <strong>War speed</strong> control (1×–6×) sits with the war's status while it runs — 1× is the normal thinking pace, and the higher steps divide the pauses and the action down when you want the war over faster; online, the host sets the pace for both screens. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game.</p>
+        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. A <strong>War speed</strong> control (1×–4×) sits with the war's status while it runs — 1× is the normal thinking pace, and the higher steps divide the pauses and the action down when you want the war over faster; online, the host sets the pace for both screens. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game.</p>
 
         <h3>7. The Spirit of Conquest</h3>
         <p class="spirit">Conquest is a game of tactical command and strategic planning. The deployment phase is the first test of a commander's ability. Every placement reveals an intention. Every formation creates opportunities. Every opening can become a trap.</p>
@@ -2798,7 +2831,7 @@
         lastWinner: null,   // 0 | 1 | -1 (draw) once a war has finished
         recorded: true,     // whether the current result has been noted
         thinking: false,    // a WAR AI is in its thinking pause right now
-        speed: 1,           // WAR fast-forward: 1 | 2 | 4 | 6 — 1× is the normal thinking pace, unchanged; online, the host's pick governs both screens
+        speed: 1,           // WAR fast-forward: 1 | 2 | 4 — 1× is the normal thinking pace, unchanged; online, the host's pick governs both screens (a legacy 6 is clamped to 4 wherever one is read — see warSpeed)
         style: { 0: "balance", 1: "balance" },     // each AI's current playstyle
         styleTurns: { 0: 0, 1: 0 },                // battle turns each AI has taken
         stylesAnnounced: false
@@ -2872,17 +2905,18 @@
       }
       /* WAR fast-forward: 1× is the normal pace — exactly the thinking
          pauses WAR has always run at (deployment 1700ms, battle
-         2100ms). 2× / 4× / 6× divide those pauses and the move/attack
+         2100ms). 2× / 4× divide those pauses and the move/attack
          animation pacing (see the animation clock in the 3D script)
          by the step, so a full war can be watched through much faster
          — Ye's reason: "if we want money faster". Solo, the player
          sets it; online, the HOST alone sets it and the guest's screen
          follows (the speed rides along in the synced state). */
-      function warSpeed() { return [1, 2, 4, 6].indexOf(BET.speed) >= 0 ? BET.speed : 1; }
+      function warSpeed() { if (BET.speed === 6) BET.speed = 4; return [1, 2, 4].indexOf(BET.speed) >= 0 ? BET.speed : 1; }
       function setWarSpeed(n) {
         if (!isWarMode()) return;
         if (S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host")) return; // online: the host alone sets the pace
-        if ([1, 2, 4, 6].indexOf(n) < 0) n = 1;
+        if (n === 6) n = 4; // 6× no longer exists — a stale request for it lands on the fastest remaining pace
+        if ([1, 2, 4].indexOf(n) < 0) n = 1;
         BET.speed = n;
         // Immediate effect: a thinking pause already counting down is
         // restarted at the new pace instead of finishing at the old.
@@ -2894,7 +2928,7 @@
         if (!isWarMode()) return "";
         var guest = S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host");
         var cur = warSpeed(), h = '<div class="war-speed"><span class="war-speed-label">War speed</span><div class="btn-row">';
-        [1, 2, 4, 6].forEach(function (n) {
+        [1, 2, 4].forEach(function (n) {
           h += '<button class="btn' + (n === cur ? " primary" : "") + '" data-act="war-speed" data-v="' + n + '"' + (guest ? " disabled" : "") + ">" + n + "×</button>";
         });
         h += "</div>";
@@ -3342,6 +3376,7 @@
         renderPanel();
         paintTauntBtn();
         renderDeployDock();
+        renderWarBar();
         renderBoardTurn();
         scheduleAI();
         audioEvents();
@@ -3647,6 +3682,43 @@
             return '<button class="pool-btn p' + p + (S.deployType === t ? " selected" : "") + '" data-act="type" data-v="' + t + '"' + (left === 0 ? " disabled" : "") + ">" +
               POOL_ICONS[t] + typeName(p, t) + '<span class="count">× ' + left + " left</span></button>";
           }).join("") + "</div>";
+      }
+
+      /* The WAR control bar — War speed buttons + Abandon WAR — is
+         rendered into its own persistent element under the board
+         (#war-bar), never into the panel. renderPanel rebuilds the
+         panel's innerHTML on every render, and during a war renders
+         land on every AI step: a speed or Abandon button replaced —
+         or shifted by a heartbeat — between the player's press and
+         its release never delivered its click, which at the fastest
+         pace (a step every ~half second) read as the controls being intermittently
+         "covered" while the AI was thinking, and could strand a war
+         running to turn 100. This bar is rebuilt ONLY when its
+         signature changes — the war phase, the current speed, or
+         who may set the pace — so through every thinking pause and
+         panel re-render the buttons stay the same DOM nodes in the
+         same place, taking presses (press-to-fire included, via the
+         shared pressAct binding) and clicks alike. */
+      var warBarSig = "";
+      function renderWarBar() {
+        var el = document.getElementById("war-bar");
+        if (!el) return;
+        // The bar lives for the whole life of a war — toss, opening
+        // choice, deployment, battle and the result screen — because
+        // it carries the Exit WAR control, the player's guaranteed
+        // one-click route back to the main menu from anywhere in
+        // WAR mode. The speed buttons and Abandon WAR join it for
+        // the deployment and battle, the phases they act on.
+        var show = isWarMode() && !!BET.active && (S.phase === "toss" || S.phase === "choice" || S.phase === "deploy" || S.phase === "battle" || S.phase === "over");
+        var guest = S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host");
+        var sig = show ? (S.phase + "|" + warSpeed() + "|" + (guest ? "guest" : "host")) : "";
+        if (sig === warBarSig) return; // nothing the bar shows has changed — its buttons stand untouched
+        warBarSig = sig;
+        if (!show) { el.hidden = true; el.innerHTML = ""; return; }
+        var inWar = (S.phase === "deploy" || S.phase === "battle");
+        el.innerHTML = (inWar ? warSpeedHtml() + '<div class="btn-row war-abandon"><button class="btn danger" data-act="restart">Abandon WAR</button></div>' : "")
+          + '<div class="btn-row war-exit"><button class="btn" data-act="exit-war">Exit WAR — main menu</button></div>';
+        el.hidden = false;
       }
 
       /* ================= Sound event watchers =================
@@ -4216,8 +4288,9 @@
             h += '<h2 style="margin-top:16px;">WAR</h2>';
             h += '<button class="choice-card' + (S.mode === "bet" ? " selected" : "") + '" data-act="war-scope" data-v="bet"' + (NET.role ? " disabled" : "") + '><strong>Solo WAR</strong><span>On this device: pick your army and watch the two AIs go to war.</span>' + (NET.role ? '<span class="pick-tag">Leave the room for solo</span>' : S.mode === "bet" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
             h += '<button class="choice-card' + (S.mode === "betonline" ? " selected" : "") + '" data-act="war-scope" data-v="betonline"><strong>Online WAR</strong><span>Two players, two devices: each of you sends an AI army into the same war and watches it live.</span>' + (S.mode === "betonline" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
+            h += '<div class="btn-row"><button class="btn" data-act="exit-war">Exit WAR — main menu</button></div>';
             if (S.mode === "bet") {
-              h += "<p>Two AI armies — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole war while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI shifts between Aggressive, Defensive, Baiting and Balanced as the war develops, so no two wars run alike. Pick your army, throw taunts at the enemy with the Taunt button, set the War speed (1×–6×) while it runs if you want it faster, and study the best Conquest there is.</p>";
+              h += "<p>Two AI armies — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole war while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI shifts between Aggressive, Defensive, Baiting and Balanced as the war develops, so no two wars run alike. Pick your army, throw taunts at the enemy with the Taunt button, set the War speed (1×–4×) while it runs if you want it faster, and study the best Conquest there is.</p>";
               [0, 1].forEach(function (f) {
                 var selB = BET.pick === f;
                 h += '<button class="choice-card' + (selB ? " selected" : "") + '" data-act="war-pick" data-v="' + f + '">' +
@@ -4329,15 +4402,13 @@
           if (S.mode === "1p" && p === aiFaction()) h += '<div class="ai-note">The AI is deploying its units… watch the board.</div>';
           if (S.mode === "online" && p !== myFaction()) h += '<div class="ai-note">Your opponent is deploying — their placements appear on the board as they make them.</div>';
           if (isWarMode()) h += '<div class="ai-note">' + warStatusLine() + "</div>";
-          if (isWarMode()) h += warSpeedHtml();
+          // WAR speed + Abandon WAR live in the persistent war bar under the board (renderWarBar) — never in this panel, whose innerHTML is rebuilt on every render.
           // There is exactly ONE unit picker: the dock directly below
           // the board. The panel used to carry a second identical set
           // of unit buttons — pure duplication, and on a phone a long
           // scroll away from the squares being filled. It now just
           // points at the dock and keeps the deploy controls.
-          if (isWarMode()) {
-            h += '<div class="btn-row war-abandon"><button class="btn danger" data-act="restart">Abandon WAR</button></div>';
-          } else {
+          if (!isWarMode()) {
           h += '<p class="small muted">Pick your units in the strip directly below the board — choose a unit there, then tap a square on the board to place it.</p>';
           h += '<div class="btn-row"><button class="btn" data-act="undo"' + (S.placedStack.length ? "" : " disabled") + ">Undo placement</button></div>";
           if (openingChangeable()) h += '<div class="btn-row"><button class="btn" data-act="back-choice">&#8592; Change opening — Deploy First / Second</button></div>';
@@ -4358,8 +4429,7 @@
           if (S.mode === "online" && bp !== myFaction()) h += '<div class="ai-note">Waiting for your opponent\'s move — it will appear on the board and in the battle log.</div>';
           if (isWarMode()) {
             h += '<div class="ai-note">' + warStatusLine() + "</div>";
-            h += warSpeedHtml();
-            h += '<div class="btn-row war-abandon"><button class="btn danger" data-act="restart">Abandon WAR</button></div>';
+            // WAR speed + Abandon WAR live in the persistent war bar under the board (renderWarBar) — never in this panel, whose innerHTML is rebuilt on every render.
           } else if (S.selected !== null) {
             var su = S.board[S.selected];
             if (su) {
@@ -5823,7 +5893,7 @@
         st.flipping = !!st.flipping;
         st.surrenderArmed = !!st.surrenderArmed;
         if (st.surrenderPhase !== "deploy" && st.surrenderPhase !== "battle") st.surrenderPhase = null;
-        st.warSpeed = [1, 2, 4, 6].indexOf(st.warSpeed) >= 0 ? st.warSpeed : 1;
+        st.warSpeed = st.warSpeed === 6 ? 4 : ([1, 2, 4].indexOf(st.warSpeed) >= 0 ? st.warSpeed : 1); // a peer still sending the removed 6× is clamped to 4×
         st.aiThinking = !!st.aiThinking;
         return st;
       }
@@ -5842,7 +5912,7 @@
           : (st.mode === "betonline" ? "betonline" : "online");
         // Online WAR: the host's speed governs both screens — the
         // guest's copy of the pace follows the host's selected speed.
-        if (S.mode === "betonline" && [1, 2, 4, 6].indexOf(st.warSpeed) >= 0) BET.speed = st.warSpeed;
+        if (S.mode === "betonline" && [1, 2, 4].indexOf(st.warSpeed) >= 0) BET.speed = st.warSpeed;
         render();
         NET.applying = false;
       }
@@ -5885,7 +5955,7 @@
           var keepModeR = S.mode === "betonline" ? "betonline" : "online";
           S = freshState(); S.mode = keepModeR; S.boardTheme = keepThemeR || "battlefield"; BET.active = null;
           if (typeof resetCamera === "function") resetCamera(); // the host restarted — this screen's framing resets with the game
-          deployCursor = 0; deployCursorShown = false;
+          deployCursor = 90; deployCursorShown = true; // cursor back on A1, ring showing, for the new game
           render();
           NET.applying = false;
         } else if (env.type === "taunt") {
@@ -6299,7 +6369,7 @@
         // this is where the camera framing resets: no zoom or angle
         // from the previous game carries into the next one.
         if (typeof resetCamera === "function") resetCamera();
-        deployCursor = 0; deployCursorShown = false; // every new game starts its placement cursor on the first square, hidden until the keyboard drives it
+        deployCursor = 90; deployCursorShown = true; // every new game starts its placement cursor on A1, ring showing from the start of deployment
         S.phase = "toss";
         log(who(S.playerFaction[0]) + " vs " + who(S.playerFaction[1]) + " — " + playerLabel(callerFaction()) + " calls the coin toss.");
         render();
@@ -6334,7 +6404,7 @@
         S = freshState();
         S.mode = target;
         S.boardTheme = keepTheme || "battlefield";
-        deployCursor = 0; deployCursorShown = false;
+        deployCursor = 90; deployCursorShown = true; // cursor back on A1, ring showing, for the new game
         if (typeof resetCamera === "function") resetCamera();
         render();
       }
@@ -6342,7 +6412,7 @@
       /* The WAR speed buttons and the Abandon WAR button fire on
          PRESS (see pressAct below): during a WAR the panel is
          rebuilt by render() on every AI step, and a button replaced
-         between press and release never delivers its click — a 6×
+         between press and release never delivers its click — a speed
          press that "didn't stick" and an Abandon button that felt
          covered were both this. The timestamp map lets panelClick
          swallow the trailing click of a press it already served,
@@ -6350,6 +6420,17 @@
          works through the plain click. */
       var pressActAt = {};
       var panelClickGuardUntil = 0;
+      /* The teardown guard is a wall-clock window (see
+         teardownPreviousGame): on a clock that barely advances — a
+         throttled background tab, a coarse device timer — 350ms can
+         stretch on and on, and every guarded setup action (mode,
+         faction, WAR start…) would stay blocked long after the
+         teardown. A fresh physical press is unambiguous new intent,
+         so any pointerdown lifts the guard early: the trailing
+         click of the teardown press itself arrives with no
+         pointerdown in between and is still swallowed, exactly as
+         before, and on a healthy clock nothing changes at all. */
+      document.addEventListener("pointerdown", function () { panelClickGuardUntil = 0; }, true);
       /* The game-instance acts: the buttons that end one game or
          start another. After a teardown (below) the panel is rebuilt
          under the player's finger, and the trailing click of the
@@ -6359,7 +6440,7 @@
          stack. For a short window after a teardown, clicks on these
          acts are ignored; deliberate presses (the press-to-fire
          path) and every other act are unaffected. */
-      var INSTANCE_ACTS = { restart: 1, "war-start": 1, mode: 1, "war-scope": 1, "war-pick": 1, "war-faction": 1, faction: 1, "room-mode": 1, "create-room": 1 };
+      var INSTANCE_ACTS = { restart: 1, "exit-war": 1, "war-start": 1, mode: 1, "war-scope": 1, "war-pick": 1, "war-faction": 1, faction: 1, "room-mode": 1, "create-room": 1 };
       /* One teardown for every way a game ends or is replaced —
          Abandon WAR, Play again, a room-mode switch: the AI clock
          stops, the WAR state resets, and the 3D field drops the old
@@ -6376,12 +6457,41 @@
         if (typeof resetFieldTransient === "function") resetFieldTransient();
         panelClickGuardUntil = Date.now() + 350;
       }
+      /* Exit WAR — the player's always-available route out of WAR
+         mode, back to the main menu (the mode-selection setup
+         screen). It is deliberately distinct from Abandon WAR (the
+         restart action), which ends a war but stays in WAR mode on
+         its setup screen; Exit WAR leaves the mode entirely. Every
+         exit point — the WAR setup screen, the persistent war bar
+         during a war, and the result screen — calls this one
+         function, and it runs the same single-instance teardown as
+         the restart flow (teardownPreviousGame: AI timer stopped,
+         WAR state cleared, the field's transient life reset), so
+         nothing of the war keeps running or rendering underneath
+         the menu. An online WAR's room is left properly on the way
+         out (goodbye + disconnect, via leaveRoom). The fresh state
+         that replaces the war is the plain main-menu state —
+         default mode, setup phase — so no WAR panel, war bar or
+         outcome card can linger. Safe to press twice: once the mode
+         is no longer WAR, it simply returns. */
+      function exitWarToMenu() {
+        if (!isWarMode()) return;
+        var keepTheme = S.boardTheme;
+        var inRoom = typeof NET !== "undefined" && NET.role;
+        teardownPreviousGame();
+        if (inRoom) leaveRoom();
+        S = freshState();
+        S.mode = "2p";
+        S.boardTheme = keepTheme || "battlefield";
+        if (typeof resetCamera === "function") resetCamera();
+        render();
+      }
       function panelClick(e) {
         var btn = e.target.closest("[data-act]");
         if (!btn || btn.disabled) return;
         var act = btn.getAttribute("data-act"), v = btn.getAttribute("data-v");
         if (!e.__fromPress && INSTANCE_ACTS[act] && Date.now() < panelClickGuardUntil) return; // the trailing click of the press that just tore a game down — see teardownPreviousGame
-        if ((act === "war-speed" || act === "restart") && !e.__fromPress) {
+        if ((act === "war-speed" || act === "restart" || act === "exit-war") && !e.__fromPress) {
           var pressKey = act + "|" + (v || "");
           if (pressActAt[pressKey] && (Date.now() - pressActAt[pressKey]) < 500) { delete pressActAt[pressKey]; return; }
         }
@@ -6462,7 +6572,15 @@
              asked to confirm the camera still frames the deployment
              area (it repairs only a genuinely lost view). */
           var typeScrollY = window.scrollY || window.pageYOffset || 0;
+          /* A dock pick must never change the zoom: the camera
+             distance is pinned across the selection, so whatever
+             the re-render churns around it, the player keeps
+             exactly the framing they had when they tapped. */
+          var keepCamDist = (typeof camDist !== "undefined") ? camDist : null;
+          var keepCamTargetDist = (typeof camTargetDist !== "undefined") ? camTargetDist : null;
           render();
+          if (keepCamDist !== null && typeof camDist !== "undefined") camDist = keepCamDist;
+          if (keepCamTargetDist !== null && typeof camTargetDist !== "undefined") camTargetDist = keepCamTargetDist;
           if (typeof ensureBoardFraming === "function") ensureBoardFraming();
           if (Math.abs((window.scrollY || window.pageYOffset || 0) - typeScrollY) > 2) window.scrollTo(0, typeScrollY);
         }
@@ -6542,6 +6660,9 @@
         }
         else if (act === "war-speed") {
           setWarSpeed(parseInt(v, 10) || 1);
+        }
+        else if (act === "exit-war") {
+          exitWarToMenu();
         }
         else if (act === "restart") {
           // Rematch memory: the setup choices carry over — mode,
@@ -6693,9 +6814,9 @@
          human deployment is live, the arrow keys belong to the cursor
          — the 3D script's camera handler stands down for them (the
          view buttons still rotate the camera). */
-      var deployCursor = 0;
+      var deployCursor = 90; // A1 — coord(): index 90 is file A, rank 1. Every game starts the placement cursor on this same predictable square (it used to start wherever an earlier session or a stray hover left it, which read as "somewhere near the middle")
       var deployPlaceAdvance = false; // set by the keydown handler around a keyboard Enter/Space placement: only then does onCell step the cursor on to the next empty square (see onCell)
-      var deployCursorShown = false; // the gold placement ring is only drawn once the player actually drives the cursor with the keyboard — a tap player must never see a stray ring sitting on an empty square
+      var deployCursorShown = true; // the gold placement ring is drawn from the very start of deployment, sitting on A1, so the player can see exactly where the cursor is before touching a key
       function fixDeployCursor() {
         if (deployCursor === null) return;
         for (var n = 0; n < CELLS; n++) {
@@ -6744,10 +6865,29 @@
         }
       });
 
+      /* Focus hygiene: a pointer click leaves focus sitting on the
+         button it pressed, and a later Enter then re-fires THAT
+         button (the browser's own button activation) instead of
+         placing the selected unit — the keyboard handler above
+         deliberately stands aside for focused buttons, because
+         Tab + Enter on the dock is how keyboard players pick unit
+         types. So a pointer-driven click (detail > 0; a keyboard
+         activation reports detail 0 and keeps its focus) hands
+         focus back to the page when it completes: Enter and Space
+         belong to placement again, while Tab still walks every
+         button exactly as before. */
+      document.addEventListener("click", function (e) {
+        if (!e.detail) return; // keyboard-activated click — the button keeps focus, Tab flow undisturbed
+        var btn = e.target && e.target.closest ? e.target.closest("button") : null;
+        if (btn && document.activeElement === btn) btn.blur();
+      });
+
       panelEl.addEventListener("click", panelClick);
 
       var deployDockEl = document.getElementById("deploy-dock");
       if (deployDockEl) deployDockEl.addEventListener("click", panelClick);
+      var warBarEl = document.getElementById("war-bar");
+      if (warBarEl) warBarEl.addEventListener("click", panelClick);
       var victoryEl = document.getElementById("victory-overlay");
       if (victoryEl) victoryEl.addEventListener("click", panelClick);
       var coinOverlayEl = document.getElementById("coin-overlay");
@@ -6768,7 +6908,7 @@
         pressActAt[btn.getAttribute("data-act") + "|" + (btn.getAttribute("data-v") || "")] = Date.now();
         panelClick({ target: btn, __fromPress: true, preventDefault: function () {} });
       }
-      [panelEl, deployDockEl, victoryEl, coinOverlayEl, victoryRestoreEl, battleResultEl].forEach(function (el) {
+      [panelEl, deployDockEl, warBarEl, victoryEl, coinOverlayEl, victoryRestoreEl, battleResultEl].forEach(function (el) {
         if (el) el.addEventListener("pointerdown", pressAct);
       });
 
@@ -6794,6 +6934,22 @@ var renderer, scene, camera, raycaster, pointerV;
    get a gentler render-resolution cap and cheaper shadows; CQ_PR is the
    live pixel ratio the frame loop adapts up and down to hold frame rate. */
 var CQ_COARSE=false, CQ_PR=1, CQ_PR_CAP=2;
+/* Adaptive shadow quality, driven by the same frame-time watch as
+   the pixel ratio (see frame()): tier 0 is the full shadow map,
+   tier 1 halves it, tiers 2–3 quarter it and refresh it every 2nd
+   / 4th frame instead of every frame. Tiers only ever engage on a
+   machine that is demonstrably struggling, and they unwind again
+   when headroom returns — strong hardware never leaves tier 0, so
+   the game's look there is exactly as authored. */
+var CQ_SHADOW_TIER=0;
+function setShadowTier(tier){
+  CQ_SHADOW_TIER=tier;
+  if(typeof env==="undefined"||!env||!env.sun||!env.sun.shadow)return;
+  var base=CQ_COARSE?1024:2048;
+  var size=tier<=0?base:(tier===1?Math.max(256,Math.floor(base/2)):Math.max(128,Math.floor(base/4)));
+  var sh=env.sun.shadow;
+  if(sh.mapSize.x!==size){ sh.mapSize.set(size,size); if(sh.map){ try{sh.map.dispose();}catch(e){} sh.map=null; } }
+}
 var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null;
 var pickCam=null; // camera snapshot taken at pointerdown — see pick()
 var renderCam=null; // the camera that produced the frame currently on screen, refreshed after every render
@@ -6822,13 +6978,13 @@ var camAngle=0, camTargetAngle=0, camTop=false, dragStartAngle=0, dragRotating=f
 var camLocked=false; // Rotation Lock: when true, rotate buttons / drag-to-rotate / arrow keys are ignored; preset views & zoom still work
 /* Animation clock: move / attack / death animations run on animT,
    which advances with the frame clock — except in a WAR match, where
-   it advances at the WAR fast-forward speed (1×–6×), so speeding the
+   it advances at the WAR fast-forward speed (1×–4×), so speeding the
    war up speeds the action on the board as well as the AIs' thinking
    pauses. Idle life (breathing, look-arounds, weather, crows) stays
    on env.t and is never sped up, in any mode. Outside WAR the rate
    is 1 and animT tracks env.t exactly, so nothing else changes. */
 var animT=0;
-function warAnimRate(){ return (typeof S!=="undefined"&&S&&(S.mode==="bet"||S.mode==="betonline")&&typeof BET!=="undefined"&&BET&&[1,2,4,6].indexOf(BET.speed)>=0)?BET.speed:1; }
+function warAnimRate(){ if(typeof S==="undefined"||!S||(S.mode!=="bet"&&S.mode!=="betonline")||typeof BET==="undefined"||!BET)return 1; if(BET.speed===6)BET.speed=4; return [1,2,4].indexOf(BET.speed)>=0?BET.speed:1; }
 function animNow(){ return animT; }
 /* Default framing reset — called whenever a new game starts (see
    startToss, the restart handler and the online reset handler in the
@@ -7195,7 +7351,7 @@ function buildWarrior(p){
   g.add(cyl(0.15,0.17,0.06,steelD,0,0.86,0,18)); // gorget
   var headG=new THREE.Group(); headG.position.set(0,0.96,0);
   headG.add(sph(0.198,skin,0,0,0.01));
-  headG.add(domedHelm(steel,gold,main));
+  var helmW=domedHelm(steel,gold,main); helmW.userData.headgear=true; headG.add(helmW);
   g.add(headG);
   var armR=armPivot(1,steel,{spike:true}), armL=armPivot(-1,steel,{spike:true});
   armR.rotation.z=-0.22; armL.rotation.z=0.32; armL.rotation.x=-0.32;
@@ -7224,10 +7380,10 @@ function buildSkeletonWarrior(p){
   var armL=boneArm(-0.28,0.05,0.38); armL.position.y=0.82; g.add(armL);
   var headG=new THREE.Group(); headG.position.set(0,0.98,0.01);
   var sk=makeSkull(0xffffff); sk.scale.setScalar(1.28); headG.add(sk);
-  headG.add(cyl(0.21,0.22,0.055,rust,0,0.05,0,22)); // rusted circlet worn low like a crown
-  headG.add(cone(0.024,0.12,rust,0,0.26,-0.01));
-  var spkL=cone(0.020,0.10,rust,-0.12,0.225,0.01); spkL.rotation.z=0.35; headG.add(spkL);
-  var spkR=cone(0.020,0.10,rust,0.12,0.225,0.01); spkR.rotation.z=-0.35; headG.add(spkR);
+  var circ=cyl(0.21,0.22,0.055,rust,0,0.05,0,22); circ.userData.headgear=true; headG.add(circ); // rusted circlet worn low like a crown
+  var spk0=cone(0.024,0.12,rust,0,0.26,-0.01); spk0.userData.headgear=true; headG.add(spk0);
+  var spkL=cone(0.020,0.10,rust,-0.12,0.225,0.01); spkL.rotation.z=0.35; spkL.userData.headgear=true; headG.add(spkL);
+  var spkR=cone(0.020,0.10,rust,0.12,0.225,0.01); spkR.rotation.z=-0.35; spkR.userData.headgear=true; headG.add(spkR);
   g.add(headG);
   var spear=makeSpear(true); spear.scale.setScalar(0.88); spear.position.set(0.32,0.40,0.05); spear.rotation.x=-0.10; g.add(spear);
   spear.userData.rest={px:0.32,py:0.40,pz:0.05,rx:-0.10,ry:0,rz:0};
@@ -7273,7 +7429,7 @@ function buildCavalry(p){
   g.add(box(0.15,0.28,0.018,main,0,1.04,0.145,0.6)); g.add(box(0.045,0.28,0.02,gold,0,1.04,0.147,0.3,0.6));
   var kHead=new THREE.Group(); kHead.position.set(0,1.32,-0.02);
   kHead.add(sph(0.185,0xe0a068,0,0,0.01));
-  var helm=domedHelm(steel,gold,main); helm.scale.setScalar(0.95); kHead.add(helm);
+  var helm=domedHelm(steel,gold,main); helm.scale.setScalar(0.95); helm.userData.headgear=true; kHead.add(helm);
   g.add(kHead);
   var armR=armPivot(1,steel,{spike:true}); armR.position.set(0.24,1.16,0.02); armR.scale.set(0.88,0.88,0.88); armR.rotation.z=-0.5; armR.rotation.x=-0.5; g.add(armR);
   var lance=makeLance(false); lance.scale.setScalar(0.9); lance.position.set(0,-0.20,0.16); lance.rotation.x=1.15; armR.userData.fore.add(lance);
@@ -7315,8 +7471,8 @@ function buildSkeletonCavalry(p){
   var armL=boneArm(-0.25,0.03,0.4); armL.position.y=1.14; g.add(armL);
   var kHead=new THREE.Group(); kHead.position.set(0,1.34,-0.01);
   var ksk=makeSkull(0xffffff); ksk.scale.setScalar(1.22); kHead.add(ksk);
-  kHead.add(cyl(0.205,0.215,0.12,rust,0,0.13,0,20));
-  kHead.add(cone(0.022,0.11,rust,0,0.25,0));
+  var kCirc=cyl(0.205,0.215,0.12,rust,0,0.13,0,20); kCirc.userData.headgear=true; kHead.add(kCirc);
+  var kSpk=cone(0.022,0.11,rust,0,0.25,0); kSpk.userData.headgear=true; kHead.add(kSpk);
   g.add(kHead);
   var lance=makeLance(true); lance.scale.setScalar(0.9); lance.position.set(0.30,1.08,0.20); lance.rotation.x=1.15; lance.userData.rest={px:0.30,py:1.08,pz:0.20,rx:1.15,ry:0,rz:0}; g.add(lance);
   var sh=makeShield(0x17171a,bone,false); sh.scale.set(0.8,0.8,0.8); sh.position.set(-0.29,1.08,0.08); sh.rotation.y=0.3; g.add(sh);
@@ -7336,9 +7492,9 @@ function buildRifleman(p){
   var headG=new THREE.Group(); headG.position.set(0,0.99,0);
   headG.add(sph(0.19,skin,0,0,0.01));
   headG.add(ell(0.175,0x2a1e12,0,-0.05,0.025,1,0.60,0.95)); // jaw wrap
-  headG.add(ell(0.205,steel,0,0.075,0,1.05,0.60,1.05)); // morion dome
-  headG.add(cyl(0.27,0.27,0.024,steel,0,0.03,0.015,22)); // wide round brim — the rifleman's instant read
-  headG.add(cone(0.07,0.09,steel,0,0.185,0));
+  var mDome=ell(0.205,steel,0,0.075,0,1.05,0.60,1.05); mDome.userData.headgear=true; headG.add(mDome); // morion dome
+  var mBrim=cyl(0.27,0.27,0.024,steel,0,0.03,0.015,22); mBrim.userData.headgear=true; headG.add(mBrim); // wide round brim — the rifleman's instant read
+  var mTip=cone(0.07,0.09,steel,0,0.185,0); mTip.userData.headgear=true; headG.add(mTip);
   headG.add(glowDot(0.02,0xff3a14,-0.06,0.005,0.175)); headG.add(glowDot(0.02,0xff3a14,0.06,0.005,0.175));
   g.add(headG);
   var armR=armPivot(1,main,{pauldron:steel,fore:main}), armL=armPivot(-1,main,{pauldron:steel,fore:main});
@@ -7359,9 +7515,9 @@ function buildSkeletonRifleman(p){
   g.add(ell(0.145,0x35353a,0,0.66,-0.18,1.0,1.2,0.55)); // pack
   var headG=new THREE.Group(); headG.position.set(0,1.01,0.01);
   var sk=makeSkull(0xffffff); sk.scale.setScalar(1.24); headG.add(sk);
-  headG.add(ell(0.215,0x232327,0,0.13,0,1.06,0.58,1.06)); // black morion dome
-  headG.add(cyl(0.26,0.26,0.024,0x232327,0,0.075,0.01,22));
-  headG.add(cone(0.065,0.085,0x232327,0,0.27,0));
+  var sDome=ell(0.215,0x232327,0,0.13,0,1.06,0.58,1.06); sDome.userData.headgear=true; headG.add(sDome); // black morion dome
+  var sBrim=cyl(0.26,0.26,0.024,0x232327,0,0.075,0.01,22); sBrim.userData.headgear=true; headG.add(sBrim);
+  var sTip=cone(0.065,0.085,0x232327,0,0.27,0); sTip.userData.headgear=true; headG.add(sTip);
   g.add(headG);
   var armR=boneArm(0.26,0.07,-0.5); armR.position.y=0.82; armR.rotation.x=-0.55; g.add(armR);
   var armL=boneArm(-0.26,0.04,0.45); armL.position.y=0.82; armL.rotation.x=-0.7; g.add(armL);
@@ -7380,8 +7536,8 @@ function buildDisruptor(p){
   var headG=new THREE.Group(); headG.position.set(0,1.02,0);
   if(p===1){ var dsk=makeSkull(0xffffff); dsk.scale.setScalar(1.2); headG.add(dsk); }
   else { headG.add(sph(0.185,skin,0,0,0.02)); headG.add(ell(0.165,0x2e2015,0,-0.05,0.025,1,0.6,0.95)); }
-  var hood=cone(0.26,0.42,dark,0,0.10,-0.03,16); hood.scale.z=0.94; headG.add(hood); // a deep smooth hood
-  for(var thn=0;thn<3;thn++){ var thc=cone(0.024,0.15,0x1c1f24,-0.10+thn*0.10,0.33,-0.02); thc.rotation.z=(1-thn)*0.35; headG.add(thc); }
+  var hood=cone(0.26,0.42,dark,0,0.10,-0.03,16); hood.scale.z=0.94; hood.userData.headgear=true; headG.add(hood); // a deep smooth hood
+  for(var thn=0;thn<3;thn++){ var thc=cone(0.024,0.15,0x1c1f24,-0.10+thn*0.10,0.33,-0.02); thc.rotation.z=(1-thn)*0.35; thc.userData.headgear=true; headG.add(thc); }
   if(p!==1){ headG.add(glowDot(0.019,0xff3a14,-0.058,0.005,0.17)); headG.add(glowDot(0.019,0xff3a14,0.058,0.005,0.17)); }
   g.add(headG);
   if(p===1){ var aR=boneArm(0.23,0.08,-0.9); aR.position.y=0.80; aR.rotation.x=-1.05; g.add(aR);
@@ -7421,7 +7577,7 @@ function buildSpy(p){
   var headG=new THREE.Group(); headG.position.set(0,0.80,0.11);
   if(p===1){ var sk=makeSkull(0xffffff); sk.scale.setScalar(1.15); headG.add(sk); }
   else { headG.add(sph(0.185,skin,0,0,0.02)); headG.add(ell(0.165,hoodCol,0,-0.05,0.025,1,0.62,0.95)); }
-  var hood=cone(0.245,0.38,hoodCol,0,0.085,-0.03,16); hood.scale.z=0.94; headG.add(hood);
+  var hood=cone(0.245,0.38,hoodCol,0,0.085,-0.03,16); hood.scale.z=0.94; hood.userData.headgear=true; headG.add(hood);
   if(p!==1){ headG.add(glowDot(0.018,0xff3a14,-0.056,0.01,0.165)); headG.add(glowDot(0.018,0xff3a14,0.056,0.01,0.165)); }
   g.add(headG);
   if(p===1){ var aR=boneArm(0.22,0.06,-0.7); aR.position.y=0.66; aR.rotation.x=-0.75; g.add(aR);
@@ -7452,6 +7608,98 @@ function addOutlines(grp){
   });
 }
 var PICK_PROXY_GEO=null, PICK_PROXY_MAT=null;
+/* ===== Army Costumes =====
+   COSTUME is this screen's army costume: "default" (the normal
+   look the game starts in) or "christmas". It is purely visual and
+   entirely local — never synced, never read by any game rule —
+   and switching is a plain visibility swap derived from this one
+   variable, so it is instant, one click each way, repeatable
+   forever, and can never land half-applied: every figure's
+   headgear group and Santa hat are simply shown or hidden to
+   match. In Christmas, each unit's own headgear (tagged
+   userData.headgear by its builder — great helm, morion + brim,
+   hoods, the skeletons' rusted circlets) comes OFF and the Santa
+   hat stands in its place; Default restores the headgear exactly.
+   Future costumes join the picker list alongside these two. */
+var COSTUME="default";
+function roughenGeo(geo,amt,seed){
+  // Cheap surface detail: displace vertices with a smooth noise
+  // that depends only on position, so shared/seam vertices move
+  // together and nothing tears. A few hundred vertices per part —
+  // across all 26 units this is still nothing for a phone GPU —
+  // and the recomputed normals turn the bumps into real shading:
+  // folds in fabric, fluff in fur.
+  var pos=geo.attributes.position, v=new THREE.Vector3();
+  for(var i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i);
+    var n=Math.sin(v.x*46+seed)*Math.cos(v.y*39+seed*1.7)*Math.sin(v.z*46+seed*0.6);
+    var r=Math.sqrt(v.x*v.x+v.z*v.z);
+    if(r>0.001){ var s=1+(n*amt)/r; v.x*=s; v.z*=s; }
+    v.y+=Math.cos(v.x*34+seed)*Math.sin(v.z*30+seed*2.3)*amt*0.5;
+    pos.setXYZ(i,v.x,v.y,v.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function buildSantaHat(){
+  // The classic Santa hat in full detail, built to read clearly
+  // even at normal game zoom: rich red fabric with real folds, a
+  // thick fluffy white fur brim, the cap flopping naturally to one
+  // side, and a round white pom-pom bobble at the tip. The detail
+  // is all vertex displacement on low-segment geometry (see
+  // roughenGeo), so a full board of 26 hats costs almost nothing.
+  // Built with the units' own cel materials (IN_UNIT) so it inks
+  // and shades like every other part of the figure.
+  var hatGrp=new THREE.Group();
+  hatGrp.position.set(0,0.10,0);
+  IN_UNIT=true;
+  // — the fur brim: a plump band with a rolled lower edge, its
+  // silhouette and shading roughened into fluff —
+  var brimGeo=roughenGeo(new THREE.CylinderGeometry(0.230,0.240,0.105,20,2),0.016,3.1);
+  var brim=new THREE.Mesh(brimGeo,mat(0xf6f2e7)); brim.castShadow=true; hatGrp.add(brim);
+  var rollGeo=roughenGeo(new THREE.TorusGeometry(0.222,0.046,8,20),0.013,7.7);
+  var roll=new THREE.Mesh(rollGeo,mat(0xf1ecdd)); roll.rotation.x=Math.PI/2; roll.position.y=-0.028; roll.castShadow=true; hatGrp.add(roll);
+  // — the cap: a cone bent progressively toward its tip so it
+  // flops like cloth instead of standing rigid, with fold ripples
+  // running around it that the cel shading picks up as creases —
+  var capGrp=new THREE.Group(); capGrp.position.set(0,0.03,0); capGrp.rotation.z=-0.38;
+  var capGeo=new THREE.ConeGeometry(0.212,0.40,18,4);
+  var cp=capGeo.attributes.position, cv=new THREE.Vector3();
+  for(var ci=0;ci<cp.count;ci++){
+    cv.fromBufferAttribute(cp,ci);
+    var t=(cv.y+0.20)/0.40; // 0 at the brim, 1 at the tip
+    cv.x+=0.13*t*t; // the flop: the higher the cloth, the further it droops over
+    var th=Math.atan2(cv.z,cv.x), rr=Math.sqrt(cv.x*cv.x+cv.z*cv.z);
+    if(rr>0.001){
+      var fold=1+0.055*Math.sin(th*5+t*2.5)*(1-0.4*t)+0.028*Math.sin(th*9-t*4.0);
+      cv.x*=fold; cv.z*=fold;
+    }
+    cp.setXYZ(ci,cv.x,cv.y,cv.z);
+  }
+  capGeo.computeVertexNormals();
+  var cap=new THREE.Mesh(capGeo,mat(0xc22418)); cap.position.y=0.20; cap.castShadow=true; capGrp.add(cap);
+  // — the pom-pom: a round bobble, fluffed like the brim, sitting
+  // right on the cap's bent tip —
+  var pomGeo=roughenGeo(new THREE.SphereGeometry(0.088,12,10),0.015,5.3);
+  var pom=new THREE.Mesh(pomGeo,mat(0xf7f4ea)); pom.position.set(0.135,0.405,0); pom.castShadow=true; capGrp.add(pom);
+  hatGrp.add(capGrp);
+  IN_UNIT=false;
+  return hatGrp;
+}
+function applyCostume(g){
+  if(!g||!g.userData)return;
+  var xmas=(COSTUME==="christmas");
+  if(g.userData.gearBox)g.userData.gearBox.visible=!xmas;
+  if(g.userData.hat)g.userData.hat.visible=xmas;
+}
+function setCostume(name){
+  COSTUME=(name==="christmas")?"christmas":"default";
+  Object.keys(unitGroups).forEach(function(k){ applyCostume(unitGroups[k]); });
+  var btn=document.getElementById("btnCostume");
+  if(btn)btn.textContent="Army Costumes: "+(COSTUME==="christmas"?"Christmas":"Default");
+  var menu=document.getElementById("costumeMenu");
+  if(menu){ var opts=menu.querySelectorAll(".costume-opt"); for(var i=0;i<opts.length;i++){ var on=opts[i].getAttribute("data-costume")===COSTUME; opts[i].classList.toggle("sel",on); opts[i].setAttribute("aria-checked",on?"true":"false"); } }
+}
 function buildUnit(p,t){
   var g;
   IN_UNIT=true; // unit parts build with flat cel materials (see mat())
@@ -7467,7 +7715,34 @@ function buildUnit(p,t){
      on that unit, not on the occluder or on empty air. */
   var pickBox=new THREE.Box3().setFromObject(g);
   g.userData.topY=(pickBox.max.y>0.5&&pickBox.max.y<3)?pickBox.max.y:1.3;
+  /* Costume fitting (see Army Costumes above): the figure's tagged
+     headgear is gathered into one subgroup of the head — re-parented
+     at the head's own origin, so nothing moves an inch — and the
+     Santa hat is built onto the head. Both ride the head group's own
+     animation (look-arounds, taunt head-throws) exactly as the
+     headgear does. topY above was measured before the hat exists,
+     so the pick anchors are the figure's own, costume or not. */
+  var headGrp=(g.userData.parts&&g.userData.parts.head)||null;
+  if(headGrp){
+    var tagged=[];
+    headGrp.children.slice().forEach(function(ch){ if(ch.userData&&ch.userData.headgear)tagged.push(ch); });
+    if(tagged.length){
+      var gearBox=new THREE.Group();
+      tagged.forEach(function(ch){ gearBox.add(ch); });
+      headGrp.add(gearBox);
+      g.userData.gearBox=gearBox;
+    }
+    var santaHat=buildSantaHat();
+    headGrp.add(santaHat);
+    g.userData.hat=santaHat;
+  }
   addOutlines(g);
+  /* The hat never votes in a tap: its meshes (and their outline
+     shells) are raycast-silent, so picking reads exactly the same
+     figure in both costumes — and in Default, where the hat is
+     invisible, its volume cannot intercept a tap meant for the
+     head or the square behind it. */
+  if(g.userData.hat)g.userData.hat.traverse(function(o){ if(o.isMesh)o.raycast=function(){}; });
   /* PICK PROXY — every figure also carries an invisible cylinder
      (radius 0.46, standing the figure's full height) that exists
      only to be tapped. Some figures are thin targets from directly
@@ -7505,6 +7780,7 @@ function buildUnit(p,t){
   g.traverse(function(o){ if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial&&o.material.color&&o.material.color.getHex()===0xffffff){ eyes.push(o.material); } });
   g.userData.eyeMats=eyes;
   g.traverse(function(o){ o.userData.boardPick=true; });
+  applyCostume(g); // a figure built mid-Christmas is born wearing its Santa hat, headgear off
   return g;
 }
 
@@ -7871,18 +8147,23 @@ function triggerTaunt(p) {
   // units' bounce stamp — so nothing in the audio or 3D path can ever
   // delay or swallow the visual jeer. It is plain DOM and always lands.
   showTauntBanner(p, set[pi]);
-  // Stamps the units' bounce envelope on the ANIMATION clock — the
-  // same clock animateUnit reads — so the jeer and the enemy's
-  // trembling reaction run their full four seconds at any WAR speed.
-  // (This used to stamp the world clock, env.t; once WAR
-  // fast-forward made the two clocks diverge, the envelopes would
-  // have drifted apart and the unit reactions died at high speed.)
-  TAUNT.start[p] = animT;
+  // Stamps the units' bounce envelope on the WORLD clock, env.t —
+  // the clock animateUnit actually reads the envelopes against
+  // (frame() passes env.t down through animateWorld). This used to
+  // stamp animT on the theory that animateUnit read that clock; it
+  // does not. Outside WAR the two clocks are identical, so nothing
+  // changed there — but in a WAR, animT races ahead of env.t by the
+  // fast-forward rate, so the stamps landed seconds in env.t's
+  // future, the jeer and reaction ages stayed negative, and the
+  // armies stood mute while the banner (plain DOM) showed: WAR
+  // taunts looked dead. On env.t the jeer runs its full four
+  // seconds and the reaction its three, at any WAR speed.
+  TAUNT.start[p] = env.t;
   // The taunted army's reaction starts with the jeer: three seconds
-  // on the same animation clock, a fresh sequence number so every
+  // on the same world clock, a fresh sequence number so every
   // unit deals itself a new random reaction for this taunt (see the
   // TAUNTED block in animateUnit).
-  TAUNT.reactStart = animT;
+  TAUNT.reactStart = env.t;
   TAUNT.reactSide = 1 - p;
   TAUNT.seq++;
   if (typeof AUDIO !== "undefined" && AUDIO.taunt) AUDIO.taunt(p);
@@ -8500,7 +8781,14 @@ function initGL(){
     // and the frame loop steps the ratio down — or back up — to hold a
     // smooth frame rate on whatever GPU is actually driving the page.
     CQ_COARSE = (window.matchMedia && window.matchMedia("(pointer:coarse)").matches) || Math.min(window.screen.width||9999, window.screen.height||9999) < 520;
-    CQ_PR_CAP = CQ_COARSE ? 1.6 : 2;
+    // The fine-pointer cap is 1.5, not the full device ratio: a
+    // retina laptop reporting a ratio of 2 renders four fragments
+    // for every CSS pixel, and integrated graphics pay for every
+    // one of them. 1.5 keeps the picture visibly crisp — still half
+    // again the layout resolution — at a little over half the
+    // fragment cost, and the adaptive loop below only ever steps
+    // DOWN from here on a struggling machine.
+    CQ_PR_CAP = CQ_COARSE ? 1.6 : 1.5;
     CQ_PR = Math.min(window.devicePixelRatio||1, CQ_PR_CAP);
     renderer.setPixelRatio(CQ_PR);
     renderer.shadowMap.enabled=true; renderer.shadowMap.type=CQ_COARSE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
@@ -8631,9 +8919,10 @@ function initGL(){
      under the pointer (one plane intersection per move — no mesh
      raycast), so when they switch to the arrow keys the cursor
      starts where they were last working instead of wherever an
-     earlier keyboard session left it. The cursor ring itself still
-     only appears once the keyboard drives it (deployCursorShown),
-     so mouse-only players never see it. */
+     earlier keyboard session left it. The cursor ring itself is
+     shown from the start of deployment (deployCursorShown, reset
+     to A1 for every new game), so the square it sits on is never
+     a guess. */
   canvas.addEventListener("pointermove",function(e){
     if(dragging||pinching)return;
     if(typeof S==="undefined"||!S||S.phase!=="deploy")return;
@@ -8677,13 +8966,30 @@ function initGL(){
     var dist=ext/(Math.tan(23*Math.PI/180)*Math.min(1,aspect));
     return clampZoom(Math.sqrt(Math.max(dist*dist-2.6*2.6,1))-3);
   }
-  /* Top-down SNAPS to the fit: camDist and camTargetDist both jump
-     straight to the fit distance (no easing up from a zoomed-in
-     state, which used to leave the board cropped after the click)
-     and the focus resets to the board centre, clearing any
-     selected-unit offset. The side views only turn the camera —
-     they never touch the zoom at all. */
-  function setView(deg,top){ recoverBoardCamera(); camTop=!!top; camFocusX=0; camFocusZ=0; if(top){ var fit=topFitDist(); camDist=fit; camTargetDist=fit; } else camTargetAngle=deg; }
+  /* Every view button restores its view's FULL standard framing —
+     angle AND zoom distance — so the whole 10×10 board is on screen
+     after any of them, however deep the player had zoomed in.
+     Top-down SNAPS to the fit distance above (no easing up from a
+     zoomed-in state, which used to leave the board cropped after
+     the click). The side views snap the distance to the same
+     standard framing a new game opens with (resetCamera's rule:
+     closer on a wide screen, wider pull-back on a tall one) while
+     the angle eases round to the chosen side. Both reset the focus
+     to the board centre, clearing any selected-unit offset. (The
+     side views used to turn the camera only and never touch the
+     zoom, so a player zoomed right in stayed zoomed right in —
+     a few huge squares, from a new angle.) */
+  function setView(deg,top){
+    recoverBoardCamera();
+    camTop=!!top; camFocusX=0; camFocusZ=0;
+    if(top){ var fit=topFitDist(); camDist=fit; camTargetDist=fit; }
+    else {
+      camTargetAngle=deg;
+      var cv=document.getElementById("gl");
+      var def=(cv&&cv.clientWidth>cv.clientHeight)?13.6:17.5;
+      camDist=def; camTargetDist=def;
+    }
+  }
   document.getElementById("btnViewLiving").addEventListener("click",function(){ setView(0,false); });
   document.getElementById("btnViewUndead").addEventListener("click",function(){ setView(180,false); });
   document.getElementById("btnViewTop").addEventListener("click",function(){ setView(camTargetAngle,true); });
@@ -8756,6 +9062,25 @@ function initGL(){
   document.getElementById("seasonSel").addEventListener("change",function(){ SEASON=this.value; applySeason(); });
   document.getElementById("weatherSel").addEventListener("change",function(){ WEATHER=this.value; applySeason(); });
   document.getElementById("themeSel").addEventListener("change",function(){ setBoardTheme(this.value,true); });
+  /* Army Costumes picker: the button lives in the stage bar with
+     the camera controls — visible on the setup screen and all
+     through a game. One click opens the list, one click on a
+     costume applies it everywhere at once (see setCostume) and
+     closes the list; an outside click or Escape closes it with
+     nothing changed. */
+  var costumeBtn=document.getElementById("btnCostume"), costumeMenu=document.getElementById("costumeMenu");
+  function closeCostumeMenu(){ if(costumeMenu)costumeMenu.hidden=true; if(costumeBtn)costumeBtn.setAttribute("aria-expanded","false"); }
+  if(costumeBtn&&costumeMenu){
+    costumeBtn.addEventListener("click",function(){
+      var willOpen=costumeMenu.hidden;
+      costumeMenu.hidden=!willOpen;
+      costumeBtn.setAttribute("aria-expanded",willOpen?"true":"false");
+    });
+    var costumeOpts=costumeMenu.querySelectorAll(".costume-opt");
+    for(var coi=0;coi<costumeOpts.length;coi++){ (function(opt){ opt.addEventListener("click",function(){ setCostume(opt.getAttribute("data-costume")); closeCostumeMenu(); }); })(costumeOpts[coi]); }
+    document.addEventListener("click",function(e){ if(!costumeMenu.hidden&&!(e.target&&e.target.closest&&e.target.closest(".costume-pick")))closeCostumeMenu(); });
+    document.addEventListener("keydown",function(e){ if(e.key==="Escape")closeCostumeMenu(); });
+  }
   window.addEventListener("keydown",function(e){
     var tag=(e.target&&e.target.tagName)||"";
     if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
@@ -8828,7 +9153,7 @@ function initGL(){
     syncViewBtns();
   }
   var clock=(typeof performance!=="undefined")?{last:performance.now()}:null;
-  var cqEmaMs=16, cqEmaN=0, cqLastStep=0;
+  var cqEmaMs=16, cqEmaN=0, cqLastStep=0, cqDownStreak=0, cqUpStreak=0, cqFrameNo=0;
   function frame(){
     requestAnimationFrame(frame);
     try{
@@ -8841,8 +9166,22 @@ function initGL(){
       // the render scale moves.
       if(rawMs>0&&rawMs<250){ cqEmaMs=cqEmaMs*0.92+rawMs*0.08; cqEmaN++;
         if(cqEmaN>=45 && now-cqLastStep>1200){
-          if(cqEmaMs>20 && CQ_PR>1){ CQ_PR=Math.max(1,Math.round((CQ_PR-0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); cqLastStep=now; cqEmaN=0; }
-          else if(cqEmaMs<12.5 && CQ_PR<CQ_PR_CAP){ CQ_PR=Math.min(CQ_PR_CAP,Math.round((CQ_PR+0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); cqLastStep=now; cqEmaN=0; }
+          if(cqEmaMs>20){
+            cqUpStreak=0; cqDownStreak++;
+            if(CQ_PR>1){ CQ_PR=Math.max(1,Math.round((CQ_PR-0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); }
+            // Sustained struggle sheds shadow cost as well as
+            // pixels (see setShadowTier) — a step down every other
+            // decision point, so resolution settles first.
+            if(cqDownStreak>=2 && CQ_SHADOW_TIER<3) setShadowTier(CQ_SHADOW_TIER+1);
+            cqLastStep=now; cqEmaN=0;
+          }
+          else if(cqEmaMs<12.5){
+            cqDownStreak=0; cqUpStreak++;
+            if(CQ_PR<CQ_PR_CAP){ CQ_PR=Math.min(CQ_PR_CAP,Math.round((CQ_PR+0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); cqLastStep=now; cqEmaN=0; }
+            // Headroom gives the shadows back — more slowly than
+            // they were shed, so the tiers never flap.
+            else if(cqUpStreak>=3 && CQ_SHADOW_TIER>0){ setShadowTier(CQ_SHADOW_TIER-1); cqUpStreak=0; cqLastStep=now; cqEmaN=0; }
+          }
         }
       }
       env.t+=dt; animT+=dt*warAnimRate(); var t=env.t;
@@ -8854,6 +9193,16 @@ function initGL(){
       if(scene.fog&&camDist>24){ var fp=(camDist-24)*1.25; scene.fog.near+=fp; scene.fog.far+=fp; }
       if(ringSel.visible){ ringSel.position.y=0.14; var s=1+Math.sin(t*3.2)*0.05; ringSel.scale.set(s,s,1); }
       if(selMarker&&selMarker.visible){ selMarker.position.y=1.9+Math.sin(t*3.2)*0.07; }
+      // Shadow refresh cadence at the deep adaptive tiers: the
+      // shadow map re-renders on a fraction of frames instead of
+      // every frame, so a struggling GPU stops re-drawing the whole
+      // scene into it at full rate — unit shadows step at a lower
+      // cadence while the scene itself never drops a frame for it.
+      if(renderer.shadowMap.enabled){
+        if(CQ_SHADOW_TIER>=2){ renderer.shadowMap.autoUpdate=false; if((cqFrameNo % (CQ_SHADOW_TIER===2?2:4))===0)renderer.shadowMap.needsUpdate=true; }
+        else if(!renderer.shadowMap.autoUpdate)renderer.shadowMap.autoUpdate=true;
+      }
+      cqFrameNo++;
       renderer.render(scene,camera);
       // Remember the exact camera that produced the frame now on
       // screen: it is the view every tap until the next frame was
