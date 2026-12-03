@@ -3319,6 +3319,20 @@
         if (boardEl) boardEl.setAttribute("data-theme", t);
       }
       function render() {
+        // Selection hygiene, enforced at the one funnel every state
+        // change passes through: a selection only ever belongs to
+        // the player to move, in the battle phase, on a unit still
+        // standing. Anything else — a turn that changed hands, a
+        // remote state that arrived without a selection field (it
+        // reads back undefined, which onCell's === null check used
+        // to mistake for a live selection), a selected unit that
+        // died — is cleared here, so a stale selection can never
+        // survive into a later tap and be read as an order.
+        if (S.selected === undefined) S.selected = null;
+        if (S.selected !== null && (S.phase !== "battle" || !S.board[S.selected] || S.board[S.selected].p !== S.current)) {
+          S.selected = null;
+          S.armedBlocked = null;
+        }
         applyBoardTheme();
         syncWarGuest();
         warRecord();
@@ -6186,6 +6200,22 @@
         return false;
       }
 
+      /* The one deselect path, shared by onCell's fall-through, the
+         Escape key and pick() (a battle tap that resolves to no
+         square and no unit lands here). Its entry guards mirror
+         onCell's, so a deselect can only ever happen on a human's
+         own battle turn — never during the AI's move, a WAR, or an
+         online opponent's turn. */
+      function clearBattleSelection() {
+        if (S.phase !== "battle" || isWarMode()) return;
+        if (S.mode === "1p" && isAiTurn()) return;
+        if (S.mode === "online" && S.current !== myFaction()) return;
+        if (S.selected === null && S.armedBlocked === null) return;
+        S.selected = null;
+        S.armedBlocked = null;
+        render();
+      }
+
       function onCell(idx) {
         if (isWarMode()) return; // spectators watch — board taps do nothing in a WAR match
         if (S.mode === "1p" && isAiTurn()) return;
@@ -6229,6 +6259,12 @@
             S.armedBlocked = idx; render(); return;
           }
         }
+        // The tap was none of those: not a move, not an attack, not
+        // one of your own units (that switches the selection, above).
+        // It is a deselect — a selection left standing here used to
+        // survive the tap, so the NEXT tap on a real target was read
+        // as an order for the unit still selected.
+        S.selected = null;
         S.armedBlocked = null;
         render();
       }
@@ -6280,10 +6316,10 @@
         if (S.phase !== "setup" && S.phase !== "toss" && S.phase !== "choice") return;
         if (target === S.mode && S.phase === "setup") { render(); return; }
         var keepTheme = S.boardTheme;
+        teardownPreviousGame(); // the old room's game ends here too — its AI clock must not fire into the new state
         S = freshState();
         S.mode = target;
         S.boardTheme = keepTheme || "battlefield";
-        BET.active = null; BET.thinking = false;
         deployCursor = 0; deployCursorShown = false;
         if (typeof resetCamera === "function") resetCamera();
         render();
@@ -6299,10 +6335,37 @@
          while a keyboard-only activation (no press before it) still
          works through the plain click. */
       var pressActAt = {};
+      var panelClickGuardUntil = 0;
+      /* The game-instance acts: the buttons that end one game or
+         start another. After a teardown (below) the panel is rebuilt
+         under the player's finger, and the trailing click of the
+         very press that ended the old game can land on one of these
+         in the NEW panel — starting a phantom game on top of the
+         setup screen, which is how abandoned WARs used to appear to
+         stack. For a short window after a teardown, clicks on these
+         acts are ignored; deliberate presses (the press-to-fire
+         path) and every other act are unaffected. */
+      var INSTANCE_ACTS = { restart: 1, "war-start": 1, mode: 1, "war-scope": 1, "war-pick": 1, "war-faction": 1, faction: 1, "room-mode": 1, "create-room": 1 };
+      /* One teardown for every way a game ends or is replaced —
+         Abandon WAR, Play again, a room-mode switch: the AI clock
+         stops, the WAR state resets, and the 3D field drops the old
+         game's transient life (in-flight animations and their
+         detached figures, blood, crow sites, highlights, the taunt
+         banner) via the field hook, so whatever starts next is the
+         only game on the page. The state object itself is replaced
+         by the caller; this drains the machinery around it. */
+      function teardownPreviousGame() {
+        if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
+        BET.active = null;
+        BET.thinking = false;
+        if (typeof resetFieldTransient === "function") resetFieldTransient();
+        panelClickGuardUntil = Date.now() + 350;
+      }
       function panelClick(e) {
         var btn = e.target.closest("[data-act]");
         if (!btn || btn.disabled) return;
         var act = btn.getAttribute("data-act"), v = btn.getAttribute("data-v");
+        if (!e.__fromPress && INSTANCE_ACTS[act] && Date.now() < panelClickGuardUntil) return; // the trailing click of the press that just tore a game down — see teardownPreviousGame
         if ((act === "war-speed" || act === "restart") && !e.__fromPress) {
           var pressKey = act + "|" + (v || "");
           if (pressActAt[pressKey] && (Date.now() - pressActAt[pressKey]) < 500) { delete pressActAt[pressKey]; return; }
@@ -6473,13 +6536,12 @@
           var keepMode = S.mode, keepDiff = S.aiDifficulty, keepTheme = S.boardTheme;
           var keepFaction = S.factionPick, keepCaller = S.tossCaller;
           var notifyPeer = isNetMode() && NET.role;
-          if (keepMode === "bet" || keepMode === "betonline") {
-            // Abandoning a WAR simply ends it; a fresh war is
-            // declared from the setup screen.
-            BET.active = null;
-            BET.thinking = false;
-          }
-          if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
+          // Abandoning a WAR simply ends it; a fresh war is declared
+          // from the setup screen. Either way the old game is fully
+          // torn down first — AI clock, WAR state and the field's
+          // transient life — so nothing of it keeps running or
+          // rendered underneath the next game.
+          teardownPreviousGame();
           S = freshState();
           S.mode = keepMode;
           S.aiDifficulty = keepDiff;
@@ -6627,6 +6689,17 @@
         deployCursor = null; // board full — nothing left to place on
       }
       window.addEventListener("keydown", function (e) {
+        // Escape drops the battle selection, wherever focus sits —
+        // there was no keyboard way out of a selection at all, so a
+        // unit stayed selected until it was given an order.
+        if (e.key === "Escape" && S.phase === "battle" && !isWarMode()) {
+          if (S.selected !== null || S.armedBlocked !== null) {
+            S.selected = null;
+            S.armedBlocked = null;
+            render();
+          }
+          return;
+        }
         if (S.phase !== "deploy" || isWarMode() || !humanTurn()) return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         var tag = (e.target && e.target.tagName) || "";
@@ -6706,6 +6779,18 @@ var renderer, scene, camera, raycaster, pointerV;
    live pixel ratio the frame loop adapts up and down to hold frame rate. */
 var CQ_COARSE=false, CQ_PR=1, CQ_PR_CAP=2;
 var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null;
+var pickCam=null; // camera snapshot taken at pointerdown — see pick()
+var renderCam=null; // the camera that produced the frame currently on screen, refreshed after every render
+var renderCamSeq=0; // bumped with every renderCam refresh
+var gestureCam=null, gestureCamSeq=-1, gestureCamAt=0, gestureHistIdx=-1; // the on-screen camera as the pointer moved onto its target — the frame the tap was aimed at, and its slot in the camera history
+/* Ring of the last ~100 rendered cameras (about two seconds of
+   frames). A tap is aimed at a frame the player was looking at —
+   often a screenshot-moment or a mid-glide view a fraction of a
+   second before the press — and while the camera is still easing
+   that frame is none of the current cameras. pick() falls back
+   through this history so a tap that clearly touched one of the
+   player's own units on ANY recent frame still selects it. */
+var camHist=[], camHistIdx=-1, camHistCount=0, CAM_HIST_N=100;
 var tileShadeMats={light:[],dark:[]};
 var camDist=17.5, camTargetDist=17.5, dragging=false, dragMoved=0, lastPX=0, lastPY=0;
 /* Zoom range: in close enough that one unit fills the view and every detail
@@ -8389,12 +8474,32 @@ function initGL(){
     var a=activePtrs[ks[0]], b=activePtrs[ks[1]], dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
   canvas.addEventListener("pointerdown",function(e){
     activePtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+    /* Snapshot the camera as this press begins. The camera eases
+       toward its targets (angle, zoom, focus), and a frame can land
+       between press and release that moves it a long way — the tap
+       would then be resolved against a view the tapper never aimed
+       at, and the smallest figure on the field (the Rifleman)
+       slips a full square away from his own tap. pick() resolves
+       against this snapshot. The snapshot prefers gestureCam —
+       the rendered frame the pointer was travelling over as it
+       arrived on its target (see the pointermove handler) — since
+       that is the exact picture the tap was aimed at; a press with
+       no fresh gesture frame falls back to the live camera. */
+    if(Object.keys(activePtrs).length===1){
+      if(gestureCam && (performance.now()-gestureCamAt)<1500 && (renderCamSeq-gestureCamSeq)<=3){ pickCam=gestureCam; }
+      else { pickCam=camera.clone(); pickCam.updateMatrixWorld(); }
+    }
     if(Object.keys(activePtrs).length===2){ pinching=true; pinchSuppress=true; dragging=false; dragRotating=false; pinchGap=ptrGap(); pinchDist=camTargetDist; return; }
     if(pinchSuppress)return;
     dragging=true; dragMoved=0; dragRotating=false; dragScrolling=false; scrollLastY=e.clientY; dragStartAngle=camTargetAngle; lastPX=downX=e.clientX; lastPY=downY=e.clientY;
   });
   canvas.addEventListener("pointermove",function(e){
     if(activePtrs[e.pointerId])activePtrs[e.pointerId]={x:e.clientX,y:e.clientY};
+    /* Track the frame the pointer is travelling over (see the
+       pointerdown snapshot): refreshed only when a new frame has
+       actually been rendered since the last move, so it always
+       names the picture currently on screen under the pointer. */
+    if(!e.buttons && renderCam){ gestureHistIdx=camHistIdx; if(gestureCamSeq!==renderCamSeq){ gestureCam=renderCam.clone(); gestureCamSeq=renderCamSeq; gestureCamAt=performance.now(); } }
     if(pinching){ var g=ptrGap(); if(g>0&&pinchGap>0)camTargetDist=clampZoom(pinchDist*pinchGap/g); return; }
     if(!dragging)return;
     lastPX=e.clientX; lastPY=e.clientY;
@@ -8413,11 +8518,11 @@ function initGL(){
   });
   function endPointer(e){
     delete activePtrs[e.pointerId];
-    if(pinching){ if(Object.keys(activePtrs).length<2)pinching=false; dragging=false; dragRotating=false; return; }
+    if(pinching){ if(Object.keys(activePtrs).length<2)pinching=false; dragging=false; dragRotating=false; pickCam=null; return; }
     if(!Object.keys(activePtrs).length)pinchSuppress=false;
     if(!dragging)return; dragging=false;
-    if(dragScrolling){ dragScrolling=false; return; }
-    if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; return; }
+    if(dragScrolling){ dragScrolling=false; pickCam=null; return; }
+    if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; pickCam=null; return; }
     // A tap is decided by MOVEMENT alone, never by press duration:
     // a press that stays within the jitter radius counts as a tap
     // however long it is held (a deliberate slow press of 600–750ms
@@ -8428,9 +8533,10 @@ function initGL(){
     // point, and any press that travelled further than the radius
     // was a drag, not a tap.
     if(dragMoved<=10){ pick(e); }
+    pickCam=null;
   }
   canvas.addEventListener("pointerup",endPointer);
-  canvas.addEventListener("pointercancel",function(e){ delete activePtrs[e.pointerId]; if(Object.keys(activePtrs).length<2)pinching=false; if(!Object.keys(activePtrs).length)pinchSuppress=false; dragging=false; dragScrolling=false; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
+  canvas.addEventListener("pointercancel",function(e){ delete activePtrs[e.pointerId]; if(Object.keys(activePtrs).length<2)pinching=false; if(!Object.keys(activePtrs).length)pinchSuppress=false; dragging=false; dragScrolling=false; pickCam=null; if(dragRotating){ camTargetAngle=Math.round(camTargetAngle/45)*45; dragRotating=false; } });
   // Mouse wheel zoom — proportional, so it glides through the whole range.
   canvas.addEventListener("wheel",function(e){ e.preventDefault(); camTargetDist=clampZoom(camTargetDist*Math.exp((e.deltaY||0)*0.0016)); },{passive:false});
   /* Hover sync for the keyboard placement cursor: while a human is
@@ -8584,31 +8690,43 @@ function initGL(){
        re-centre the focus on every press, so the board can always be
        brought back. */
     if(!(camDist>0)||!(camTargetDist>0)||!isFinite(camFocusX)||!isFinite(camFocusZ))resetCamera();
+    /* While a press is still within the tap radius the camera
+       HOLDS: the player is aiming at the frame on screen, and a
+       tap is resolved against the press-time snapshot of it (see
+       pickCam) — letting the ease advance mid-press would move
+       the board under the finger between aim and resolution. The
+       moment the press becomes a drag (scroll or rotate), the
+       hold releases and the camera follows as before. */
+    var holdCam = dragging && dragMoved<=10;
     // Ease the angle toward its target along the shortest path — smooth, controlled, never a free spin.
     var diff=((camTargetAngle-camAngle+540)%360)-180;
     var k=1-Math.exp(-(dt||0.016)*5.5);
-    camAngle+=diff*k;
+    if(!holdCam)camAngle+=diff*k;
     // Zoom eases after its target the same way, so buttons, wheel and pinch
     // all glide — including across the new, much wider range.
-    camDist+=(camTargetDist-camDist)*(1-Math.exp(-(dt||0.016)*6.5));
-    if(Math.abs(camTargetDist-camDist)<0.01)camDist=camTargetDist;
+    if(!holdCam){
+      camDist+=(camTargetDist-camDist)*(1-Math.exp(-(dt||0.016)*6.5));
+      if(Math.abs(camTargetDist-camDist)<0.01)camDist=camTargetDist;
+    }
     // Zoomed right in, the camera homes on the selected unit so he fills the
     // view; zoom back out and the framing returns to the board's centre.
     var fw=0, tx=0, tz=0;
     if(typeof S!=="undefined" && S && S.selected!==null && S.selected!==undefined && camDist<10){
       fw=Math.min(1,(10-camDist)/6); tx=wx(S.selected)*fw; tz=wz(S.selected)*fw;
     }
-    camFocusX+=(tx-camFocusX)*k; camFocusZ+=(tz-camFocusZ)*k;
+    if(!holdCam){ camFocusX+=(tx-camFocusX)*k; camFocusZ+=(tz-camFocusZ)*k; }
     var rad=camAngle*Math.PI/180, sx=Math.sin(rad), cz=Math.cos(rad);
-    if(camTop){ camera.position.set(camFocusX+sx*2.6,camDist+3,camFocusZ+cz*2.6); }
-    else { camera.position.set(camFocusX+sx*camDist*0.76,camDist*0.66,camFocusZ+cz*camDist*0.76); }
+    if(!holdCam){
+      if(camTop){ camera.position.set(camFocusX+sx*2.6,camDist+3,camFocusZ+cz*2.6); }
+      else { camera.position.set(camFocusX+sx*camDist*0.76,camDist*0.66,camFocusZ+cz*camDist*0.76); }
+    }
     // No camera shake during a taunt. The camera used to judder at
     // ~7Hz for the whole four seconds on top of the units bouncing
     // and the banner shaking — three unsynchronised shakes at once,
     // which read on a phone as the screen malfunctioning. The camera
     // now holds perfectly steady through a taunt; the units and the
     // banner carry the jeer on their own.
-    camera.lookAt(camFocusX,0.2,camFocusZ);
+    if(!holdCam)camera.lookAt(camFocusX,0.2,camFocusZ);
     syncViewBtns();
   }
   var clock=(typeof performance!=="undefined")?{last:performance.now()}:null;
@@ -8631,6 +8749,7 @@ function initGL(){
       }
       env.t+=dt; animT+=dt*warAnimRate(); var t=env.t;
       applyCamera(dt);
+      // (renderCam is refreshed right after the render below.)
       animateWorld(t,dt);
       // Zoomed far out, push the weather fog back with the camera so the
       // whole field stays readable instead of drowning in haze.
@@ -8638,6 +8757,20 @@ function initGL(){
       if(ringSel.visible){ ringSel.position.y=0.14; var s=1+Math.sin(t*3.2)*0.05; ringSel.scale.set(s,s,1); }
       if(selMarker&&selMarker.visible){ selMarker.position.y=1.9+Math.sin(t*3.2)*0.07; }
       renderer.render(scene,camera);
+      // Remember the exact camera that produced the frame now on
+      // screen: it is the view every tap until the next frame was
+      // aimed at, and pick() falls back to it when no press-time
+      // snapshot exists.
+      if(!renderCam)renderCam=camera.clone();
+      else { renderCam.position.copy(camera.position); renderCam.quaternion.copy(camera.quaternion); renderCam.projectionMatrix.copy(camera.projectionMatrix); renderCam.updateMatrixWorld(); }
+      renderCamSeq++;
+      /* Record this frame's camera in the history ring (see the
+         camHist declaration): slots are pre-allocated cameras
+         copied in place, so the ring costs no per-frame garbage. */
+      camHistIdx=(camHistIdx+1)%CAM_HIST_N;
+      if(camHistCount<CAM_HIST_N)camHistCount++;
+      if(!camHist[camHistIdx])camHist[camHistIdx]=renderCam.clone();
+      else { var hc=camHist[camHistIdx]; hc.position.copy(renderCam.position); hc.quaternion.copy(renderCam.quaternion); hc.projectionMatrix.copy(renderCam.projectionMatrix); hc.updateMatrixWorld(); }
     }catch(err){ /* keep loop alive */ }
   }
   frame();
@@ -9308,9 +9441,14 @@ function pickSquareFromRay(){
 }
 function pick(e){
   var canvas=document.getElementById("gl"), rect=canvas.getBoundingClientRect();
+  /* Resolve against the press-time camera snapshot when there is
+     one (see the pointerdown handler): the view the tap was aimed
+     at, not the view the easing camera has since drifted to.
+     Failing that, the camera that rendered the frame on screen. */
+  var cam=pickCam||renderCam||camera;
   pointerV.x=((e.clientX-rect.left)/rect.width)*2-1;
   pointerV.y=-((e.clientY-rect.top)/rect.height)*2+1;
-  raycaster.setFromCamera(pointerV,camera);
+  raycaster.setFromCamera(pointerV,cam);
   var planeIdx=pickSquareFromRay();
   /* DEPLOYMENT taps are pure square taps — "place on this square" —
      so the plane square is the whole answer, figures never vote.
@@ -9338,27 +9476,166 @@ function pick(e){
      top-down views, with and without a selection active. */
   var unitMeshes=[];
   Object.keys(unitGroups).forEach(function(k){ unitGroups[k].traverse(function(o){ if(o.isMesh){ o.userData.unitIdx=parseInt(k,10); unitMeshes.push(o); } }); });
-  var hits=raycaster.intersectObjects(unitMeshes,false);
-  var cand={}, nCand=0, onlyIdx=null;
-  function addCand(i){ if(i===null||i===undefined)return; if(!cand[i]){ cand[i]=true; nCand++; onlyIdx=i; } }
-  addCand(planeIdx);
-  for(var hi=0;hi<hits.length;hi++)addCand(hits[hi].object.userData.unitIdx);
-  if(!nCand)return;
-  if(nCand===1){ onCell(onlyIdx); return; }
-  var best=null,bestD=Infinity, v3=new THREE.Vector3();
-  function anchorD(x,y,z){
-    v3.set(x,y,z).project(camera);
-    var dx=(v3.x-pointerV.x)*(rect.width||1), dy=(v3.y-pointerV.y)*(rect.height||1);
-    return dx*dx+dy*dy;
+  /* Resolve the tap under ONE camera: the plane square plus the
+     home square of every unit the ray touched, scored by anchor
+     distance (see the BATTLE taps comment above), with the
+     ray-hit preference for the player's own units applied inside
+     that camera. Returns { winner, hitOwn, any }. */
+  function resolveTap(camX){
+    raycaster.setFromCamera(pointerV,camX);
+    var pIdx=pickSquareFromRay();
+    var hitsX=raycaster.intersectObjects(unitMeshes,false);
+    var hitSet={};
+    for(var hj=0;hj<hitsX.length;hj++)hitSet[hitsX[hj].object.userData.unitIdx]=true;
+    function isHitOwnX(i){ return !!(hitSet[i] && typeof S!=="undefined" && S && S.board[i] && S.board[i].p===S.current); }
+    var cand={}, nCand=0, onlyIdx=null;
+    function addCand(i){ if(i===null||i===undefined)return; if(!cand[i]){ cand[i]=true; nCand++; onlyIdx=i; } }
+    addCand(pIdx);
+    for(var hi=0;hi<hitsX.length;hi++)addCand(hitsX[hi].object.userData.unitIdx);
+    if(!nCand)return { winner:null, hitOwn:false, any:false, dists:{} };
+    if(nCand===1){ var sd={}; sd[onlyIdx]=0; return { winner:onlyIdx, hitOwn:isHitOwnX(onlyIdx), any:true, dists:sd }; }
+    var best=null,bestD=Infinity, v3=new THREE.Vector3(), dists={};
+    function anchorD(x,y,z){
+      v3.set(x,y,z).project(camX);
+      var dx=(v3.x-pointerV.x)*(rect.width||1), dy=(v3.y-pointerV.y)*(rect.height||1);
+      return dx*dx+dy*dy;
+    }
+    Object.keys(cand).forEach(function(k){
+      var i=parseInt(k,10);
+      var d=anchorD(wx(i),0.1,wz(i));
+      var g=unitGroups[i];
+      if(g){ var fd=anchorD(g.position.x,g.position.y+0.74,g.position.z); if(fd<d)d=fd; }
+      dists[i]=d;
+      if(d<bestD){ bestD=d; best=i; }
+    });
+    /* Ray-hit preference for your OWN units. The anchor scoring is
+       a heuristic about where the tap was aimed; a mesh hit is hard
+       evidence the tap physically touched a figure. When the two
+       disagree — the winner is an empty square, an enemy, or a unit
+       the ray never touched, while one of the player's own units
+       WAS touched and scores within a generous factor of the
+       winner — the touched unit is the tap's plain intent: nobody
+       selects by tapping through their own soldier onto the square
+       behind him. This is the Rifleman's case in top-down: he is
+       the smallest figure on the field, his anchor margin over the
+       square behind him is a few pixels, and any camera drift
+       flipped the decision to that square while the ray was
+       running straight through his hat brim and pick proxy the
+       whole time. The hit requirement keeps the rule honest the
+       other way: a tap centred on a neighbouring square never
+       touches the figure's proxy, so move orders and the
+       tall-neighbour resolution (the front unit is itself the hit
+       distance-winner there) are untouched. */
+    if(best!==null && !isHitOwnX(best)){
+      var ownBest=null, ownD=Infinity;
+      Object.keys(cand).forEach(function(k){
+        var i=parseInt(k,10);
+        if(isHitOwnX(i) && dists[i]<ownD){ ownD=dists[i]; ownBest=i; }
+      });
+      if(ownBest!==null && ownD<=bestD*2.6+1600)best=ownBest;
+    }
+    return { winner:best, hitOwn:isHitOwnX(best), any:true, dists:dists };
   }
-  Object.keys(cand).forEach(function(k){
-    var i=parseInt(k,10);
-    var d=anchorD(wx(i),0.1,wz(i));
-    var g=unitGroups[i];
-    if(g){ var fd=anchorD(g.position.x,g.position.y+0.74,g.position.z); if(fd<d)d=fd; }
-    if(d<bestD){ bestD=d; best=i; }
-  });
-  if(best!==null)onCell(best);
+  /* The tap is resolved under the press-time camera first. If that
+     resolution does not land on one of the player's own units the
+     ray touched, the OTHER cameras the gesture could have been
+     aimed at — the live camera and the last rendered frame's — get
+     their say, in that order: a frame of camera ease landing
+     anywhere inside the gesture (before the press, between press
+     and release) can leave the press-time view and the aimed-at
+     view a full square apart for the smallest figure on the field,
+     and a tap that clearly touched your own soldier under ANY of
+     those views was a tap on that soldier. Move orders, attacks
+     and the tall-neighbour resolution never produce a touched own
+     unit under the wrong camera either (their winner is a square
+     or an enemy under every view), so they fall through to the
+     press-time camera's answer unchanged. */
+  var camList=[cam];
+  if(typeof camera!=="undefined" && camera!==cam)camList.push(camera);
+  if(renderCam && renderCam!==cam && camList.indexOf(renderCam)===-1)camList.push(renderCam);
+  var primary=resolveTap(camList[0]), chosen=null;
+  if(primary.winner!==null && primary.hitOwn)chosen=primary;
+  else {
+    for(var ci=1;ci<camList.length;ci++){
+      var alt=resolveTap(camList[ci]);
+      if(alt.winner!==null && alt.hitOwn){ chosen=alt; break; }
+    }
+  }
+  if(camHistCount){
+    /* History resolution: the frame the tap was AIMED at is the
+       one on screen as the pointer arrived on its target (the
+       gestureCam frame) — the tapper picked the target from that
+       picture, then the press landed a beat later, and while a
+       view glide is still settling the two frames can put the
+       same screen point a full square apart (the Rifleman at one
+       zoom, the infantry behind him at another). So the rendered-
+       camera history around the gesture frame gets the casting
+       vote for SELECTION: walk it backwards from the gesture
+       frame, and the first frame on which this tap clearly
+       touched one of the player's own units names the unit — even
+       when the press-time camera alone would name a different
+       soldier standing where the tapped one used to be. In a
+       settled view every frame agrees, so nothing changes; only
+       a touched own unit can win this way, so move orders and
+       attacks — squares and enemies on every frame — are never
+       rewritten by an old camera. */
+    var gStart=gestureHistIdx;
+    if(gStart<0 || ((camHistIdx-gStart+CAM_HIST_N)%CAM_HIST_N)>40)gStart=camHistIdx; // a stale anchor is worse than none: start from the newest frame
+    var hN=Math.min(camHistCount,40);
+    for(var hh=0;hh<hN;hh++){
+      var hCam=camHist[(gStart-hh+CAM_HIST_N*2)%CAM_HIST_N];
+      if(!hCam)continue;
+      var hRes=resolveTap(hCam);
+      if(hRes.winner!==null && hRes.hitOwn){ chosen=hRes; break; }
+    }
+  }
+  var win=(chosen||primary).winner;
+  /* Screen-space proximity rescue — the last word on selection.
+     Every camera-based resolution above shares one blind spot:
+     the tapper aims at a rendered FRAME, and while a view change
+     is still easing, the frame they aimed at and the frame the
+     press resolves against can sit a full square apart for the
+     smallest figure on the field — the ray then lands beside the
+     Rifleman entirely and no camera arithmetic can recover him.
+     But in pure screen space the fact survives every camera: the
+     tap landed ON or immediately beside one of the player's own
+     figures. So: if the closest own figure's centre is within
+     four-fifths of a square (screen-measured, so it scales with
+     zoom) of the tap, and it beats or matches the resolved
+     winner's own claim, the tap was on that figure. A tap centred
+     on a neighbouring square sits a full square from the figure's
+     centre and is untouched, so move orders, attacks and the
+     tall-neighbour resolution keep their meaning. */
+  if(typeof S!=="undefined" && S && S.phase==="battle"){
+    var uB=null, uD=Infinity, v9=new THREE.Vector3();
+    for(var ui=0;ui<100;ui++){
+      if(S.board[ui] && S.board[ui].p===S.current && unitGroups[ui]){
+        var gu=unitGroups[ui];
+        v9.set(gu.position.x,gu.position.y+0.74,gu.position.z).project(cam);
+        var ddx=(v9.x-pointerV.x)*(rect.width||1), ddy=(v9.y-pointerV.y)*(rect.height||1), du2=ddx*ddx+ddy*ddy;
+        if(du2<uD){ uD=du2; uB=ui; }
+      }
+    }
+    if(uB!==null){
+      var uc=uB%10, step=(uc<9)?1:-1;
+      v9.set(wx(uB),0.1,wz(uB)).project(cam);
+      var ax=(v9.x+1)/2*(rect.width||1), ay=(1-v9.y)/2*(rect.height||1);
+      v9.set(wx(uB)+step,0.1,wz(uB)).project(cam);
+      var bx=(v9.x+1)/2*(rect.width||1), by=(1-v9.y)/2*(rect.height||1);
+      var sqD=(bx-ax)*(bx-ax)+(by-ay)*(by-ay);
+      var winIsOwn=(win!==null && S.board[win] && S.board[win].p===S.current);
+      var winD=(win!==null && primary.dists && primary.dists[win]!==undefined)?primary.dists[win]:Infinity;
+      if(uB!==win && uD<=0.64*sqD && (!winIsOwn || uD<winD))win=uB;
+    }
+  }
+  if(win===null){
+    /* A battle tap that hits nothing at all — off the board, over
+       the margin — is a deselect, not a dead click: the game
+       script's shared clearing path applies its own turn guards. */
+    if(typeof clearBattleSelection==="function")clearBattleSelection();
+    return;
+  }
+  onCell(win);
 }
 /* ================= Movement & kill animations =================
    Grounded and weighty, Warhammer-tabletop realism: no bouncing, no cartoon squash.
@@ -9368,6 +9645,37 @@ function pick(e){
    from the board map and animated frame-by-frame by tickAnims (which runs after the
    idle animation each frame). */
 var anims=[];
+/* Field teardown, called by the game script's teardownPreviousGame
+   whenever a game ends or is replaced (Abandon WAR, Play again, a
+   room-mode switch): every transient the old game left on the field
+   is dropped NOW — in-flight move/kill animations and any figure
+   they detached from the board map, blood decals, crow feast sites,
+   highlights, the selection markers and the taunt banner — so the
+   next game starts on a clean field with exactly one game on the
+   page. (tickAnims also flushes most of this when it next sees a
+   setup/toss phase; this hook makes the teardown immediate and
+   explicit at the moment the game ends, not a frame later.) */
+function resetFieldTransient(){
+  for(var i=0;i<anims.length;i++){
+    var e=anims[i];
+    if(e.grp){ if(e.grp.parent)e.grp.parent.remove(e.grp); e.grp.userData.anim=null; }
+    if(e.aGrp)e.aGrp.userData.anim=null;
+    if(e.vGrp){ if(e.vGrp.parent)e.vGrp.parent.remove(e.vGrp); e.vGrp.userData.anim=null; }
+  }
+  anims.length=0;
+  /* The old game's rendered-camera history must not resolve the
+     new game's taps: drop it and any press/gesture snapshots. */
+  camHist.length=0; camHistIdx=-1; camHistCount=0; pickCam=null; gestureCam=null; gestureCamSeq=-1; gestureHistIdx=-1;
+  if(bloodGroup)while(bloodGroup.children.length)bloodGroup.remove(bloodGroup.children[0]);
+  if(typeof CROWS!=="undefined")CROWS.sites.length=0;
+  if(hlGroup)while(hlGroup.children.length)hlGroup.remove(hlGroup.children[0]);
+  if(ringSel)ringSel.visible=false;
+  if(selMarker)selMarker.visible=false;
+  if(typeof TAUNT!=="undefined"){
+    if(TAUNT.bannerTimer){ clearTimeout(TAUNT.bannerTimer); TAUNT.bannerTimer=null; }
+    var to=document.getElementById("taunt-overlay"); if(to)to.classList.remove("show");
+  }
+}
 function easeOutQ(x){ return 1-(1-x)*(1-x); }
 function easeInOutQ(x){ return x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2; }
 function lerpAngle(a,b,k){ return a+wrapAng(b-a)*k; }
