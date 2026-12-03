@@ -1667,6 +1667,37 @@
            leans back into D for the loop that never ends. */
         var APPROACH = [138.59, 138.59, 138.59, 138.59, 138.59, 138.59, 138.59, 138.59]; // C#→D, every bar
         var mStep = 0, mNext = 0, mTimer = null;
+        /* ---- PLAYBACK ROBUSTNESS (fix pass: glitchy stop-start
+           music, Ye 3 Dec 2026) — the RECIPE above is untouched:
+           same tune, same 50 BPM, same instruments, same
+           two-phase cycle, same bass drop on every beat. Only
+           HOW FAR AHEAD notes are booked changes. The old
+           scheduler booked just 0.3 s ahead on a 100 ms timer —
+           less than ONE eighth step (0.6 s) of buffer — so any
+           main-thread block longer than a blink (a WAR/AI
+           thinking step, a heavy render, an adaptive-quality
+           switch) starved it: the already-booked notes ran out,
+           the speakers went silent, then the next timer tick
+           booked a fresh batch and the tune lurched back in.
+           That stop-start IS the glitch Ye heard. The fix:
+           (1) book a GENEROUS window ahead — SCHEDULE_AHEAD_SEC
+           of audio is always queued on the context's own clock,
+           so multi-second blocks are ridden out on notes that
+           are already booked and play sample-accurately with
+           no main thread involved; (2) the scheduler runs on
+           its own short timer, wholly independent of the render
+           loop / frame rate; (3) recovery after a block longer
+           than even this window skips forward by WHOLE steps
+           onto the next beat of the ORIGINAL grid — the tune
+           never restarts, never bunches the missed notes
+           together, and the tempo/phase never drift, because
+           mNext only ever moves in exact STEP_DUR increments
+           from its anchored start. Scheduler health is exposed
+           via AUDIO.debug() (scheduled horizon vs the audio
+           clock) so playback can be verified in the page. ---- */
+        var SCHEDULE_AHEAD_SEC = 4.0; // ≈6–7 eighth steps queued at all times — survives multi-second main-thread blocks
+        var SCHED_TICK_MS = 40; // frequent, cheap top-up checks on the scheduler's own timer — never tied to rendering
+        var mStarted = false, mScheduledTotal = 0, mRecoveries = 0, mSkippedSteps = 0, mLastTickWall = 0, mMaxBehindSec = 0;
 
         /* ---- THE LEAD GUITAR LINE ----
            RETIRED 3 Dec 2026: the lead only ever played
@@ -2446,39 +2477,106 @@
           // Rhodes and the vibraphone, exactly as the
           // building loop always was.
         }
+        function schedulerTick() {
+          if (!ctx || !mStarted) return;
+          // Never let the context sit suspended mid-game: any
+          // browser throttle / visibility park is answered with
+          // a resume attempt on every tick, so playback picks
+          // itself back up without waiting for the next tap.
+          if (ctx.state !== "running") { tryResume(); }
+          var now = ctx.currentTime;
+          // While the context is suspended its clock is frozen,
+          // so `now` does not advance and nothing below can
+          // misfire: the booked window simply waits, and plays
+          // the moment the clock starts moving again.
+          if (mNext < now) {
+            // We fell behind the audio clock — only possible
+            // after a main-thread block longer than the whole
+            // booked window, or a long clock freeze. RECOVER
+            // ON THE GRID: skip forward by whole steps to the
+            // first step still in the future (plus a small
+            // guard), advancing the step counter by the same
+            // count. The missed steps are dropped, never
+            // bunched or replayed; the tune continues at the
+            // next beat, on its original tempo grid, from the
+            // correct place in the cycle — no restart, no
+            // drift. (The old code instead snapped mNext to
+            // now+0.05 WITHOUT advancing mStep, shifting every
+            // later note off the grid.)
+            var behind = now - mNext;
+            if (behind > mMaxBehindSec) mMaxBehindSec = behind;
+            var skip = Math.ceil((now + 0.12 - mNext) / STEP_DUR);
+            if (skip > 0) { mStep += skip; mNext += skip * STEP_DUR; mRecoveries++; mSkippedSteps += skip; }
+          }
+          // Top the booked window back up to SCHEDULE_AHEAD_SEC.
+          // LOFI SWING: off-beat eighths are scheduled a
+          // touch late (~14% of a step), so the whole loop
+          // shuffles like a sampled beat instead of
+          // snapping to a metronome — the march, relaxed.
+          while (mNext < now + SCHEDULE_AHEAD_SEC) { scheduleStep(mStep, mNext + (mStep % 2 === 1 ? STEP_DUR * 0.14 : 0)); mStep++; mNext += STEP_DUR; mScheduledTotal++; }
+          mLastTickWall = Date.now();
+        }
+        function getMusicDebug() {
+          // The scheduler's own state, for in-page verification:
+          // how far ahead of the audio clock notes are booked
+          // (aheadSec — must stay comfortably positive, even
+          // under WAR load), plus recovery counters (a clean
+          // run keeps recoveries at 0).
+          if (!ctx) return { started: false, ctxState: "none" };
+          return {
+            started: mStarted,
+            ctxState: ctx.state,
+            currentTime: ctx.currentTime,
+            nextStep: mStep,
+            nextStepTime: mNext,
+            aheadSec: mNext - ctx.currentTime,
+            scheduleAheadSec: SCHEDULE_AHEAD_SEC,
+            stepDur: STEP_DUR,
+            bpm: BPM,
+            scheduledTotal: mScheduledTotal,
+            recoveries: mRecoveries,
+            skippedSteps: mSkippedSteps,
+            maxBehindSec: mMaxBehindSec,
+            msSinceLastTick: mLastTickWall ? (Date.now() - mLastTickWall) : -1,
+            soundOn: soundOn,
+            musicLevel: musicLevel
+          };
+        }
         function startMusic() {
           if (!ctx || mTimer !== null) return;
-          mStep = 0; mNext = ctx.currentTime + 0.06;
-          mTimer = setInterval(function () {
-            if (!ctx) return;
-            // The known-good pattern: schedule against the
-            // context's own clock whether or not it has started
-            // running yet. While the context is suspended its
-            // clock is frozen, so at most one step queues ahead
-            // of it, and that step plays the moment the context
-            // starts — a delayed iOS resume cannot strand the
-            // tune. Keep asking for resume in the meantime; if
-            // the clock has run far ahead (long backgrounding),
-            // drop the missed steps instead of bursting them.
-            if (ctx.state !== "running") { tryResume(); }
-            if (mNext < ctx.currentTime - 0.15) mNext = ctx.currentTime + 0.05;
-            // LOFI SWING: off-beat eighths are scheduled a
-            // touch late (~14% of a step), so the whole loop
-            // shuffles like a sampled beat instead of
-            // snapping to a metronome — the march, relaxed.
-            while (mNext < ctx.currentTime + 0.3) { scheduleStep(mStep, mNext + (mStep % 2 === 1 ? STEP_DUR * 0.14 : 0)); mStep++; mNext += STEP_DUR; }
-          }, 100);
+          mStep = 0; mNext = ctx.currentTime + 0.08; mStarted = true;
+          // Book the full window IMMEDIATELY, synchronously
+          // inside the starting tap, so the tune is already
+          // seconds deep before any game load can begin.
+          schedulerTick();
+          mTimer = setInterval(schedulerTick, SCHED_TICK_MS);
+          // If the browser ever parks the context mid-game
+          // (throttling, interruption, visibility), resume the
+          // moment it reports the change and top the window up.
+          try {
+            ctx.onstatechange = function () {
+              if (ctx && ctx.state !== "running") { tryResume(); }
+              schedulerTick();
+            };
+          } catch (e) { /* state hook is insurance only */ }
         }
 
         /* ---- controls ---- */
-        function unlock() { if (ensureCtx()) startMusic(); }
+        function unlock() { if (ensureCtx()) { startMusic(); schedulerTick(); } }
         document.addEventListener("pointerdown", unlock);
         document.addEventListener("touchend", unlock);
         document.addEventListener("click", unlock);
         document.addEventListener("keydown", unlock);
+        // Resume + re-book the moment the page becomes usable
+        // again after ANY browser park: tab/app switch, window
+        // refocus, back/forward-cache restore. Each path also
+        // pumps the scheduler at once, so the booked window is
+        // full again immediately rather than at the next tick.
         document.addEventListener("visibilitychange", function () {
-          if (!document.hidden) { tryResume(); }
+          if (!document.hidden) { tryResume(); schedulerTick(); }
         });
+        window.addEventListener("focus", function () { tryResume(); schedulerTick(); });
+        window.addEventListener("pageshow", function () { tryResume(); schedulerTick(); });
 
         var bar = document.getElementById("audio-bar");
         var toggleBtn = document.getElementById("audio-toggle");
@@ -2502,7 +2600,7 @@
           });
         }
 
-        return { sfx: sfx, taunt: tauntSound };
+        return { sfx: sfx, taunt: tauntSound, debug: getMusicDebug, pump: schedulerTick };
       })();
 </script>
 <script>
