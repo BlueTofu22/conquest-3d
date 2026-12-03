@@ -7251,6 +7251,7 @@ function addOutlines(grp){
     if(m.parent)m.parent.add(o);
   });
 }
+var PICK_PROXY_GEO=null, PICK_PROXY_MAT=null;
 function buildUnit(p,t){
   var g;
   IN_UNIT=true; // unit parts build with flat cel materials (see mat())
@@ -7258,6 +7259,25 @@ function buildUnit(p,t){
   else { g = t==="inf"?buildWarrior(p):(t==="cav"?buildCavalry(p):(t==="rif"?buildRifleman(p):(t==="dis"?buildDisruptor(p):buildSpy(p)))); }
   IN_UNIT=false;
   addOutlines(g);
+  /* PICK PROXY — every figure also carries an invisible cylinder
+     (radius 0.46, standing the figure's full height) that exists
+     only to be tapped. Some figures are thin targets from directly
+     above — the Rifleman from Top-down is a hat brim and a rifle
+     barrel, and repeated taps on his square produced no selection
+     at all while the broader Warrior and Cavalry beside him
+     selected first try. The proxy gives every unit the same
+     generous tap target in both views without touching the visible
+     model: it renders nothing (colour and depth writes are off, so
+     it cannot show, shadow or z-fight), it stays inside its own
+     square's column of air, and pick() reads it as the unit like
+     any other part. One shared geometry and material for the whole
+     army; the material's black is deliberate — the eye-glow scan in
+     this function collects white basic materials, and the proxy
+     must never be mistaken for an eye. */
+  if(!PICK_PROXY_GEO){ PICK_PROXY_GEO=new THREE.CylinderGeometry(0.46,0.46,1.5,10); PICK_PROXY_MAT=new THREE.MeshBasicMaterial({color:0x000000,colorWrite:false,depthWrite:false}); }
+  var pickProxy=new THREE.Mesh(PICK_PROXY_GEO,PICK_PROXY_MAT);
+  pickProxy.position.y=0.75;
+  g.add(pickProxy);
   /* TINY SPRITE SCALE: the figures stand small on their squares —
      foot soldiers ~1.25 tall, cavalry ~1.35 — big heads, stubby
      limbs and oversized weapons doing the reading, with a thin
@@ -8364,7 +8384,23 @@ function initGL(){
   function topFitDist(){
     var cv=document.getElementById("gl");
     var aspect=(cv&&cv.clientWidth&&cv.clientHeight)?(cv.clientWidth/cv.clientHeight):1;
-    var dist=6.3/(Math.tan(23*Math.PI/180)*Math.min(1,aspect));
+    /* The fit must cover the board AT THE ANGLE IT IS ACTUALLY
+       VIEWED FROM. The old formula sized for an axis-aligned board
+       (half-extent 5 plus margin = 6.3), but Top-down keeps whatever
+       45° step the camera was left at — and a board standing at 45°
+       presents its DIAGONAL to the frame: half-extent 5√2 ≈ 7.07,
+       so the fit opened cropped, the board's far corners (and any
+       unit standing on them, B10 included) cut off at the canvas
+       edges no matter how the player zoomed afterwards, because
+       the snap distance itself was computed too close. The extent
+       below is the board's true half-width across the view at the
+       current angle — 5(|cos θ| + |sin θ|) — plus the same 1.3 of
+       breathing room the old fit allowed at 0°, so the axis-aligned
+       views open exactly as before and the diagonal views now fit
+       the whole 10×10 board, corners and corner units included. */
+    var rad=camTargetAngle*Math.PI/180;
+    var ext=5*(Math.abs(Math.cos(rad))+Math.abs(Math.sin(rad)))+1.3;
+    var dist=ext/(Math.tan(23*Math.PI/180)*Math.min(1,aspect));
     return clampZoom(Math.sqrt(Math.max(dist*dist-2.6*2.6,1))-3);
   }
   /* Top-down SNAPS to the fit: camDist and camTargetDist both jump
@@ -8394,8 +8430,32 @@ function initGL(){
   });
   updateRotLock();
   var zoomInBtn=document.getElementById("btnZoomIn"), zoomOutBtn=document.getElementById("btnZoomOut");
-  zoomInBtn.addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist/1.4); });
-  zoomOutBtn.addEventListener("click",function(){ camTargetDist=clampZoom(camTargetDist*1.4); });
+  /* Zoom steps fire on PRESS, not on release. A click only counts
+     when the press and the release land on the same element, and
+     during deployment the page churns around these buttons — the
+     deploy dock appears, the panel re-renders, the layout shifts —
+     so a press that began on Zoom out could release over a moved
+     page and the step was silently eaten (five dead zoom-out
+     presses in the live sweep's deployment, while the same button
+     worked in battle). Acting on pointerdown makes a press a step
+     the moment it lands, in every phase alike; the trailing click
+     is swallowed by the timestamp guard so one press never steps
+     twice, and a keyboard-only activation (no pointerdown before
+     it) still steps through the click handler as before. */
+  var zoomPressAt=0;
+  function zoomStep(factor){
+    return function(e){
+      var now=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+      if(e.type==="click"&&now-zoomPressAt<500)return;
+      if(e.type==="pointerdown")zoomPressAt=now;
+      camTargetDist=clampZoom(camTargetDist*factor);
+    };
+  }
+  var zoomInStep=zoomStep(1/1.4), zoomOutStep=zoomStep(1.4);
+  zoomInBtn.addEventListener("pointerdown",zoomInStep);
+  zoomInBtn.addEventListener("click",zoomInStep);
+  zoomOutBtn.addEventListener("pointerdown",zoomOutStep);
+  zoomOutBtn.addEventListener("click",zoomOutStep);
   /* The three view buttons wear a pressed state for the view the
      camera is actually heading to, so the current view is never a
      guess; the zoom buttons grey out at the ends of their range
@@ -9146,8 +9206,7 @@ function pick(e){
      on empty squares in the live sweep, while AI deployment, which
      calls deployAt directly and never raycasts, worked fine). Tiles
      never overlap, so the first tile hit is exactly the square under
-     the tap. Battle taps keep the original unit-first picking: there
-     a unit hit and the tile beneath it name the same square. */
+     the tap. Battle taps use the square-first rule below. */
   if(typeof S!=="undefined" && S && S.phase==="deploy"){
     var dhits=raycaster.intersectObjects(tileMeshes,false);
     if(!dhits.length)return;
@@ -9160,8 +9219,37 @@ function pick(e){
   Object.keys(unitGroups).forEach(function(k){ unitGroups[k].traverse(function(o){ if(o.isMesh){ o.userData.unitIdx=parseInt(k,10); unitMeshes.push(o); } }); });
   var hits=raycaster.intersectObjects(unitMeshes.concat(tileMeshes),false);
   if(!hits.length)return;
-  var o=hits[0].object;
-  var idx=(o.userData.unitIdx!==undefined)?o.userData.unitIdx:o.userData.idx;
+  /* SQUARE-FIRST picking. The old rule took the first thing the ray
+     touched, figure or tile — and a tall figure standing in front
+     intercepts rays aimed at the square behind it: the Disruptor's
+     hood, staff and book lean over the neighbouring square in side
+     view, so a tap aimed squarely at G3 selected the Disruptor on
+     G4 instead. Now the first TILE the ray reaches names the square
+     the tap was aimed at, and it wins whenever that square is
+     OCCUPIED (the tap meant that square's unit) and whenever a unit
+     is already selected (the tap is an order — move or attack —
+     and orders go to the square under the tap, never to a figure
+     that happens to stand in the way). The one case the figure
+     still wins: nothing selected and the aimed square empty, where
+     the tap can only have meant the figure itself — selecting your
+     own front-line unit by tapping its chest keeps working exactly
+     as before. A ray that leaves the board without meeting a tile
+     (a tap on a tall figure at the board's edge) falls back to the
+     figure it hit. */
+  var tileHit=null, unitHit=null;
+  for(var hi=0;hi<hits.length;hi++){
+    var hh=hits[hi].object;
+    if(hh.userData.unitIdx!==undefined){ if(!unitHit)unitHit=hh; }
+    else if(hh.userData.idx!==undefined){ if(!tileHit)tileHit=hh; }
+    if(tileHit&&unitHit)break;
+  }
+  var idx=null;
+  if(tileHit){
+    idx=tileHit.userData.idx;
+    if(unitHit&&unitHit.userData.unitIdx!==idx&&typeof S!=="undefined"&&S&&S.selected===null&&!S.board[idx])idx=unitHit.userData.unitIdx;
+  } else if(unitHit){
+    idx=unitHit.userData.unitIdx;
+  }
   if(idx===undefined||idx===null)return;
   onCell(idx);
 }
