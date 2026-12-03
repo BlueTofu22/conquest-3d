@@ -6572,15 +6572,21 @@
              asked to confirm the camera still frames the deployment
              area (it repairs only a genuinely lost view). */
           var typeScrollY = window.scrollY || window.pageYOffset || 0;
-          /* A dock pick must never change the zoom: the camera
-             distance is pinned across the selection, so whatever
-             the re-render churns around it, the player keeps
-             exactly the framing they had when they tapped. */
-          var keepCamDist = (typeof camDist !== "undefined") ? camDist : null;
-          var keepCamTargetDist = (typeof camTargetDist !== "undefined") ? camTargetDist : null;
+          /* A dock pick must never move the camera AT ALL — not the
+             zoom, not the angle, not the top view, not the focus.
+             The WHOLE camera state is pinned across the selection
+             and restored after the re-render, so whatever the
+             render churns around it, the player keeps exactly the
+             framing they had when they tapped. (The distances alone
+             used to be pinned; round 6 still caught a Warrior pick
+             swinging the view onto an enemy unit, so the pin now
+             covers every camera variable there is — a dock pick is
+             fully isolated from the board camera by construction,
+             for every unit type alike.) */
+          var keepCam = null;
+          if (typeof camDist !== "undefined") keepCam = { d: camDist, td: camTargetDist, a: camAngle, ta: camTargetAngle, top: camTop, fx: camFocusX, fz: camFocusZ };
           render();
-          if (keepCamDist !== null && typeof camDist !== "undefined") camDist = keepCamDist;
-          if (keepCamTargetDist !== null && typeof camTargetDist !== "undefined") camTargetDist = keepCamTargetDist;
+          if (keepCam) { camDist = keepCam.d; camTargetDist = keepCam.td; camAngle = keepCam.a; camTargetAngle = keepCam.ta; camTop = keepCam.top; camFocusX = keepCam.fx; camFocusZ = keepCam.fz; }
           if (typeof ensureBoardFraming === "function") ensureBoardFraming();
           if (Math.abs((window.scrollY || window.pageYOffset || 0) - typeScrollY) > 2) window.scrollTo(0, typeScrollY);
         }
@@ -6802,8 +6808,10 @@
 
       /* ================= Keyboard deployment =================
          Deployment is playable without a pointer: the arrow keys move
-         a gold placement cursor around the board (drawn by syncUnits
-         in the 3D script) and Enter / Space places the unit type
+         a gold placement cursor around the board (a persistent ring
+         the 3D frame loop positions from this same deployCursor
+         variable every frame, so the ring and Enter can never
+         disagree) and Enter / Space places the unit type
          currently selected in the dock on the cursor's square, through
          the exact same onCell → deployAt path a board tap takes — so
          keyboard placement can never diverge from tap placement, in
@@ -6950,7 +6958,7 @@ function setShadowTier(tier){
   var sh=env.sun.shadow;
   if(sh.mapSize.x!==size){ sh.mapSize.set(size,size); if(sh.map){ try{sh.map.dispose();}catch(e){} sh.map=null; } }
 }
-var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null;
+var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null, cursorRing=null;
 var pickCam=null; // camera snapshot taken at pointerdown — see pick()
 var renderCam=null; // the camera that produced the frame currently on screen, refreshed after every render
 var renderCamSeq=0; // bumped with every renderCam refresh
@@ -7808,7 +7816,24 @@ function buildUnit(p,t){
    wall clock) a fresh trigger is refused whole, so each jeer and
    each reaction gets its moment — the button's own cooldown is
    eight seconds on top of that (see doTaunt). Not bombard them. */
-var TAUNT = { start: [-9, -9], dur: 4.0, lastPhrase: [-1, -1], lastDeployPhrase: [-1, -1], bannerTimer: null, lastWall: [-99999, -99999], lockUntil: 0, reactStart: -9, reactSide: -1, reactDur: 3.0, seq: 0 };
+var TAUNT = { start: [-9, -9], dur: 4.0, lastPhrase: [-1, -1], lastDeployPhrase: [-1, -1], bannerTimer: null, lastWall: [-99999, -99999], lockUntil: 0, reactStart: -9, reactSide: -1, reactDur: 3.0, seq: 0, wallStart: [-1e15, -1e15], reactWallStart: -1e15, bannerOn: false, bannerWallStart: 0 };
+/* The one clock the taunt's visuals answer to: real elapsed time.
+   The jeer / reaction envelopes and the banner's hide are computed
+   from this, never from env.t — env.t advances by a frame-capped
+   dt (0.05s per frame at most), so on any device whose frame loop
+   runs slow or saturated the envelopes used to crawl at a fraction
+   of real time and a whole taunt could pass between two paints
+   with both armies apparently standing in normal poses (live sweep
+   round 6, in WAR and in a normal battle alike). On the wall clock
+   the pose at any painted instant is the true pose for that
+   instant, at any frame rate, in any mode. */
+function wallNow(){ return (typeof performance!=="undefined"&&performance.now)?performance.now():Date.now(); }
+function hideTauntBanner(){
+  TAUNT.bannerOn=false;
+  if(TAUNT.bannerTimer!==null){ clearTimeout(TAUNT.bannerTimer); TAUNT.bannerTimer=null; }
+  var el=document.getElementById("taunt-overlay");
+  if(el){ el.classList.remove("show"); el.style.display="none"; }
+}
 /* The BATTLE set — one hundred shared jeers, under Ye's tone lock:
    MEAN and funny. Savage jabs at the enemy army's skill, courage
    and life choices — aimed at the army and the situation, never at
@@ -8106,12 +8131,16 @@ function showTauntBanner(p, phrase) {
   var card = el.querySelector(".taunt-card");
   if (card) { card.style.opacity = "1"; card.style.visibility = "visible"; }
   void el.offsetHeight; // forced reflow: the card is painted visible NOW
+  /* The hide is driven by the FRAME loop (see frame()): the banner
+     stays up until the first PAINTED frame after its four seconds,
+     so on a device whose main thread is saturated it can never be
+     shown and hidden again between two paints — at least one real
+     frame always carries it. The long timer is only a failsafe for
+     a page whose render loop has stopped entirely. */
+  TAUNT.bannerOn = true;
+  TAUNT.bannerWallStart = wallNow();
   if (TAUNT.bannerTimer !== null) clearTimeout(TAUNT.bannerTimer);
-  TAUNT.bannerTimer = setTimeout(function () {
-    el.classList.remove("show");
-    el.style.display = "none";
-    TAUNT.bannerTimer = null;
-  }, 4000);
+  TAUNT.bannerTimer = setTimeout(function () { if (TAUNT.bannerOn) hideTauntBanner(); }, 12000);
 }
 function triggerTaunt(p) {
   if (p !== 0 && p !== 1) return false;
@@ -8147,23 +8176,24 @@ function triggerTaunt(p) {
   // units' bounce stamp — so nothing in the audio or 3D path can ever
   // delay or swallow the visual jeer. It is plain DOM and always lands.
   showTauntBanner(p, set[pi]);
-  // Stamps the units' bounce envelope on the WORLD clock, env.t —
-  // the clock animateUnit actually reads the envelopes against
-  // (frame() passes env.t down through animateWorld). This used to
-  // stamp animT on the theory that animateUnit read that clock; it
-  // does not. Outside WAR the two clocks are identical, so nothing
-  // changed there — but in a WAR, animT races ahead of env.t by the
-  // fast-forward rate, so the stamps landed seconds in env.t's
-  // future, the jeer and reaction ages stayed negative, and the
-  // armies stood mute while the banner (plain DOM) showed: WAR
-  // taunts looked dead. On env.t the jeer runs its full four
-  // seconds and the reaction its three, at any WAR speed.
+  // Stamps the units' bounce envelope on the WALL clock — the
+  // clock animateUnit reads the envelopes against (see the note at
+  // wallNow). Both earlier clocks failed in the field: animT races
+  // ahead of the world in a WAR by the fast-forward rate, so its
+  // stamps landed in the future and WAR taunts stood mute; env.t
+  // advances by a frame-capped dt, so on a slow or saturated frame
+  // loop its envelopes crawl at a fraction of real time and a
+  // taunt can pass between paints unobserved. On the wall clock
+  // the jeer runs its full four seconds and the reaction its
+  // three, in real time, at any frame rate and any WAR speed.
   TAUNT.start[p] = env.t;
+  TAUNT.wallStart[p] = wallNow();
   // The taunted army's reaction starts with the jeer: three seconds
-  // on the same world clock, a fresh sequence number so every
+  // on the same wall clock, a fresh sequence number so every
   // unit deals itself a new random reaction for this taunt (see the
   // TAUNTED block in animateUnit).
   TAUNT.reactStart = env.t;
+  TAUNT.reactWallStart = TAUNT.wallStart[p];
   TAUNT.reactSide = 1 - p;
   TAUNT.seq++;
   if (typeof AUDIO !== "undefined" && AUDIO.taunt) AUDIO.taunt(p);
@@ -8762,6 +8792,17 @@ function buildWorld(){
   hlGroup=new THREE.Group(); scene.add(hlGroup);
   ringSel=new THREE.Mesh(new THREE.TorusGeometry(0.40,0.045,10,36),new THREE.MeshBasicMaterial({color:0xe9b949}));
   ringSel.rotation.x=Math.PI/2; ringSel.visible=false; scene.add(ringSel);
+  /* The keyboard placement cursor — a persistent gold wash + ring,
+     created once and positioned EVERY FRAME from the live
+     deployCursor state (see frame()): the ring the player sees and
+     the square Enter places on are the same variable read in the
+     same frame, so they can never disagree. */
+  cursorRing=new THREE.Group();
+  var crSq=new THREE.Mesh(new THREE.BoxGeometry(0.92,0.05,0.92),new THREE.MeshBasicMaterial({color:0xe9b949,transparent:true,opacity:0.38}));
+  crSq.position.y=0.125; cursorRing.add(crSq);
+  var crRing=new THREE.Mesh(new THREE.TorusGeometry(0.40,0.035,8,30),new THREE.MeshBasicMaterial({color:0xe9b949,transparent:true,opacity:0.95}));
+  crRing.rotation.x=Math.PI/2; crRing.position.y=0.14; cursorRing.add(crRing);
+  cursorRing.visible=false; scene.add(cursorRing);
   selMarker=makeSymbolSprite("chevron",0.46); selMarker.visible=false; scene.add(selMarker);
 
   raycaster=new THREE.Raycaster(); pointerV=new THREE.Vector2();
@@ -8982,7 +9023,19 @@ function initGL(){
   function setView(deg,top){
     recoverBoardCamera();
     camTop=!!top; camFocusX=0; camFocusZ=0;
-    if(top){ var fit=topFitDist(); camDist=fit; camTargetDist=fit; }
+    if(top){ var fit=topFitDist(); camDist=fit; camTargetDist=fit;
+      /* The fit distance is computed for the TARGET angle, but the
+         camera is positioned from the EASED angle — so the angle
+         snaps too. Without the snap, a view changed mid-ease (or
+         on a slow frame loop, where the ease crawls) frames the
+         board for the wrong angle for seconds: at a 45° step the
+         board's presented extent differs by ~40%, enough to push
+         the whole board out of a top-down frame — the round-6 WAR
+         failure, where Top-down opened on empty field and only a
+         side view (which re-snapped the distance) brought the
+         board back. With the snap, Top-down's framing is exact on
+         the first frame, in WAR exactly as in a vs-AI game. */
+      camAngle=camTargetAngle; }
     else {
       camTargetAngle=deg;
       var cv=document.getElementById("gl");
@@ -9192,6 +9245,30 @@ function initGL(){
       // whole field stays readable instead of drowning in haze.
       if(scene.fog&&camDist>24){ var fp=(camDist-24)*1.25; scene.fog.near+=fp; scene.fog.far+=fp; }
       if(ringSel.visible){ ringSel.position.y=0.14; var s=1+Math.sin(t*3.2)*0.05; ringSel.scale.set(s,s,1); }
+      /* The taunt banner's hide lives here, on the frame loop: it
+         comes down at the first PAINTED frame after its four
+         seconds, so a saturated main thread can never show and
+         hide it again between two paints (see showTauntBanner). */
+      if(TAUNT.bannerOn&&wallNow()-TAUNT.bannerWallStart>4000)hideTauntBanner();
+      /* The keyboard placement cursor is ONE source of truth: this
+         persistent ring is positioned from the live deployCursor
+         state on every frame, and Enter places on that same
+         deployCursor — so the square the ring shows is always,
+         exactly, the square Enter will use, whichever path last
+         moved the cursor (fresh game, hover, board tap, button
+         click or arrow key). It is never drawn by the render()
+         highlight pass, which only repaints on state changes and
+         left the ring stale at the previous square while the
+         cursor state had already moved on (round 6: ring on A1,
+         Enter placing at H5). */
+      if(cursorRing){
+        var curShow=false;
+        if(typeof S!=="undefined"&&S&&S.phase==="deploy"&&typeof humanTurn==="function"&&humanTurn()
+          &&typeof deployCursor!=="undefined"&&deployCursor!==null&&deployCursor!==undefined
+          &&!S.board[deployCursor]&&(typeof deployCursorShown==="undefined"||deployCursorShown))curShow=true;
+        cursorRing.visible=curShow;
+        if(curShow)cursorRing.position.set(wx(deployCursor),0,wz(deployCursor));
+      }
       if(selMarker&&selMarker.visible){ selMarker.position.y=1.9+Math.sin(t*3.2)*0.07; }
       // Shadow refresh cadence at the deep adaptive tiers: the
       // shadow map re-renders on a fraction of frames instead of
@@ -9373,14 +9450,23 @@ function animateUnit(grp,t,idx,dt){
   var bobK=Math.abs(Math.sin(t*2.7+ph)); // a snappy sprite bounce, not a slow sway
   // TAUNT envelope — while his army is taunting, a standing unit bounces
   // on the spot and rocks side to side (arms and head join in below).
-  // Kept gentle on purpose: this bounce plus a shaking camera plus a
-  // shaking banner used to stack into a screen that looked broken.
+  // The bounce is BIG — a full hop with squash-and-stretch — because
+  // the jeer has to read unmistakably at phone size; the camera no
+  // longer shakes along with it (see applyCamera), so nothing stacks
+  // into a screen that looks broken.
   var tEnv=0, tP=grp.userData.p;
-  if(!grp.userData.anim&&(tP===0||tP===1)){ var tAge=t-TAUNT.start[tP]; if(tAge>=0&&tAge<TAUNT.dur){ tEnv=Math.sin((tAge/TAUNT.dur)*Math.PI); } }
-  grp.position.y=grp.userData.baseY+bobK*0.03+(tEnv>0?Math.abs(Math.sin(t*9+ph))*0.09*tEnv:0);
-  grp.rotation.z=Math.sin(t*0.9+ph)*0.02+(tEnv>0?Math.sin(t*9+ph)*0.035*tEnv:0);
-  if(!grp.userData.anim)grp.rotation.x=(tEnv>0?Math.sin(t*6+ph)*0.03*tEnv:0); // mid-taunt he rocks forward and back, leaning into the jeer
-  if(!grp.userData.anim){ var bsq=grp.userData.sc||1, sqq=1+Math.sin(t*2.7+ph)*0.018; grp.scale.set(bsq,bsq*sqq,bsq); }
+  /* The jeer envelope runs on the WALL clock (TAUNT.wallStart,
+     stamped in triggerTaunt), never on env.t — see the note at
+     wallNow: on a slow or saturated frame loop env.t crawls, the
+     envelope with it, and the armies read as standing still for
+     the whole taunt. On the wall clock the pose at any painted
+     instant is the true pose for that instant. */
+  var nowMs=(TAUNT.seq>0)?wallNow():0;
+  if(!grp.userData.anim&&(tP===0||tP===1)&&nowMs){ var tAge=(nowMs-TAUNT.wallStart[tP])/1000; if(tAge>=0&&tAge<TAUNT.dur){ tEnv=Math.sin((tAge/TAUNT.dur)*Math.PI); } }
+  grp.position.y=grp.userData.baseY+bobK*0.03+(tEnv>0?Math.abs(Math.sin(t*9+ph))*0.17*tEnv:0);
+  grp.rotation.z=Math.sin(t*0.9+ph)*0.02+(tEnv>0?Math.sin(t*9+ph)*0.07*tEnv:0);
+  if(!grp.userData.anim)grp.rotation.x=(tEnv>0?Math.sin(t*6+ph)*0.06*tEnv:0); // mid-taunt he rocks forward and back, leaning into the jeer
+  if(!grp.userData.anim){ var bsq=grp.userData.sc||1, sqq=1+Math.sin(t*2.7+ph)*0.018+(tEnv>0?Math.abs(Math.sin(t*9+ph))*0.07*tEnv:0); grp.scale.set(bsq,bsq*sqq,bsq); }
   if(grp.userData.anim&&grp.userData.weaponDirty)restoreWeaponFull(grp); // an attack/move takes the weapon exactly as built
   if(!grp.userData.anim&&idx!==null&&idx!==undefined){
     inspectStep(grp,t,idx,Math.min(0.05,dt||0.016),parts,ut);
@@ -9485,7 +9571,7 @@ function animateUnit(grp,t,idx,dt){
   // costs nothing while nobody is taunting. The two position hops
   // (flinch / recoil / fist shake) ride the reactOffX/Z offset,
   // undone at the top of this function before the next frame.
-  if(!grp.userData.anim&&(tP===0||tP===1)&&tP===TAUNT.reactSide){
+  if(!grp.userData.anim&&(tP===0||tP===1)&&tP===TAUNT.reactSide&&nowMs){
     if(grp.userData.reactSeq!==TAUNT.seq){
       grp.userData.reactSeq=TAUNT.seq;
       grp.userData.reactKind=(Math.random()*9)|0;
@@ -9493,7 +9579,10 @@ function animateUnit(grp,t,idx,dt){
       grp.userData.reactSeed=Math.random()*6.283;
       grp.userData.reactBaseYaw=grp.rotation.y; // the facing TURN AWAY (kind 8) turns FROM and returns TO — captured once, at deal time
     }
-    var rAge=t-TAUNT.reactStart-(grp.userData.reactDelay||0), rKind=grp.userData.reactKind||0, rSeed=grp.userData.reactSeed||0;
+    // The reaction age is WALL time since the taunt (see the jeer
+    // note above): exactly three real seconds of tantrum, whatever
+    // the frame loop is doing.
+    var rAge=(nowMs-TAUNT.reactWallStart)/1000-(grp.userData.reactDelay||0), rKind=grp.userData.reactKind||0, rSeed=grp.userData.reactSeed||0;
     if(rAge>=0&&rAge<TAUNT.reactDur){
       var u=rAge/TAUNT.reactDur, rEnv=Math.sin(u*Math.PI);
       var rEnvF=Math.pow(Math.max(0,rEnv),0.6); // fattened bell — stays near full strength through the middle
@@ -10151,7 +10240,8 @@ function resetFieldTransient(){
   if(selMarker)selMarker.visible=false;
   if(typeof TAUNT!=="undefined"){
     if(TAUNT.bannerTimer){ clearTimeout(TAUNT.bannerTimer); TAUNT.bannerTimer=null; }
-    var to=document.getElementById("taunt-overlay"); if(to)to.classList.remove("show");
+    TAUNT.bannerOn=false; // the frame loop must not re-hide (or hold) a torn-down game's banner
+    var to=document.getElementById("taunt-overlay"); if(to){ to.classList.remove("show"); to.style.display="none"; }
   }
 }
 function easeOutQ(x){ return 1-(1-x)*(1-x); }
@@ -10953,9 +11043,11 @@ function syncUnits(){
     var d=makeSymbolDecal(kind,size); d.position.set(wx(idx2),0.175,wz(idx2)); hlGroup.add(d);
   }
   if(S.phase==="deploy"&&humanTurn()){ for(var i=0;i<CELLS;i++)if(!S.board[i])hl(i,0xffffff,0.08);
-    // The keyboard placement cursor: a strong gold square with a ring,
-    // unmistakably brighter than the faint wash on every empty square.
-    if(typeof deployCursor!=="undefined"&&deployCursor!==null&&deployCursor!==undefined&&!S.board[deployCursor]&&typeof deployCursorShown!=="undefined"&&deployCursorShown){ hl(deployCursor,0xe9b949,0.38); hlRing(deployCursor,0xe9b949); } }
+    // The keyboard placement cursor is NOT drawn here: it is a
+    // persistent ring positioned from the live deployCursor on
+    // every frame (see frame() / buildWorld), so it can never sit
+    // stale on a square the cursor state has already left.
+  }
   if(S.phase==="battle"&&S.selected!==null&&S.board[S.selected]){
     ringSel.visible=true; ringSel.position.set(wx(S.selected),0.14,wz(S.selected));
     if(selMarker){ selMarker.visible=true; selMarker.position.set(wx(S.selected),1.9,wz(S.selected)); }
