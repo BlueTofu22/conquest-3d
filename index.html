@@ -9833,21 +9833,97 @@ function pick(e){
     var tdMeshes=[];
     Object.keys(unitGroups).forEach(function(k){ unitGroups[k].traverse(function(o){ if(o.isMesh){ o.userData.unitIdx=parseInt(k,10); tdMeshes.push(o); } }); });
     var tdHits=raycaster.intersectObjects(tdMeshes,false);
-    var tdBest=null, tdBestD=Infinity, tdV=new THREE.Vector3();
+    /* All top-down scoring below is in TRUE screen pixels (NDC
+       differences halved per axis), so distances mean the same on
+       a wide desktop canvas and a tall phone one. */
+    var tdW2=(rect.width||1)/2, tdH2=(rect.height||1)/2, tdV=new THREE.Vector3();
+    function tdAnchorD(x,y,z){
+      tdV.set(x,y,z).project(tdCam);
+      var ax=(tdV.x-pointerV.x)*tdW2, ay=(tdV.y-pointerV.y)*tdH2;
+      return ax*ax+ay*ay;
+    }
+    var tdBest=null, tdBestD=Infinity;
     for(var th=0;th<tdHits.length;th++){
       var ti=tdHits[th].object.userData.unitIdx;
       if(!S.board[ti]||S.board[ti].p!==S.current)continue;
-      tdV.set(wx(ti),0.1,wz(ti)).project(tdCam);
-      var tdx=(tdV.x-pointerV.x)*(rect.width||1), tdy=(tdV.y-pointerV.y)*(rect.height||1), td2=tdx*tdx+tdy*tdy;
+      var td2=tdAnchorD(wx(ti),0.1,wz(ti));
       if(td2<tdBestD){ tdBestD=td2; tdBest=ti; }
+    }
+    /* One square's screen size, measured beside the tap's best
+       figure (or the winning square): the yardstick every margin
+       below is expressed in, so the rules scale with zoom. */
+    function tdSqD(nearIdx){
+      var cc=nearIdx%10, ss=(cc<9)?1:-1;
+      tdV.set(wx(nearIdx),0.1,wz(nearIdx)).project(tdCam);
+      var ax=(tdV.x+1)*tdW2, ay=(1-tdV.y)*tdH2;
+      tdV.set(wx(nearIdx)+ss,0.1,wz(nearIdx)).project(tdCam);
+      var bx=(tdV.x+1)*tdW2, by=(1-tdV.y)*tdH2;
+      return (bx-ax)*(bx-ax)+(by-ay)*(by-ay);
     }
     if(tdBest!==null){
       if(tdWin===null)tdWin=tdBest;
       else if(!(S.board[tdWin]&&S.board[tdWin].p===S.current)){
-        tdV.set(wx(tdWin),0.1,wz(tdWin)).project(tdCam);
-        var pdx=(tdV.x-pointerV.x)*(rect.width||1), pdy=(tdV.y-pointerV.y)*(rect.height||1);
-        if(tdBestD<=pdx*pdx+pdy*pdy)tdWin=tdBest;
+        /* A ray that physically touched one of the player's own
+           figures is hard evidence of intent (the same preference
+           the general battle path gives a touched unit): the
+           touched figure keeps the tap unless the plane square's
+           centre is nearer the tap by a CLEAR margin — a third of
+           a square — not merely nearer. A tap centred on a move
+           square or an enemy is a full square from the figure and
+           keeps its meaning either way. */
+        if(tdBestD<=tdAnchorD(wx(tdWin),0.1,wz(tdWin))+0.30*tdSqD(tdBest))tdWin=tdBest;
       }
+    }
+    /* Screen-space proximity rescue (pass 9) — the top-down
+       branch's missing half. The plane square and the raycast
+       above share one blind spot, and it is widest exactly where
+       the player can least afford it: zoomed right out, a whole
+       square is a handful of pixels and the Rifleman is the
+       smallest figure on the field, so a tap squarely on his
+       visible body — its shadow side, the brim's overhang, or the
+       frame a beat stale while the zoom ease was still settling —
+       can put the ground point in the neighbouring square (or off
+       the board's edge entirely, his E1/J1 case) while the ray
+       grazes past the thin hat-and-barrel profile he presents
+       from above. The tap then fell through to the square /
+       deselect path: no selection, no markers, or an existing
+       selection cleared by a tap on his own body (round 8). The
+       general battle path has carried a rescue for this all
+       along; top-down taps were denied it by the pass-8 rewrite.
+       Restored here, under the same rendered camera and the same
+       rules: if the closest own figure's centre is within
+       four-fifths of a square of the tap — or a finger's radius,
+       whichever reaches further — and no other square was CLEARLY
+       tapped instead, the tap was on that figure. The clarity
+       guard is what keeps the wider net honest: the winner's
+       anchor is its square centre, plus its figure centre when
+       occupied, so a tap centred on an empty square (a deselect),
+       a move square or an enemy sits at distance ~0 from its own
+       anchor and can never be stolen; when the winner is another
+       of the player's own units, the closest figure takes the tap
+       unless the winner's anchor is clearly closer still. */
+    var tdWinD=Infinity;
+    if(tdWin!==null){
+      tdWinD=tdAnchorD(wx(tdWin),0.1,wz(tdWin));
+      var tdWG=unitGroups[tdWin];
+      if(tdWG&&S.board[tdWin]){
+        var tdFD=tdAnchorD(tdWG.position.x,tdWG.position.y+0.74,tdWG.position.z);
+        if(tdFD<tdWinD)tdWinD=tdFD;
+      }
+    }
+    var tdU=null, tdUD=Infinity;
+    for(var tui=0;tui<100;tui++){
+      if(S.board[tui]&&S.board[tui].p===S.current&&unitGroups[tui]){
+        var tdGU=unitGroups[tui];
+        var tdUU=tdAnchorD(tdGU.position.x,tdGU.position.y+0.74,tdGU.position.z);
+        if(tdUU<tdUD){ tdUD=tdUU; tdU=tui; }
+      }
+    }
+    if(tdU!==null&&tdU!==tdWin){
+      var tdSD=tdSqD(tdU);
+      var tdThresh=Math.max(0.64*tdSD,26*26); // four-fifths of a square, or a 26px finger radius — whichever reaches further
+      var tdWinOwn=(tdWin!==null&&S.board[tdWin]&&S.board[tdWin].p===S.current);
+      if(tdUD<=tdThresh&&(tdWinOwn?(tdUD<=tdWinD+0.30*tdSD):(tdUD<tdWinD)))tdWin=tdU;
     }
     if(tdWin===null){ if(typeof clearBattleSelection==="function")clearBattleSelection(); return; }
     onCell(tdWin);
