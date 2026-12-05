@@ -9,6 +9,35 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet" />
 <title>Conquest</title>
+<script>
+/* Page-level safety net (crash-proofing): records runtime errors and
+   unhandled promise rejections in a counter the game and any debugger
+   can read (window.__pageHealth), and logs them to the console. It
+   never swallows an error silently and never calls preventDefault —
+   a broken initial load still surfaces exactly as before; the net
+   exists so mid-game failures are countable evidence, not mysteries. */
+window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection: null };
+window.addEventListener("error", function (e) {
+  try {
+    // Only genuine script errors count: a failed resource load (a
+    // stylesheet or script the network refused) also fires an error
+    // event, but it carries no message and no error object — counting
+    // it would report a healthy page as broken whenever a CDN is
+    // unreachable, so those are ignored here.
+    if (!e || (!e.message && !e.error)) return;
+    window.__pageHealth.errors++;
+    window.__pageHealth.lastError = String((e.error && e.error.message) || e.message);
+    if (window.console && console.error) console.error("[Conquest] page error #" + window.__pageHealth.errors + ":", window.__pageHealth.lastError, e.filename || "", e.lineno || "");
+  } catch (ignore) {}
+}, true);
+window.addEventListener("unhandledrejection", function (e) {
+  try {
+    window.__pageHealth.rejections++;
+    window.__pageHealth.lastRejection = String(e && e.reason && e.reason.message || e && e.reason || e);
+    if (window.console && console.error) console.error("[Conquest] unhandled rejection #" + window.__pageHealth.rejections + ":", e && e.reason);
+  } catch (ignore) {}
+});
+</script>
 <style>
   button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
   *{box-sizing:border-box}
@@ -821,12 +850,29 @@
         var soundOn = true;
         var musicLevel = 0.65; // matches the slider's default — sound ON, music audible, every load
 
+        function teardownAudioGraph() {
+          // AUDIOCONTEXT LIFECYCLE (crash-proofing): a context whose
+          // state is "closed" can never make sound again, and every
+          // node/bus built on it is dead. Tear the whole graph's
+          // references down (and stop the music scheduler, whose
+          // timer belongs to the dead context) so the NEXT user
+          // gesture builds a completely fresh context through the
+          // normal unlock path instead of ensureCtx handing back a
+          // corpse forever.
+          if (mTimer !== null) { try { clearInterval(mTimer); } catch (e) {} mTimer = null; }
+          mStarted = false;
+          ctx = null; master = null; sfxBus = null; musicBus = null; leadEcho = null; noiseBuf = null;
+        }
         function tryResume() {
           if (!ctx || ctx.state === "running") return;
+          if (ctx.state === "closed") { teardownAudioGraph(); return; }
           try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
         }
         function ensureCtx() {
-          if (ctx) { tryResume(); return true; }
+          if (ctx) {
+            if (ctx.state === "closed") teardownAudioGraph(); // fall through and build a fresh context below
+            else { tryResume(); return true; }
+          }
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return false;
           ctx = new AC();
@@ -1362,6 +1408,21 @@
            leading tone, a semitone under home — every bar
            leans back into D for the loop that never ends. */
         var APPROACH = [138.59, 138.59, 138.59, 138.59, 138.59, 138.59, 138.59, 138.59]; // C#→D, every bar
+        /* The CRAWLING BASSLINE events (v30) — one held sub note per
+           event, phases 1 and 2 only, keyed by cycle step (s % 96):
+           [frequency Hz, length in steps, gain]. Starts are all even
+           steps, on the unswung beat like the bass. The last event is
+           released to zero by step 96, the cycle seam. */
+        var CRAWL_EVENTS = {
+          32: [36.71, 16, 1.00], // D1 — under Loop 2's opening
+          48: [43.65, 16, 1.00], // F1
+          64: [55.00, 16, 0.55], // A1 — under the Eve's breath, quieter
+          80: [43.65, 8, 0.80],  // F1 — the arrival
+          88: [38.89, 4, 0.80],  // Eb1 — the homecoming leans down…
+          92: [36.71, 4, 0.80]   // D1 — …and lands home at the seam
+        };
+        var CRAWL_PEAK = 0.055; // the crawl's fundamental peak at the music bus (x event gain) — a felt undercurrent, clearly below the walking bass
+        var PAD_SCALE = 0.045; // the quiet pad's overall scale (x per-tone amps) — Loop 1 and the breath stay the two quietest sections
         var mStep = 0, mNext = 0, mTimer = null;
         /* ---- PLAYBACK ROBUSTNESS (fix pass: glitchy stop-start
            music, Ye 3 Dec 2026) — the RECIPE above is untouched:
@@ -1393,7 +1454,7 @@
            clock) so playback can be verified in the page. ---- */
         var SCHEDULE_AHEAD_SEC = 4.0; // ≈6–7 eighth steps queued at all times at 50 BPM — survives multi-second main-thread blocks
         var SCHED_TICK_MS = 40; // frequent, cheap top-up checks on the scheduler's own timer — never tied to rendering
-        var mStarted = false, mScheduledTotal = 0, mRecoveries = 0, mSkippedSteps = 0, mLastTickWall = 0, mMaxBehindSec = 0;
+        var mStarted = false, mScheduledTotal = 0, mRecoveries = 0, mSkippedSteps = 0, mLastTickWall = 0, mMaxBehindSec = 0, mDroppedSteps = 0; // mDroppedSteps: steps whose scheduling threw and were skipped whole by schedulerTick's per-step isolation (crash-proofing) — a healthy run keeps it at 0
 
         /* ---- THE LEAD GUITAR LINE ----
            RETIRED 3 Dec 2026: the lead only ever played
@@ -1487,7 +1548,7 @@
             osc.start(t); osc.stop(t + pd + 0.05);
           }
         }
-        function vibesNote(freq, t, dur, dest) {
+        function vibesNote(freq, t, dur, dest, gainMul) {
           // The VIBRAPHONE — the weight on the motif,
           // replacing the MALE CHOIR on Ye's order ("No —
           // think of something else, we need a great combo
@@ -1512,6 +1573,7 @@
           // Plain oscillators only, no feedback, nothing to
           // break.
           if (!ctx) return;
+          var vgm = (typeof gainMul === "number" && isFinite(gainMul)) ? gainMul : 1; // optional level multiplier (the Arrival's taper) — default 1 leaves every existing caller's behaviour exactly as it was
           var ring = Math.max(0.9, dur * 1.6); // the bar rings well past the written note — a bell's toll, not a pad
           var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2300; f.Q.value = 0.3; // LOFI: metal through fog — a dark toll under the march, not a glitter
           var trem = ctx.createGain(); trem.gain.value = 1;
@@ -1527,7 +1589,7 @@
             var g = ctx.createGain();
             var pd = Math.max(0.1, ring * partials[i][2]);
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(0.14 * partials[i][1], t + 0.006); // the soft mallet — instant, but no click
+            g.gain.exponentialRampToValueAtTime(0.14 * partials[i][1] * vgm, t + 0.006); // the soft mallet — instant, but no click
             g.gain.exponentialRampToValueAtTime(0.0001, t + pd); // the long bell decay
             osc.connect(g); g.connect(f);
             osc.start(t); osc.stop(t + pd + 0.05);
@@ -1983,6 +2045,270 @@
            which is exactly the slow-march lofi character
            Ye asked for. (The battlefield's crows still
            circle visually, but they are silent.) */
+        /* ---- v30 VOICES — the trial arrangement rebuilt in this
+           engine (Ye's order): the Arrival of War (bell + brass +
+           madrigal stack), the crawling bassline, Loop 2's floor
+           toms and lead cello, and the quiet pad. All plain
+           oscillators and noise in the house style: no convolver,
+           no feedback, and every started node is stop()ed, with
+           gains at zero long before the long voices stop. ---- */
+        function rcCurve(peak, dur, attack, release) {
+          // A raised-cosine attack / sustain / raised-cosine release
+          // envelope as a value curve (for setValueCurveAtTime):
+          // smooth in and out, no clicks, exact zero at both ends.
+          var N = 96, curve = new Float32Array(N + 1);
+          var a = Math.max(0.01, attack), r = Math.max(0.01, release);
+          if (a + r > dur) { var k = dur / (a + r); a *= k; r *= k; }
+          for (var i = 0; i <= N; i++) {
+            var x = dur * i / N, v;
+            if (x < a) v = 0.5 * (1 - Math.cos(Math.PI * x / a));
+            else if (x > dur - r) v = 0.5 * (1 + Math.cos(Math.PI * (x - (dur - r)) / r));
+            else v = 1;
+            curve[i] = peak * v;
+          }
+          return curve;
+        }
+        function noiseHit(t, dest, peak, tau, filters) {
+          // A short decaying noise burst through a filter chain —
+          // the strike noises of the bell, toms and lead cello.
+          // Exponential decay with the given time constant; the
+          // source stops once the burst is inaudible.
+          if (!ctx || !noiseBuf) return;
+          var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+          var node = src;
+          for (var i = 0; i < filters.length; i++) {
+            var f = ctx.createBiquadFilter(); f.type = filters[i][0]; f.frequency.value = filters[i][1];
+            if (filters[i][2]) f.Q.value = filters[i][2];
+            node.connect(f); node = f;
+          }
+          var g = ctx.createGain();
+          g.gain.setValueAtTime(peak, t);
+          g.gain.setTargetAtTime(0, t, tau);
+          node.connect(g); g.connect(dest || musicBus);
+          src.start(t); src.stop(t + Math.max(0.06, tau * 9));
+        }
+        function mBell(t) {
+          // THE WAR BELL (v30) — one toll per cycle at the Arrival
+          // (Loop 3, ps16), prime D2 73.42 Hz. Inharmonic partials
+          // with per-partial decay taus, a ~12 ms mallet bloom (no
+          // clang), a second prime a hair sharp for slow beating,
+          // and a soft low thud at the strike. Normalised so the
+          // full toll peaks ≈0.32 at the music bus (partial amps
+          // + the beating prime sum to 4.00, hence the 0.08
+          // scale). Routed through the lead echo for space. Every
+          // partial's gain is effectively zero seconds before its
+          // stop at t+16.
+          if (!ctx) return;
+          var dest = leadEcho || musicBus;
+          var SCALE = 0.32 / 4.00;
+          var partials = [[0.50, 1.00, 7.0], [1.00, 0.85, 5.0], [1.19, 0.50, 2.2], [1.50, 0.38, 2.8], [2.00, 0.70, 1.8], [2.74, 0.22, 0.9], [4.00, 0.10, 0.45]];
+          for (var i = 0; i < partials.length; i++) {
+            var osc = ctx.createOscillator(); osc.type = "sine";
+            osc.frequency.value = 73.42 * partials[i][0];
+            var g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(partials[i][1] * SCALE, t + 0.012); // the mallet bloom
+            g.gain.setTargetAtTime(0, t + 0.012, partials[i][2]);
+            // The longest taus (hum 7 s, prime 5 s) would still be
+            // audibly alive at the t+16 stop, so every partial gets
+            // an explicit final fade from t+12.5 (tau 0.5 s): by the
+            // stop it is at a ten-thousandth of its peak — zero for
+            // any listener, and no cut or click.
+            g.gain.setTargetAtTime(0, t + 12.5, 0.5);
+            osc.connect(g); g.connect(dest);
+            osc.start(t); osc.stop(t + 16);
+          }
+          var beat = ctx.createOscillator(); beat.type = "sine"; beat.frequency.value = 73.42 * 1.0016; // the beating prime
+          var bg = ctx.createGain();
+          bg.gain.setValueAtTime(0.0001, t);
+          bg.gain.linearRampToValueAtTime(0.25 * SCALE, t + 0.012);
+          bg.gain.setTargetAtTime(0, t + 0.012, 5.0);
+          bg.gain.setTargetAtTime(0, t + 12.5, 0.5); // the same final fade as the partials
+          beat.connect(bg); bg.connect(dest);
+          beat.start(t); beat.stop(t + 16);
+          noiseHit(t, dest, 0.20 * SCALE, 0.03, [["lowpass", 300]]); // the soft low thud at the strike
+        }
+        function mBrass(t) {
+          // THE LOW BRASS GROUND (v30) — a sustained D-minor chord
+          // (D2/A2/D3/F3) swelling under the Arrival for 11 s. Each
+          // note is a detuned saw pair (±4 cents) through a shared
+          // 780 Hz lowpass, with a shallow 4.9 Hz vibrato
+          // (x0.0028 of frequency) ramping in over 2.5 s. Voice
+          // scale 0.10 x 0.5 per saw — a ground, not a lead.
+          if (!ctx) return;
+          var notes = [[73.42, 0.90], [110.00, 0.75], [146.83, 0.80], [174.61, 0.55]];
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 780; f.Q.value = 0.4;
+          var env = ctx.createGain();
+          env.gain.setValueAtTime(0, t);
+          env.gain.linearRampToValueAtTime(0.75, t + 1.8);
+          env.gain.linearRampToValueAtTime(1.0, t + 3.6);
+          env.gain.setValueAtTime(1.0, t + 7.2);
+          env.gain.linearRampToValueAtTime(0.50, t + 8.4);
+          env.gain.linearRampToValueAtTime(0.16, t + 9.6);
+          env.gain.linearRampToValueAtTime(0, t + 11);
+          f.connect(env); env.connect(musicBus);
+          var lfo = ctx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 4.9;
+          lfo.start(t); lfo.stop(t + 11.1);
+          for (var i = 0; i < notes.length; i++) {
+            var depth = ctx.createGain();
+            depth.gain.setValueAtTime(0, t);
+            depth.gain.linearRampToValueAtTime(notes[i][0] * 0.0028, t + 2.5); // vibrato ramps in
+            lfo.connect(depth);
+            var ng = ctx.createGain(); ng.gain.value = notes[i][1];
+            ng.connect(f);
+            [-4, 4].forEach(function (cents) {
+              var osc = ctx.createOscillator(); osc.type = "sawtooth";
+              osc.frequency.value = notes[i][0]; osc.detune.value = cents;
+              depth.connect(osc.frequency);
+              var og = ctx.createGain(); og.gain.value = 0.10 * 0.5; // voice scale, per saw
+              osc.connect(og); og.connect(ng);
+              osc.start(t); osc.stop(t + 11.1);
+            });
+          }
+        }
+        function crawlNote(freq, t, dur, gain) {
+          // THE CRAWLING BASSLINE (v30) — one held sub note per
+          // event at CONSTANT pitch (no glide, no portamento — Ye
+          // rejected a sliding version outright). Sine fundamental
+          // + 0.24x 2nd harmonic + 0.05x 3rd through a 260 Hz
+          // lowpass, raised-cosine attack 0.9 s and release over
+          // the event's final 1.4 s. Fundamental peak CRAWL_PEAK
+          // x event gain at the music bus — a felt undercurrent
+          // below the walking bass. All nodes stop at t+dur+0.05.
+          if (!ctx) return;
+          var out = ctx.createGain();
+          try { out.gain.setValueCurveAtTime(rcCurve(CRAWL_PEAK * gain, dur, 0.9, 1.4), t); }
+          catch (e) { out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(CRAWL_PEAK * gain, t + 0.9); out.gain.setValueAtTime(CRAWL_PEAK * gain, t + Math.max(0.9, dur - 1.4)); out.gain.linearRampToValueAtTime(0.0001, t + dur); }
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 260; f.Q.value = 0.4;
+          f.connect(out); out.connect(musicBus);
+          [[1, 1], [2, 0.24], [3, 0.05]].forEach(function (layer) {
+            var osc = ctx.createOscillator(); osc.type = "sine";
+            osc.frequency.value = freq * layer[0]; // constant — never ramped
+            var og = ctx.createGain(); og.gain.value = layer[1];
+            osc.connect(og); og.connect(f);
+            osc.start(t); osc.stop(t + dur + 0.05);
+          });
+        }
+        function mTom(t, dyn) {
+          // THE FLOOR TOM (v30) — Loop 2 only, one hit per beat.
+          // A harder-strike acoustic floor tom, 0.78 s: membrane
+          // pitch bending 126→82 Hz (settle tau 0.026), a dark
+          // stick tick and head slap, the fundamental's two-tau
+          // decay, two shell modes following the bending pitch, a
+          // 41 Hz shell sub and a 60 Hz chest thump. Base scale
+          // 0.56, per-hit multiplier 0.37 x dyn (dyn clamped
+          // 0.75–1.30 by the caller) — a plainly audible tread
+          // ≈9 dB under the Loop 2 mix, never over the melody.
+          // Every node stops by t+0.83.
+          if (!ctx) return;
+          dyn = Math.max(0.75, Math.min(1.30, dyn || 1));
+          var hit = 0.56 * 0.37 * dyn, DUR = 0.78;
+          // fundamental, with its attack x dual-decay envelope
+          var fosc = ctx.createOscillator(); fosc.type = "sine";
+          fosc.frequency.setValueAtTime(126, t);
+          fosc.frequency.setTargetAtTime(82, t, 0.026);
+          var fg = ctx.createGain();
+          var N = 96, curve = new Float32Array(N + 1);
+          for (var i = 0; i <= N; i++) {
+            var x = DUR * i / N;
+            curve[i] = hit * 1.25 * (0.70 * Math.exp(-x / 0.20) + 0.30 * Math.exp(-x / 0.50)) * (1 - Math.exp(-x / 0.0006));
+          }
+          try { fg.gain.setValueCurveAtTime(curve, t); } catch (e) { fg.gain.setValueAtTime(hit, t); fg.gain.setTargetAtTime(0, t, 0.2); }
+          fosc.connect(fg); fg.connect(musicBus);
+          fosc.start(t); fosc.stop(t + 0.83);
+          // shell modes, following the same bending pitch
+          [[1.504, 0.42, 0.13], [2.09, 0.22, 0.08]].forEach(function (mode) {
+            var osc = ctx.createOscillator(); osc.type = "sine";
+            osc.frequency.setValueAtTime(126 * mode[0], t);
+            osc.frequency.setTargetAtTime(82 * mode[0], t, 0.026);
+            var g = ctx.createGain();
+            g.gain.setValueAtTime(mode[1] * hit, t);
+            g.gain.setTargetAtTime(0, t, mode[2]);
+            osc.connect(g); g.connect(musicBus);
+            osc.start(t); osc.stop(t + 0.83);
+          });
+          // shell sub + chest thump
+          [[41, 0.17, 0.275], [60, 0.20, 0.09]].forEach(function (sub) {
+            var osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = sub[0];
+            var g = ctx.createGain();
+            g.gain.setValueAtTime(sub[1] * hit, t);
+            g.gain.setTargetAtTime(0, t, sub[2]);
+            osc.connect(g); g.connect(musicBus);
+            osc.start(t); osc.stop(t + 0.83);
+          });
+          noiseHit(t, musicBus, 0.34 * hit, 0.003, [["highpass", 1800], ["lowpass", 5200]]); // the stick tick — dark top, no bright splash
+          noiseHit(t, musicBus, 0.17 * hit, 0.010, [["lowpass", 1100]]); // the head slap
+        }
+        function leadCelloNote(freq, t, dur, dest) {
+          // THE LEAD CELLO (v30) — Loop 2 only: the MELODY's own
+          // cello line stepped FORWARD, a richer, upfront sibling
+          // of celloNote (which stays untouched underneath as
+          // warmth inside mLead). Layers: saw 0.42 + sine 0.58 at
+          // the fundamental, saw 0.11 at 2x, sine 0.10 at 1.5x,
+          // through an 1150 Hz lowpass; attack 0.07 s; release
+          // fraction 0.3 (min 0.18 s); vibrato 5.2 Hz, ±18 cents,
+          // fading in over min(0.32, dur*0.65); a whisper of bow
+          // noise at each attack. Peak 0.16 — unmistakably the
+          // lead of Loop 2. The saw weight sits behind the darker
+          // filter so the harmonics stay tame (no aliasing grit).
+          if (!ctx) return;
+          var out = ctx.createGain();
+          var rel = Math.min(dur * 0.6, Math.max(0.18, dur * 0.3));
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.exponentialRampToValueAtTime(0.16, t + 0.07);
+          out.gain.setValueAtTime(0.16, t + Math.max(0.08, dur - rel));
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1150; f.Q.value = 0.4;
+          f.connect(out); out.connect(dest || musicBus);
+          var vib = ctx.createOscillator(); vib.type = "sine"; vib.frequency.value = 5.2;
+          var vibDepth = ctx.createGain();
+          vibDepth.gain.setValueAtTime(0, t);
+          vibDepth.gain.linearRampToValueAtTime(18, t + Math.min(0.32, dur * 0.65)); // ±18 cents at full bloom
+          vib.connect(vibDepth); vib.start(t); vib.stop(t + dur + 0.1);
+          [[1, "sawtooth", 0.42], [1, "sine", 0.58], [2, "sawtooth", 0.11], [1.5, "sine", 0.10]].forEach(function (layer) {
+            var osc = ctx.createOscillator(); osc.type = layer[1];
+            osc.frequency.value = freq * layer[0];
+            vibDepth.connect(osc.detune);
+            var og = ctx.createGain(); og.gain.value = layer[2];
+            osc.connect(og); og.connect(f);
+            osc.start(t); osc.stop(t + dur + 0.1);
+          });
+          noiseHit(t, dest || musicBus, 0.05, 0.06, [["lowpass", 900]]); // the bow's whisper at the attack
+        }
+        function padNote(freq, t, dur, peak, attack, release) {
+          // THE QUIET PAD (v30) — one sustained chord tone of a
+          // bar-long pad note: a detuned saw pair (±4 cents) plus
+          // a sine reinforcement (0.35) through a 750 Hz lowpass,
+          // with a shallow 4.9 Hz / 5-cent vibrato ramping over
+          // 2.5 s. The envelope is a raised-cosine crossfade
+          // shape (attack / release seconds supplied by the
+          // caller, so bar lines blend and section edges fade
+          // inside the section). All nodes stop at t+dur+0.05.
+          if (!ctx) return;
+          var out = ctx.createGain();
+          try { out.gain.setValueCurveAtTime(rcCurve(peak, dur, attack, release), t); }
+          catch (e) { out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(peak, t + attack); out.gain.setValueAtTime(peak, t + Math.max(attack, dur - release)); out.gain.linearRampToValueAtTime(0.0001, t + dur); }
+          var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 750; f.Q.value = 0.4;
+          f.connect(out); out.connect(musicBus);
+          var vib = ctx.createOscillator(); vib.type = "sine"; vib.frequency.value = 4.9;
+          var vibDepth = ctx.createGain();
+          vibDepth.gain.setValueAtTime(0, t);
+          vibDepth.gain.linearRampToValueAtTime(5, t + Math.min(2.5, dur)); // ±5 cents, ramping in
+          vib.connect(vibDepth); vib.start(t); vib.stop(t + dur + 0.05);
+          [-4, 4].forEach(function (cents) {
+            var osc = ctx.createOscillator(); osc.type = "sawtooth";
+            osc.frequency.value = freq; osc.detune.value = cents;
+            vibDepth.connect(osc.detune);
+            var og = ctx.createGain(); og.gain.value = 0.42;
+            osc.connect(og); og.connect(f);
+            osc.start(t); osc.stop(t + dur + 0.05);
+          });
+          var rein = ctx.createOscillator(); rein.type = "sine"; rein.frequency.value = freq;
+          vibDepth.connect(rein.detune);
+          var rg = ctx.createGain(); rg.gain.value = 0.35; // the sine reinforcement
+          rein.connect(rg); rg.connect(f);
+          rein.start(t); rein.stop(t + dur + 0.05);
+        }
         function scheduleStep(s, t) {
           var loopStep = s % 64, bar = Math.floor(loopStep / 8), st = loopStep % 8;
           // THE PROGRESSIVE ARRANGEMENT — FINAL SHAPE
@@ -2068,7 +2394,12 @@
           // final bar (eveFinalBar), at plain Loop 1
           // weight, so the march walks straight back
           // into Loop 1 across the seam with no jolt.
-          if (!eve || eveFinalBar) {
+          if (!eve || phaseStep >= 16) {
+            // v30: during the Eve the gate is widened from ps>=24
+            // (eveFinalBar) to ps>=16 — the walking bass JOINS the
+            // Arrival at ps16 and plays ps16–23 at level 1.0, and
+            // the existing final-bar re-entry from ps24 simply
+            // continues the same line: one gate, no doubling.
             if (st < 7) mBass(ROOTS[bar] * WALK[bar][st], t, STEP_DUR * 0.92, bassLevel);
             else mBass(APPROACH[bar], t, STEP_DUR * 0.92, bassLevel);
           }
@@ -2086,6 +2417,42 @@
           // percussion, nothing struck or snapped
           // anywhere in this track.
           if (st % 2 === 0) mPulse(t, textured ? 1.06 : 0.9); // the soft, warm, low pulse — every beat, deep and round; in Loop 3 it is the ONLY rhythm left, a heartbeat under the lone cello
+          // THE CRAWLING BASSLINE (v30) — phases 1 and 2 ONLY,
+          // never phase 0: one held sub note per event, started
+          // on its event's start step (see CRAWL_EVENTS).
+          if (phase !== 0) {
+            var crawlEv = CRAWL_EVENTS[((s % 96) + 96) % 96];
+            if (crawlEv) crawlNote(crawlEv[0], t, crawlEv[1] * STEP_DUR, crawlEv[2]);
+          }
+          // FLOOR TOMS (v30) — phase 1 (Loop 2) ONLY, on EVERY
+          // beat, single hits: a continuous tread under the
+          // march. dyn follows Loop 2's own build — later bars
+          // and bar downbeats hit harder, the way the bass steps
+          // up — clamped to the voice's 0.75–1.30 range.
+          if (phase === 1 && st % 2 === 0) {
+            var tomDyn = 0.85 + Math.floor(phaseStep / 8) * 0.10 + (st === 0 ? 0.15 : 0) + (st / 2) * 0.02;
+            if (tomDyn < 0.75) tomDyn = 0.75; else if (tomDyn > 1.30) tomDyn = 1.30;
+            mTom(t, tomDyn);
+          }
+          // THE QUIET PAD (v30) — phase 0 (all bars) and the
+          // Eve's BREATH only (ps 0–15; never Loop 2, never the
+          // Arrival): the tune's own Dm chord tones held per bar
+          // (bar = loopStep/8, the tune's own bar parity, matching
+          // the WALK A/B alternation — A3 on even bars, A2 on
+          // odd), with 1.5 s raised-cosine crossfades at bar
+          // lines so neighbouring bars overlap-blend. The first
+          // bar of each section fades in slower (Loop 1: 2.5 s;
+          // breath: 2.0 s) and the last bar's note ends AT its
+          // bar line, fading out inside the section.
+          if ((phase === 0 || (eve && phaseStep < 16)) && st === 0) {
+            var padBarDur = STEP_DUR * 8;
+            var padFirst = phaseStep === 0;
+            var padLast = phase === 0 ? phaseStep === 24 : phaseStep === 8;
+            var padAttack = padFirst ? (phase === 0 ? 2.5 : 2.0) : 1.5;
+            var padDur = padLast ? padBarDur : padBarDur + 1.5; // non-final bars ring 1.5 s past the line, into the next bar's attack
+            var padTones = [[73.42, 0.16], [146.83, 0.30], [174.61, 0.26], bar % 2 === 0 ? [220.00, 0.24] : [110.00, 0.22]];
+            for (var pti = 0; pti < padTones.length; pti++) padNote(padTones[pti][0], t, padDur, PAD_SCALE * padTones[pti][1], padAttack, 1.5);
+          }
           // The Rhodes' left hand: root on the bar's first
           // beat, fifth at its midpoint — nothing else, ever.
           if (st === 0 && textured) mLeft(LEFT[bar][0], t); // the left hand enters with the texture (phase 1+)
@@ -2107,7 +2474,10 @@
           // tune in the background, Rhodes and vibraphone
           // supporting with it, the bass leading in front.
           if (textured) for (var i = 0; i < MELODY.length; i++) { // the harmonica melody layer enters at phase 1 and stays for the rest of the cycle
-            if (MELODY[i][0] === loopStep) mLead(MELODY[i][1], t, MELODY[i][2] * STEP_DUR * 0.9);
+            if (MELODY[i][0] === loopStep) {
+              mLead(MELODY[i][1], t, MELODY[i][2] * STEP_DUR * 0.9);
+              leadCelloNote(MELODY[i][1], t, Math.max(0.32, MELODY[i][2] * STEP_DUR * 0.9), leadEcho || musicBus); // LEAD CELLO (v30) — Loop 2 only: the same MELODY note stepped forward as the outright lead, the background cello inside mLead untouched underneath as warmth
+            }
           }
           // LOOP 3 — THE EVE OF BATTLE: the background
           // cello steps FORWARD and carries the MELODY
@@ -2120,7 +2490,32 @@
           // hand. The same tune, exposed and emotive —
           // the held breath before war.
           if (eve) for (var ci = 0; ci < MELODY.length; ci++) { // Loop 3's melody is the cello alone, playing the MELODY table exactly as written
-            if (MELODY[ci][0] === loopStep) celloNote(MELODY[ci][1], t, Math.max(0.32, MELODY[ci][2] * STEP_DUR * 0.9), 0.17, leadEcho || musicBus);
+            if (MELODY[ci][0] === loopStep && phaseStep < 24) celloNote(MELODY[ci][1], t, Math.max(0.32, MELODY[ci][2] * STEP_DUR * 0.9), 0.17, leadEcho || musicBus);
+            // EASE-OFF (v30): MELODY notes at ps>=24 — the D/D/F/Eb
+            // closing figure, cycle steps 88–95 — are NOT scheduled
+            // on the Eve cello. The cycle's close is carried by the
+            // pulse, the walking-bass re-entry, the crawl's
+            // homecoming and the Arrival's tails. The breath's cello
+            // (ps<24) is untouched.
+          }
+          // THE ARRIVAL OF WAR (v30) — Loop 3 at ps>=16, ADDED
+          // lines only, on top of the untouched Eve fabric: the
+          // war bell tolls once and the low brass ground swells
+          // at ps16, and every MELODY note in the arrival gains
+          // the MADRIGAL STACK — the Rhodes pair from ps16, the
+          // harmonica from ps20, the vibraphone from ps24 — with
+          // a taper across the final steps (ps28→0.85, ps29→0.70,
+          // ps30→0.55, ps31→0.45) so the stack itself eases off
+          // as the cycle closes.
+          if (eve && phaseStep === 16) { mBell(t); mBrass(t); }
+          if (eve && phaseStep >= 16) for (var mi = 0; mi < MELODY.length; mi++) {
+            if (MELODY[mi][0] !== loopStep) continue;
+            var taper = phaseStep === 28 ? 0.85 : phaseStep === 29 ? 0.70 : phaseStep === 30 ? 0.55 : phaseStep === 31 ? 0.45 : 1;
+            var adur = MELODY[mi][2] * STEP_DUR * 0.9, afreq = MELODY[mi][1], alead = leadEcho || musicBus;
+            rhodesNote(afreq, t, Math.max(0.4, adur * 1.15), 0.15 * taper, alead); // the Rhodes pair from mLead only — its other voices enter on their own steps above
+            rhodesNote(afreq / 2, t, Math.max(0.4, adur * 1.15), 0.11 * taper, alead);
+            if (phaseStep >= 20) harmonicaNote(afreq, t, Math.max(0.32, adur), 0.09 * taper, alead);
+            if (phaseStep >= 24) vibesNote(afreq, t, adur, alead, taper);
           }
           // LOOP 3 — the Rhodes answers only with SPARSE,
           // DARK, WIDELY-SPACED chords: root and fifth
@@ -2160,7 +2555,16 @@
           // building loop always was.
         }
         function schedulerTick() {
+          // SCHEDULER ISOLATION (crash-proofing): the whole tick
+          // runs inside a guard, and each step's scheduling inside
+          // its own — a single throwing voice skips that ONE step
+          // (counted as droppedSteps in AUDIO.debug()), booking
+          // continues on-grid, and the 40 ms interval survives any
+          // exception thrown inside a tick. The music must never
+          // crash the game.
+          try {
           if (!ctx || !mStarted) return;
+          if (ctx.state === "closed") { teardownAudioGraph(); return; }
           // Never let the context sit suspended mid-game: any
           // browser throttle / visibility park is answered with
           // a resume attempt on every tick, so playback picks
@@ -2195,8 +2599,13 @@
           // touch late (~14% of a step), so the whole loop
           // shuffles like a sampled beat instead of
           // snapping to a metronome — the march, relaxed.
-          while (mNext < now + SCHEDULE_AHEAD_SEC) { scheduleStep(mStep, mNext + (mStep % 2 === 1 ? STEP_DUR * 0.14 : 0)); mStep++; mNext += STEP_DUR; mScheduledTotal++; }
+          while (mNext < now + SCHEDULE_AHEAD_SEC) {
+            try { scheduleStep(mStep, mNext + (mStep % 2 === 1 ? STEP_DUR * 0.14 : 0)); }
+            catch (stepErr) { mDroppedSteps++; if (window.console && console.warn) console.warn("[Conquest] music step skipped:", stepErr); }
+            mStep++; mNext += STEP_DUR; mScheduledTotal++;
+          }
           mLastTickWall = Date.now();
+          } catch (tickErr) { if (window.console && console.warn) console.warn("[Conquest] music scheduler tick survived an error:", tickErr); }
         }
         function getMusicDebug() {
           // The scheduler's own state, for in-page verification:
@@ -2204,7 +2613,7 @@
           // (aheadSec — must stay comfortably positive, even
           // under WAR load), plus recovery counters (a clean
           // run keeps recoveries at 0).
-          if (!ctx) return { started: false, ctxState: "none" };
+          if (!ctx) return { started: false, ctxState: "none", droppedSteps: mDroppedSteps };
           return {
             started: mStarted,
             ctxState: ctx.state,
@@ -2218,6 +2627,7 @@
             scheduledTotal: mScheduledTotal,
             recoveries: mRecoveries,
             skippedSteps: mSkippedSteps,
+            droppedSteps: mDroppedSteps,
             maxBehindSec: mMaxBehindSec,
             msSinceLastTick: mLastTickWall ? (Date.now() - mLastTickWall) : -1,
             soundOn: soundOn,
@@ -2225,7 +2635,7 @@
           };
         }
         function startMusic() {
-          if (!ctx || mTimer !== null) return;
+          if (!ctx || ctx.state === "closed" || mTimer !== null) return;
           mStep = 0; mNext = ctx.currentTime + 0.08; mStarted = true;
           // Book the full window IMMEDIATELY, synchronously
           // inside the starting tap, so the tune is already
@@ -5547,11 +5957,14 @@
         var extra = NET.status === "disconnected" && NET.role === "host" ? " If your opponent does not come back, abandon the game and start a new room." : "";
         return '<p class="online-status' + cls + '">Online · Room ' + (NET.code || "—") + " · " + onlineStatusText() + extra + "</p>";
       }
+      var mqttLibLoading = false;
       function loadMqttJs() {
+        if (mqttLibLoading || typeof mqtt !== "undefined") return; // one loader in flight at a time — repeated Create/Join taps must not stack duplicate library scripts
+        mqttLibLoading = true;
         var s = document.createElement("script");
         s.src = "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";
-        s.onload = function () { render(); };
-        s.onerror = function () { NET.status = "error: Connection library failed to load — check your connection and reload the page."; render(); };
+        s.onload = function () { mqttLibLoading = false; render(); };
+        s.onerror = function () { mqttLibLoading = false; NET.status = "error: Connection library failed to load — check your connection and reload the page."; render(); };
         document.head.appendChild(s);
       }
       function serializeState() {
@@ -5786,7 +6199,10 @@
             if (topic !== remoteTopic()) return;
             var env;
             try { env = JSON.parse(payload.toString()); } catch (e) { return; }
-            handleRemoteMessage(env);
+            /* A malformed or hostile payload must never throw into
+               the game: the whole dispatch is isolated, and a bad
+               message is simply dropped. */
+            try { handleRemoteMessage(env); } catch (e) { if (window.console && console.warn) console.warn("[Conquest] dropped a malformed relay message:", e); }
           });
           client.on("error", function () { /* mqtt.js keeps retrying on its own */ });
           NET.clients.push(client);
@@ -6737,6 +7153,29 @@ function setShadowTier(tier){
   var size=tier<=0?base:(tier===1?Math.max(256,Math.floor(base/2)):Math.max(128,Math.floor(base/4)));
   var sh=env.sun.shadow;
   if(sh.mapSize.x!==size){ sh.mapSize.set(size,size); if(sh.map){ try{sh.map.dispose();}catch(e){} sh.map=null; } }
+}
+/* Long-session memory hygiene (crash-proofing): unit figures, highlight
+   meshes and badges are built from per-mesh geometries and materials
+   (mat() mints a fresh material every call), so simply removing a group
+   from the scene leaked its GPU resources on every kill, replacement
+   and re-render. These helpers release them. Textures are NEVER
+   disposed here — the grunge/cel maps and the glyph atlas are shared
+   page-lifetime resources — and a Sprite's shared internal geometry is
+   left alone (only its own material is released). */
+function disposeGroupDeep(root){
+  if(!root||!root.traverse)return;
+  root.traverse(function(o){
+    if(!o.isSprite&&o.geometry&&o.geometry.dispose){ try{o.geometry.dispose();}catch(e){} }
+    if(o.material){ var ms=Array.isArray(o.material)?o.material:[o.material]; for(var di=0;di<ms.length;di++){ try{ms[di].dispose();}catch(e){} } }
+  });
+}
+function clearGroupDeep(g){
+  if(!g)return;
+  while(g.children.length){ var c=g.children[0]; g.remove(c); disposeGroupDeep(c); }
+}
+function clearBlood(){
+  if(!bloodGroup)return;
+  while(bloodGroup.children.length){ var b=bloodGroup.children[0]; bloodGroup.remove(b); if(b.material&&b.material.dispose){ try{b.material.dispose();}catch(e){} } } // the shared BLOOD_GEO geometry is page-lifetime — only the per-stain material is released
 }
 var tileMeshes=[], unitGroups={}, hlGroup, ringSel, selMarker, bloodGroup=null, cursorRing=null;
 var pickCam=null; // camera snapshot taken at pointerdown — see pick()
@@ -8320,7 +8759,7 @@ function addBlood(x,z,big,dust){
   var sc=(big||0.8)*(0.8+Math.random()*0.45); m.scale.set(sc,sc,1);
   m.position.set(x+(Math.random()-0.5)*0.14,0.108+(bloodSeq%24)*0.0006,z+(Math.random()-0.5)*0.14); bloodSeq++;
   bloodGroup.add(m);
-  while(bloodGroup.children.length>44)bloodGroup.remove(bloodGroup.children[0]);
+  while(bloodGroup.children.length>44){ var oldB=bloodGroup.children[0]; bloodGroup.remove(oldB); if(oldB.material&&oldB.material.dispose){ try{oldB.material.dispose();}catch(e){} } }
 }
 /* Battlefield dressing: the litter of the last fight around the table,
    smooth and organic — bones, shattered shields, lost helmets, broken
@@ -10164,9 +10603,9 @@ function resetFieldTransient(){
   /* The old game's rendered-camera history must not resolve the
      new game's taps: drop it and any press/gesture snapshots. */
   camHist.length=0; camHistIdx=-1; camHistCount=0; pickCam=null; gestureCam=null; gestureCamSeq=-1; gestureHistIdx=-1;
-  if(bloodGroup)while(bloodGroup.children.length)bloodGroup.remove(bloodGroup.children[0]);
+  clearBlood();
   if(typeof CROWS!=="undefined")CROWS.sites.length=0;
-  if(hlGroup)while(hlGroup.children.length)hlGroup.remove(hlGroup.children[0]);
+  if(hlGroup)clearGroupDeep(hlGroup);
   if(ringSel)ringSel.visible=false;
   if(selMarker)selMarker.visible=false;
   if(typeof TAUNT!=="undefined"){
@@ -10720,7 +11159,7 @@ function tickKill(e,t){
 function tickAnims(t){
   if(typeof S!=="undefined"&&(S.phase==="setup"||S.phase==="toss")){
     CROWS.sites.length=0; // a fresh game — the crows abandon any feast and climb back to the sky
-    if(bloodGroup)while(bloodGroup.children.length)bloodGroup.remove(bloodGroup.children[0]); // and the field is washed clean for the new battle
+    clearBlood(); // and the field is washed clean for the new battle
     for(var j=0;j<anims.length;j++){
       var old=anims[j];
       if(old.kind==="death")scene.remove(old.grp);
@@ -10905,7 +11344,7 @@ function syncUnits(){
     var u=S.board[idx]; if(!u)continue; seen[idx]=true;
     var grp=unitGroups[idx];
     if(!grp||grp.userData.p!==u.p||grp.userData.t!==u.t){
-      if(grp){ scene.remove(grp); }
+      if(grp){ scene.remove(grp); disposeGroupDeep(grp); }
       grp=buildUnit(u.p,u.t); grp.userData.p=u.p; grp.userData.t=u.t;
       grp.position.set(wx(idx),0.10,wz(idx));
       grp.rotation.y = deploymentFaceYaw(idx,u.p);
@@ -10937,31 +11376,31 @@ function syncUnits(){
     if(shielded&&!grp.userData.shieldRing){
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.37,0.028,8,30),new THREE.MeshBasicMaterial({color:0xd2a24a,transparent:true,opacity:0.9}));
       ring.rotation.x=Math.PI/2; ring.position.y=0.085; grp.add(ring); grp.userData.shieldRing=ring;
-    } else if(!shielded&&grp.userData.shieldRing){ grp.remove(grp.userData.shieldRing); grp.userData.shieldRing=null; }
+    } else if(!shielded&&grp.userData.shieldRing){ grp.remove(grp.userData.shieldRing); disposeGroupDeep(grp.userData.shieldRing); grp.userData.shieldRing=null; }
     var disrupted=isDisrupted(idx);
     if(disrupted&&!grp.userData.disruptRing){
       var dring=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.03,8,30),new THREE.MeshBasicMaterial({color:0x9d6bff,transparent:true,opacity:0.7}));
       dring.rotation.x=Math.PI/2; dring.position.y=0.095; grp.add(dring); grp.userData.disruptRing=dring;
-    } else if(!disrupted&&grp.userData.disruptRing){ grp.remove(grp.userData.disruptRing); grp.userData.disruptRing=null; }
+    } else if(!disrupted&&grp.userData.disruptRing){ grp.remove(grp.userData.disruptRing); disposeGroupDeep(grp.userData.disruptRing); grp.userData.disruptRing=null; }
     var unloaded=(u.t==="rif"&&u.u);
     if(unloaded&&!grp.userData.reloadBadge){ var rb=makeReloadBadge(); grp.add(rb); grp.userData.reloadBadge=rb; }
-    else if(!unloaded&&grp.userData.reloadBadge){ grp.remove(grp.userData.reloadBadge); grp.userData.reloadBadge=null; }
+    else if(!unloaded&&grp.userData.reloadBadge){ grp.remove(grp.userData.reloadBadge); disposeGroupDeep(grp.userData.reloadBadge); grp.userData.reloadBadge=null; }
     var exposed=!!u.x;
     if(exposed&&!grp.userData.exposedBadge){ var eb=makeExposedBadge(); grp.add(eb); grp.userData.exposedBadge=eb; }
-    else if(!exposed&&grp.userData.exposedBadge){ grp.remove(grp.userData.exposedBadge); grp.userData.exposedBadge=null; }
+    else if(!exposed&&grp.userData.exposedBadge){ grp.remove(grp.userData.exposedBadge); disposeGroupDeep(grp.userData.exposedBadge); grp.userData.exposedBadge=null; }
     // STATUS SYMBOL overhead — a shield for formation infantry, a violet
     // burst for a disrupted unit — so the state reads by shape, not colour.
     var statusKind=shielded?"shield":(disrupted?"disrupt":null);
     if(statusKind&&grp.userData.statusKind!==statusKind){
-      if(grp.userData.statusSprite)grp.remove(grp.userData.statusSprite);
+      if(grp.userData.statusSprite){ grp.remove(grp.userData.statusSprite); disposeGroupDeep(grp.userData.statusSprite); }
       var ssym=makeSymbolSprite(statusKind,0.38); ssym.position.y=1.14; grp.add(ssym);
       grp.userData.statusSprite=ssym; grp.userData.statusKind=statusKind;
     } else if(!statusKind&&grp.userData.statusSprite){
-      grp.remove(grp.userData.statusSprite); grp.userData.statusSprite=null; grp.userData.statusKind=null;
+      grp.remove(grp.userData.statusSprite); disposeGroupDeep(grp.userData.statusSprite); grp.userData.statusSprite=null; grp.userData.statusKind=null;
     }
   }
-  Object.keys(unitGroups).forEach(function(k){ if(!seen[k]){ scene.remove(unitGroups[k]); delete unitGroups[k]; } });
-  while(hlGroup.children.length)hlGroup.remove(hlGroup.children[0]);
+  Object.keys(unitGroups).forEach(function(k){ if(!seen[k]){ scene.remove(unitGroups[k]); disposeGroupDeep(unitGroups[k]); delete unitGroups[k]; } });
+  clearGroupDeep(hlGroup); // highlight meshes are minted fresh on every render — release the old set's geometry/materials instead of leaking them per render
   function hl(idx2,color,opacity){
     var m=new THREE.Mesh(new THREE.BoxGeometry(0.92,0.05,0.92),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:opacity}));
     m.position.set(wx(idx2),0.125,wz(idx2)); hlGroup.add(m);
