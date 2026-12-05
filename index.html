@@ -7,7 +7,36 @@
 <link rel="icon" href="data:," />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet" />
+<!-- Cinzel loads NON-BLOCKING and OFF the parse path entirely: a
+     plain stylesheet link here held the parser (and DOMContentLoaded)
+     hostage whenever the Fonts CDN was slow or unreachable — the
+     page sat blank behind a font it only uses for display headings,
+     all of which already fall back to Georgia/serif. A preload-swap
+     link was tried first and a hanging CDN fetch could still stall
+     the capture, so the stylesheet is now injected by script only
+     AFTER the document has parsed (see the loader below): nothing
+     external is requested while the parser runs, so DOMContentLoaded
+     cannot be delayed by any CDN. The noscript link keeps fonts
+     working with JavaScript off. Offline, the game simply renders
+     in the fallback serif and stays fully playable. -->
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet" /></noscript>
+<script>
+/* Deferred font loader: inserts the Cinzel stylesheet once parsing
+   is done. A dynamically-inserted stylesheet never blocks
+   DOMContentLoaded; if the CDN is unreachable the link simply fails
+   (recorded by the page-health net as a resource error) and the
+   Georgia/serif fallbacks carry the page. */
+(function () {
+  function loadCinzel() {
+    var l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap";
+    document.head.appendChild(l);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadCinzel);
+  else loadCinzel();
+})();
+</script>
 <title>Conquest</title>
 <script>
 /* Page-level safety net (crash-proofing): records runtime errors and
@@ -15,28 +44,117 @@
    can read (window.__pageHealth), and logs them to the console. It
    never swallows an error silently and never calls preventDefault —
    a broken initial load still surfaces exactly as before; the net
-   exists so mid-game failures are countable evidence, not mysteries. */
-window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection: null };
-window.addEventListener("error", function (e) {
-  try {
-    // Only genuine script errors count: a failed resource load (a
-    // stylesheet or script the network refused) also fires an error
-    // event, but it carries no message and no error object — counting
-    // it would report a healthy page as broken whenever a CDN is
-    // unreachable, so those are ignored here.
-    if (!e || (!e.message && !e.error)) return;
-    window.__pageHealth.errors++;
-    window.__pageHealth.lastError = String((e.error && e.error.message) || e.message);
-    if (window.console && console.error) console.error("[Conquest] page error #" + window.__pageHealth.errors + ":", window.__pageHealth.lastError, e.filename || "", e.lineno || "");
-  } catch (ignore) {}
-}, true);
-window.addEventListener("unhandledrejection", function (e) {
-  try {
-    window.__pageHealth.rejections++;
-    window.__pageHealth.lastRejection = String(e && e.reason && e.reason.message || e && e.reason || e);
-    if (window.console && console.error) console.error("[Conquest] unhandled rejection #" + window.__pageHealth.rejections + ":", e && e.reason);
-  } catch (ignore) {}
-});
+   exists so mid-game failures are countable evidence, not mysteries.
+   Every recorded entry carries REAL data — message, filename, line,
+   column and stack where the event provides them — and no field is
+   ever the literal string "undefined": a missing value is null, or a
+   descriptive fallback ("resource-error" / "unknown"). Three event
+   shapes are distinguished:
+     (a) script ErrorEvent — has message/filename/lineno; counted in
+         `errors`, with the full entry appended to `log`.
+     (b) resource-load error — the event target is an element (link,
+         script, img…) whose src/href failed; it has NO message.
+         Recorded separately in `resourceErrors` / `log` with the
+         failing URL and tag name, and NOT counted in `errors`: a
+         non-critical CDN resource failing (the Cinzel font, the
+         lazily-loaded MQTT library) must never report a healthy,
+         playable page as broken.
+     (c) unhandledrejection — the reason's message and stack when it
+         is an Error; non-Error reasons are stringified safely. */
+window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection: null, resourceErrors: 0, lastResourceError: null, log: [] };
+(function () {
+  function phText(v, fallback) {
+    if (v === undefined || v === null) return fallback;
+    var s;
+    try { s = String(v); } catch (ignore) { return fallback; }
+    if (s === "" || s === "undefined") return fallback;
+    return s;
+  }
+  function phNum(v) {
+    var n = Number(v);
+    return isFinite(n) && v !== undefined && v !== null ? n : null;
+  }
+  function phPush(entry) {
+    try {
+      window.__pageHealth.log.push(entry);
+      if (window.__pageHealth.log.length > 50) window.__pageHealth.log.shift();
+    } catch (ignore) {}
+  }
+  window.addEventListener("error", function (e) {
+    try {
+      if (!e) return;
+      var target = e.target || e.srcElement || null;
+      var isResource = !!(target && target !== window && target.tagName && (target.src || target.href));
+      if (isResource) {
+        // (b) resource-load error: no message exists — record the URL.
+        var resEntry = {
+          kind: "resource",
+          message: "resource-error",
+          filename: phText(target.src || target.href, "unknown"),
+          tagName: phText(target.tagName, "unknown"),
+          lineno: null, colno: null, stack: null
+        };
+        window.__pageHealth.resourceErrors++;
+        window.__pageHealth.lastResourceError = resEntry;
+        phPush(resEntry);
+        if (window.console && console.warn) console.warn("[Conquest] resource failed to load:", resEntry.tagName, resEntry.filename);
+        return;
+      }
+      if (!e.message && !e.error) {
+        // An error event with neither a message nor an Error object
+        // and no element target: record it identified, never as
+        // "undefined undefined undefined".
+        var unkEntry = { kind: "unknown", message: "unknown", filename: null, tagName: null, lineno: null, colno: null, stack: null };
+        window.__pageHealth.errors++;
+        window.__pageHealth.lastError = unkEntry.message;
+        phPush(unkEntry);
+        if (window.console && console.error) console.error("[Conquest] page error #" + window.__pageHealth.errors + ": unknown error event (no message, no error object, no resource target)");
+        return;
+      }
+      // (a) genuine script error.
+      var errObj = e.error || null;
+      var entry = {
+        kind: "script",
+        message: phText((errObj && errObj.message) || e.message, "unknown"),
+        filename: phText(e.filename, null),
+        tagName: null,
+        lineno: phNum(e.lineno),
+        colno: phNum(e.colno),
+        stack: phText(errObj && errObj.stack, null)
+      };
+      window.__pageHealth.errors++;
+      window.__pageHealth.lastError = entry.message;
+      phPush(entry);
+      if (window.console && console.error) console.error("[Conquest] page error #" + window.__pageHealth.errors + ":", entry.message, entry.filename || "", entry.lineno === null ? "" : entry.lineno, entry.colno === null ? "" : entry.colno, entry.stack || "");
+    } catch (ignore) {}
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    try {
+      // (c) unhandled rejection: Error reasons give message + stack;
+      // anything else is stringified safely (JSON first, then String),
+      // and an absent reason is described, never "undefined".
+      var reason = e ? e.reason : undefined;
+      var message, stack = null;
+      if (reason instanceof Error) {
+        message = phText(reason.message, "unknown");
+        stack = phText(reason.stack, null);
+      } else if (reason === undefined || reason === null) {
+        message = "unknown rejection (no reason given)";
+      } else if (typeof reason === "string") {
+        message = phText(reason, "unknown rejection");
+      } else {
+        try { message = JSON.stringify(reason); } catch (ignoreJson) { message = undefined; }
+        if (message === undefined) { try { message = String(reason); } catch (ignoreStr) { message = undefined; } }
+        message = phText(message, "unknown rejection");
+      }
+      var entry = { kind: "rejection", message: message, filename: null, tagName: null, lineno: null, colno: null, stack: stack };
+      window.__pageHealth.rejections++;
+      window.__pageHealth.lastRejection = message;
+      phPush(entry);
+      if (window.console && console.error) console.error("[Conquest] unhandled rejection #" + window.__pageHealth.rejections + ":", message, stack || "");
+    } catch (ignore) {}
+  });
+})();
 </script>
 <style>
   button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
@@ -6764,12 +6882,11 @@ window.addEventListener("unhandledrejection", function (e) {
           S.deployType = v;
           /* A dock selection must never cost the player their view of
              the board: the re-render below rebuilds the panel and dock,
-             so the page scroll is pinned across it, and the 3D side is
-             asked to confirm the camera still frames the deployment
-             area (it repairs only a genuinely lost view). */
+             so the page scroll is pinned across it. */
           var typeScrollY = window.scrollY || window.pageYOffset || 0;
           /* A dock pick must never move the camera AT ALL — not the
-             zoom, not the angle, not the top view, not the focus.
+             zoom, not the angle, not the top view, not the focus
+             (Ye's standing rule, the same one the WAR docks follow).
              The WHOLE camera state is pinned across the selection
              and restored after the re-render, so whatever the
              render churns around it, the player keeps exactly the
@@ -6778,12 +6895,22 @@ window.addEventListener("unhandledrejection", function (e) {
              swinging the view onto an enemy unit, so the pin now
              covers every camera variable there is — a dock pick is
              fully isolated from the board camera by construction,
-             for every unit type alike.) */
+             for every unit type alike.) NOTHING after the restore
+             may touch the camera either: this handler used to end
+             with an ensureBoardFraming() "repair" call, and that
+             hook — which re-centres the focus and re-clamps the
+             distances whenever it judges the state lost — was the
+             last path by which a dock pick could still move the
+             view (the live sweep caught dock picks resetting the
+             camera to maximum zoom-out, three Zoom-in presses to
+             recover, after every pick). It is gone: with the full
+             pin in place there is nothing left for a repair to do,
+             and the view buttons / zoom commands keep their own
+             recovery path for a genuinely lost view. */
           var keepCam = null;
           if (typeof camDist !== "undefined") keepCam = { d: camDist, td: camTargetDist, a: camAngle, ta: camTargetAngle, top: camTop, fx: camFocusX, fz: camFocusZ };
           render();
           if (keepCam) { camDist = keepCam.d; camTargetDist = keepCam.td; camAngle = keepCam.a; camTargetAngle = keepCam.ta; camTop = keepCam.top; camFocusX = keepCam.fx; camFocusZ = keepCam.fz; }
-          if (typeof ensureBoardFraming === "function") ensureBoardFraming();
           if (Math.abs((window.scrollY || window.pageYOffset || 0) - typeScrollY) > 2) window.scrollTo(0, typeScrollY);
         }
         else if (act === "undo") {
@@ -7021,11 +7148,29 @@ window.addEventListener("unhandledrejection", function (e) {
       var deployCursor = 90; // A1 — coord(): index 90 is file A, rank 1. Every game starts the placement cursor on this same predictable square (it used to start wherever an earlier session or a stray hover left it, which read as "somewhere near the middle")
       var deployPlaceAdvance = false; // set by the keydown handler around a keyboard Enter/Space placement: only then does onCell step the cursor on to the next empty square (see onCell)
       var deployCursorShown = true; // the gold placement ring is drawn from the very start of deployment, sitting on A1, so the player can see exactly where the cursor is before touching a key
+      /* The placement cursor's advance, in READING ORDER from the
+         square it starts on: A1 first, along rank 1 to J1, then A2 —
+         file J wraps to file A of the NEXT rank up, one row at a
+         time — through to J10, the board's final square, and only
+         there back to A1. The old stepper was a raw index +1, whose
+         order runs A10→J10→A9…→J1: starting from A1 (the LAST rank
+         in that order) the very first wrap jumped nine rows at once
+         (J1 → A10, the live sweep's row jump), and every rank
+         boundary after that stepped DOWN a rank (J2 → A1). The
+         rank-aware step below can never jump: within a rank the
+         file advances by one; at file J it moves exactly one rank
+         on; the single full-board wrap is J10 → A1. */
+      function nextDeploySquare(idx) {
+        var r = rowOf(idx), c = colOf(idx);
+        if (c < BS - 1) return idx + 1; // along the rank: the file advances
+        if (r > 0) return (r - 1) * BS; // file J: wrap to file A of the next rank up (rank number + 1)
+        return BS * (BS - 1); // J10 — the final square of the final rank: back to A1, the first square
+      }
       function fixDeployCursor() {
         if (deployCursor === null) return;
         for (var n = 0; n < CELLS; n++) {
           if (!S.board[deployCursor]) return;
-          deployCursor = (deployCursor + 1) % CELLS;
+          deployCursor = nextDeploySquare(deployCursor);
         }
         deployCursor = null; // board full — nothing left to place on
       }
@@ -7128,7 +7273,16 @@ window.addEventListener("unhandledrejection", function (e) {
         if (S.mode === "online") return S.current === myFaction();
         return true;
       }
-      loadMqttJs();
+      /* The MQTT connection library is NOT loaded here any more: it
+         used to be fetched eagerly on every page load, so a slow or
+         unreachable jsDelivr CDN held up first load for a library
+         only online play needs. It now loads lazily — createRoom()
+         and joinRoom() guard on `typeof mqtt === "undefined"`, call
+         loadMqttJs() and ask for one more tap once it arrives (its
+         onload re-renders), and its onerror surfaces the existing
+         graceful "connection library failed to load" status. Local
+         play never touches it, so the game is fully playable with
+         the CDN unreachable. */
       render();
 </script>
 <script>
@@ -7272,13 +7426,15 @@ function recoverBoardCamera(){
   }
   camDist=clampZoom(camDist); camTargetDist=clampZoom(camTargetDist);
 }
-/* Deployment dock selections call this (from the game script): the
-   camera must be showing the deployment board area after a dock tap,
-   never stranded looking at empty ground. A healthy camera is left
-   exactly as the player framed it; only a drifted focus (a selected
-   unit long gone, or any non-finite / out-of-range state) is pulled
-   back to the board centre with a sane zoom, so the repair is
-   invisible unless the view really was lost. */
+/* A framing repair for a genuinely lost view: a healthy camera is
+   left exactly as the player framed it; only a drifted focus (a
+   selected unit long gone, or any non-finite / out-of-range state)
+   is pulled back to the board centre with a sane zoom. Deployment
+   dock selections NO LONGER call this (overnight sweep round 1,
+   fix 3): a dock pick pins and restores the whole camera state and
+   must not move the camera at all, so no repair hook runs on that
+   path any more — the function remains for any future caller that
+   genuinely needs a lost view recovered. */
 function ensureBoardFraming(){
   var bad=false;
   if(!(camDist>0)||!(camTargetDist>0)||!isFinite(camFocusX)||!isFinite(camFocusZ))bad=true;
@@ -10220,349 +10376,96 @@ function pickSquareFromRay(){
 }
 function pick(e){
   var canvas=document.getElementById("gl"), rect=canvas.getBoundingClientRect();
-  /* Resolve against the press-time camera snapshot when there is
-     one (see the pointerdown handler): the view the tap was aimed
-     at, not the view the easing camera has since drifted to.
-     Failing that, the camera that rendered the frame on screen. */
-  var cam=pickCam||renderCam||camera;
+  if(!(rect.width>0)||!(rect.height>0))return;
   pointerV.x=((e.clientX-rect.left)/rect.width)*2-1;
   pointerV.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  /* SQUARE-BASED PICKING IN EVERY VIEW (overnight sweep round 1,
+     fixes 1 & 2). A tap resolves to the board square under the
+     cursor — the tap ray intersected with the board plane — and if
+     that square holds a unit, THAT unit is selected / ordered. No
+     mesh raycast ever names the winner any more: the layered
+     mesh-first machinery this replaces (anchor scoring across the
+     press-time camera, the live camera, the rendered camera and a
+     40-frame camera history, plus ray-hit preferences) repeatedly
+     let a unit standing IN FRONT steal a tap aimed at the square
+     behind it — in Living-side perspective a Disruptor visible
+     behind the front row could not be selected at all (the front
+     Warrior took every tap), a rotated-view tap landed on an empty
+     square and deselected, and at maximum zoom-out the Rifleman on
+     H4 lost taps to the Knight on I4 or to nothing, because a few
+     pixels of camera drift flipped the anchor scoring. The plane
+     has no favourites and no drift: the square under the cursor is
+     the square that was tapped, in side, diagonal and top-down
+     views alike, at any zoom — corner squares included, since
+     pickSquareFromRay clamps taps just past an edge onto the edge
+     square (the E1 / J1 Rifleman case). One narrow rescue remains,
+     and it can only fire when the plane square is EMPTY or off the
+     board: a tap visually on a figure's raised body (its head above
+     the front row, a hat brim at the board's edge) projects onto
+     the ground a square BEHIND the figure, so when that ground
+     square holds nobody, the nearest figure whose projected body
+     the tap actually touched — and which the tap is nearer to than
+     to the empty square's own centre — takes the tap. It can never
+     override an occupied square, so a front unit can never steal a
+     tap aimed behind it, and a tap centred on an empty square (a
+     move order, a deselect) sits at distance ~0 from that square's
+     centre and is never stolen either. */
+  var cam=pickCam||renderCam||camera;
   raycaster.setFromCamera(pointerV,cam);
   var planeIdx=pickSquareFromRay();
-  /* DEPLOYMENT taps are pure square taps — "place on this square" —
-     so the plane square is the whole answer, figures never vote.
-     The tap also parks the keyboard placement cursor on the tapped
-     square, so a player who mixes mouse and keys finds the cursor
-     where they last worked instead of wherever the keyboard left
-     it. */
-  if(typeof S!=="undefined" && S && S.phase==="deploy"){
+  if(planeIdx===null && renderCam && renderCam!==cam){
+    raycaster.setFromCamera(pointerV,renderCam);
+    planeIdx=pickSquareFromRay();
+  }
+  if(planeIdx===null && typeof camera!=="undefined" && camera!==cam && camera!==renderCam){
+    raycaster.setFromCamera(pointerV,camera);
+    planeIdx=pickSquareFromRay();
+  }
+  if(typeof S==="undefined" || !S){ return; }
+  if(S.phase==="deploy"){
+    /* Deployment taps are pure square taps — "place on this
+       square" — figures never vote. The tap also parks the keyboard
+       placement cursor on the tapped square, so a player who mixes
+       mouse and keys finds the cursor where they last worked. */
     if(planeIdx===null)return;
     if(typeof deployCursor!=="undefined")deployCursor=planeIdx;
     onCell(planeIdx);
     return;
   }
-  /* TOP-DOWN battle taps resolve on the frame on screen, and only
-     on it (pass 8). Looking straight down there is no occlusion to
-     reason about: the square under the fingertip is the square that
-     was tapped, and a figure standing on it is the figure that was
-     tapped. The layered machinery below — press-time snapshots,
-     the rendered-camera history, anchor scoring across three
-     cameras — exists for SIDE-view occlusion, and in top-down it
-     could only second-guess a certain answer: on slow devices its
-     stale snapshots and cross-camera scoring repeatedly named a
-     neighbouring square (the enemy Disruptor's, an empty move
-     square) for a tap squarely on the Rifleman, so the first
-     top-down click on him showed his disruption ring and NO
-     selection, while the identical side-view click selected at
-     once (round 7; the same click passed in round 4, which is the
-     signature of a race inside the fallback layers, not of the
-     tap). So a top-down tap is resolved under the ONE camera that
-     rendered the frame the player is looking at: the plane square
-     wins, unless the ray physically touched one of the player's
-     own units standing on another square — a figure's brim or
-     rifle over a border is still that figure's tap — and that
-     touched unit is at least as near the tap as the plane square's
-     own centre. A tap centred on an enemy or a move square sits
-     clearly closest to that square's centre and keeps its meaning,
-     so attacks and move orders in top-down are untouched. */
-  if(typeof camTop!=="undefined" && camTop && typeof S!=="undefined" && S && S.phase==="battle"){
-    var tdCam=renderCam||camera;
-    raycaster.setFromCamera(pointerV,tdCam);
-    var tdWin=pickSquareFromRay();
-    var tdMeshes=[];
-    Object.keys(unitGroups).forEach(function(k){ unitGroups[k].traverse(function(o){ if(o.isMesh){ o.userData.unitIdx=parseInt(k,10); tdMeshes.push(o); } }); });
-    var tdHits=raycaster.intersectObjects(tdMeshes,false);
-    /* All top-down scoring below is in TRUE screen pixels (NDC
-       differences halved per axis), so distances mean the same on
-       a wide desktop canvas and a tall phone one. */
-    var tdW2=(rect.width||1)/2, tdH2=(rect.height||1)/2, tdV=new THREE.Vector3();
-    function tdAnchorD(x,y,z){
-      tdV.set(x,y,z).project(tdCam);
-      var ax=(tdV.x-pointerV.x)*tdW2, ay=(tdV.y-pointerV.y)*tdH2;
-      return ax*ax+ay*ay;
-    }
-    var tdBest=null, tdBestD=Infinity;
-    for(var th=0;th<tdHits.length;th++){
-      var ti=tdHits[th].object.userData.unitIdx;
-      if(!S.board[ti]||S.board[ti].p!==S.current)continue;
-      var td2=tdAnchorD(wx(ti),0.1,wz(ti));
-      if(td2<tdBestD){ tdBestD=td2; tdBest=ti; }
-    }
-    /* One square's screen size, measured beside the tap's best
-       figure (or the winning square): the yardstick every margin
-       below is expressed in, so the rules scale with zoom. */
-    function tdSqD(nearIdx){
-      var cc=nearIdx%10, ss=(cc<9)?1:-1;
-      tdV.set(wx(nearIdx),0.1,wz(nearIdx)).project(tdCam);
-      var ax=(tdV.x+1)*tdW2, ay=(1-tdV.y)*tdH2;
-      tdV.set(wx(nearIdx)+ss,0.1,wz(nearIdx)).project(tdCam);
-      var bx=(tdV.x+1)*tdW2, by=(1-tdV.y)*tdH2;
-      return (bx-ax)*(bx-ax)+(by-ay)*(by-ay);
-    }
-    if(tdBest!==null){
-      if(tdWin===null)tdWin=tdBest;
-      else if(!(S.board[tdWin]&&S.board[tdWin].p===S.current)){
-        /* A ray that physically touched one of the player's own
-           figures is hard evidence of intent (the same preference
-           the general battle path gives a touched unit): the
-           touched figure keeps the tap unless the plane square's
-           centre is nearer the tap by a CLEAR margin — a third of
-           a square — not merely nearer. A tap centred on a move
-           square or an enemy is a full square from the figure and
-           keeps its meaning either way. */
-        if(tdBestD<=tdAnchorD(wx(tdWin),0.1,wz(tdWin))+0.30*tdSqD(tdBest))tdWin=tdBest;
-      }
-    }
-    /* Screen-space proximity rescue (pass 9) — the top-down
-       branch's missing half. The plane square and the raycast
-       above share one blind spot, and it is widest exactly where
-       the player can least afford it: zoomed right out, a whole
-       square is a handful of pixels and the Rifleman is the
-       smallest figure on the field, so a tap squarely on his
-       visible body — its shadow side, the brim's overhang, or the
-       frame a beat stale while the zoom ease was still settling —
-       can put the ground point in the neighbouring square (or off
-       the board's edge entirely, his E1/J1 case) while the ray
-       grazes past the thin hat-and-barrel profile he presents
-       from above. The tap then fell through to the square /
-       deselect path: no selection, no markers, or an existing
-       selection cleared by a tap on his own body (round 8). The
-       general battle path has carried a rescue for this all
-       along; top-down taps were denied it by the pass-8 rewrite.
-       Restored here, under the same rendered camera and the same
-       rules: if the closest own figure's centre is within
-       four-fifths of a square of the tap — or a finger's radius,
-       whichever reaches further — and no other square was CLEARLY
-       tapped instead, the tap was on that figure. The clarity
-       guard is what keeps the wider net honest: the winner's
-       anchor is its square centre, plus its figure centre when
-       occupied, so a tap centred on an empty square (a deselect),
-       a move square or an enemy sits at distance ~0 from its own
-       anchor and can never be stolen; when the winner is another
-       of the player's own units, the closest figure takes the tap
-       unless the winner's anchor is clearly closer still. */
-    var tdWinD=Infinity;
-    if(tdWin!==null){
-      tdWinD=tdAnchorD(wx(tdWin),0.1,wz(tdWin));
-      var tdWG=unitGroups[tdWin];
-      if(tdWG&&S.board[tdWin]){
-        var tdFD=tdAnchorD(tdWG.position.x,tdWG.position.y+0.74,tdWG.position.z);
-        if(tdFD<tdWinD)tdWinD=tdFD;
-      }
-    }
-    var tdU=null, tdUD=Infinity;
-    for(var tui=0;tui<100;tui++){
-      if(S.board[tui]&&S.board[tui].p===S.current&&unitGroups[tui]){
-        var tdGU=unitGroups[tui];
-        var tdUU=tdAnchorD(tdGU.position.x,tdGU.position.y+0.74,tdGU.position.z);
-        if(tdUU<tdUD){ tdUD=tdUU; tdU=tui; }
-      }
-    }
-    if(tdU!==null&&tdU!==tdWin){
-      var tdSD=tdSqD(tdU);
-      var tdThresh=Math.max(0.64*tdSD,26*26); // four-fifths of a square, or a 26px finger radius — whichever reaches further
-      var tdWinOwn=(tdWin!==null&&S.board[tdWin]&&S.board[tdWin].p===S.current);
-      if(tdUD<=tdThresh&&(tdWinOwn?(tdUD<=tdWinD+0.30*tdSD):(tdUD<tdWinD)))tdWin=tdU;
-    }
-    if(tdWin===null){ if(typeof clearBattleSelection==="function")clearBattleSelection(); return; }
-    onCell(tdWin);
-    return;
-  }
-  /* BATTLE taps: the candidates are the plane square plus the home
-     square of every unit the ray actually touched (a figure tap
-     grazes its own unit even when the plane lands a square beyond).
-     The winner is the candidate the tap was VISUALLY aimed at: each
-     candidate is scored by the screen distance from the tap to its
-     square centre and — for an occupied square — to its figure
-     centre, whichever is nearer. A square tap matches a square
-     centre exactly; a figure tap matches its figure centre exactly;
-     a tall neighbour whose proxy merely stood in the ray's path is
-     a full square away on both anchors and loses, in every view —
-     verified against real camera rays in side, diagonal and
-     top-down views, with and without a selection active. */
-  var unitMeshes=[];
-  Object.keys(unitGroups).forEach(function(k){ unitGroups[k].traverse(function(o){ if(o.isMesh){ o.userData.unitIdx=parseInt(k,10); unitMeshes.push(o); } }); });
-  /* Resolve the tap under ONE camera: the plane square plus the
-     home square of every unit the ray touched, scored by anchor
-     distance (see the BATTLE taps comment above), with the
-     ray-hit preference for the player's own units applied inside
-     that camera. Returns { winner, hitOwn, any }. */
-  function resolveTap(camX){
-    raycaster.setFromCamera(pointerV,camX);
-    var pIdx=pickSquareFromRay();
-    var hitsX=raycaster.intersectObjects(unitMeshes,false);
-    var hitSet={};
-    for(var hj=0;hj<hitsX.length;hj++)hitSet[hitsX[hj].object.userData.unitIdx]=true;
-    function isHitOwnX(i){ return !!(hitSet[i] && typeof S!=="undefined" && S && S.board[i] && S.board[i].p===S.current); }
-    var cand={}, nCand=0, onlyIdx=null;
-    function addCand(i){ if(i===null||i===undefined)return; if(!cand[i]){ cand[i]=true; nCand++; onlyIdx=i; } }
-    addCand(pIdx);
-    for(var hi=0;hi<hitsX.length;hi++)addCand(hitsX[hi].object.userData.unitIdx);
-    if(!nCand)return { winner:null, hitOwn:false, any:false, dists:{} };
-    if(nCand===1){ var sd={}; sd[onlyIdx]=0; return { winner:onlyIdx, hitOwn:isHitOwnX(onlyIdx), any:true, dists:sd }; }
-    var best=null,bestD=Infinity, v3=new THREE.Vector3(), dists={};
-    function anchorD(x,y,z){
-      v3.set(x,y,z).project(camX);
-      var dx=(v3.x-pointerV.x)*(rect.width||1), dy=(v3.y-pointerV.y)*(rect.height||1);
+  if(S.phase!=="battle"){ if(planeIdx!==null)onCell(planeIdx); return; }
+  var win=planeIdx;
+  if(win===null || !S.board[win]){
+    /* Figure rescue — only over an empty square or off the board
+       (see the header comment). Distances are TRUE screen pixels
+       under the camera that rendered the frame on screen, so the
+       rules mean the same at every zoom and on every canvas. */
+    var rCam=renderCam||cam;
+    var v9=new THREE.Vector3();
+    function scrD(x,y,z){
+      v9.set(x,y,z).project(rCam);
+      if(v9.z>1)return Infinity;
+      var dx=(v9.x-pointerV.x)*(rect.width||1), dy=(v9.y-pointerV.y)*(rect.height||1);
       return dx*dx+dy*dy;
     }
-    Object.keys(cand).forEach(function(k){
-      var i=parseInt(k,10);
-      var d=anchorD(wx(i),0.1,wz(i));
-      var g=unitGroups[i];
-      if(g){
-        var fd=anchorD(g.position.x,g.position.y+0.74,g.position.z); if(fd<d)d=fd;
-        /* Head-and-shoulders anchor: the top of the figure (its
-           measured height, at 85% so spear and lance tips — thin
-           air, not body — do not become targets). A unit standing
-           BEHIND another is mostly hidden, but the part of it that
-           shows — the Disruptor's hood above the Rifleman in front
-           of him — is exactly what the player taps. With only the
-           centre anchor, that tap scored nearer the FRONT unit's
-           centre (which projects right beside the visible head in
-           side view) and the occluded unit could not be selected
-           at all. The top anchor sits on the visible body, so the
-           tap lands on the unit it was aimed at; a tap on the front
-           unit's own body or on a ground square still scores nearer
-           those anchors, so the front unit and move orders keep
-           their meaning. */
-        var topD=anchorD(g.position.x,g.position.y+(g.userData.topY||1.3)*(g.userData.sc||1)*0.85,g.position.z); if(topD<d)d=topD;
-      }
-      dists[i]=d;
-      if(d<bestD){ bestD=d; best=i; }
-    });
-    /* Ray-hit preference for your OWN units. The anchor scoring is
-       a heuristic about where the tap was aimed; a mesh hit is hard
-       evidence the tap physically touched a figure. When the two
-       disagree — the winner is an empty square, an enemy, or a unit
-       the ray never touched, while one of the player's own units
-       WAS touched and scores within a generous factor of the
-       winner — the touched unit is the tap's plain intent: nobody
-       selects by tapping through their own soldier onto the square
-       behind him. This is the Rifleman's case in top-down: he is
-       the smallest figure on the field, his anchor margin over the
-       square behind him is a few pixels, and any camera drift
-       flipped the decision to that square while the ray was
-       running straight through his hat brim and pick proxy the
-       whole time. The hit requirement keeps the rule honest the
-       other way: a tap centred on a neighbouring square never
-       touches the figure's proxy, so move orders and the
-       tall-neighbour resolution (the front unit is itself the hit
-       distance-winner there) are untouched. */
-    if(best!==null && !isHitOwnX(best)){
-      var ownBest=null, ownD=Infinity;
-      Object.keys(cand).forEach(function(k){
-        var i=parseInt(k,10);
-        if(isHitOwnX(i) && dists[i]<ownD){ ownD=dists[i]; ownBest=i; }
-      });
-      if(ownBest!==null && ownD<=bestD*2.6+1600)best=ownBest;
-    }
-    return { winner:best, hitOwn:isHitOwnX(best), any:true, dists:dists };
-  }
-  /* The tap is resolved under the press-time camera first. If that
-     resolution does not land on one of the player's own units the
-     ray touched, the OTHER cameras the gesture could have been
-     aimed at — the live camera and the last rendered frame's — get
-     their say, in that order: a frame of camera ease landing
-     anywhere inside the gesture (before the press, between press
-     and release) can leave the press-time view and the aimed-at
-     view a full square apart for the smallest figure on the field,
-     and a tap that clearly touched your own soldier under ANY of
-     those views was a tap on that soldier. Move orders, attacks
-     and the tall-neighbour resolution never produce a touched own
-     unit under the wrong camera either (their winner is a square
-     or an enemy under every view), so they fall through to the
-     press-time camera's answer unchanged. */
-  var camList=[cam];
-  if(typeof camera!=="undefined" && camera!==cam)camList.push(camera);
-  if(renderCam && renderCam!==cam && camList.indexOf(renderCam)===-1)camList.push(renderCam);
-  var primary=resolveTap(camList[0]), chosen=null;
-  if(primary.winner!==null && primary.hitOwn)chosen=primary;
-  else {
-    for(var ci=1;ci<camList.length;ci++){
-      var alt=resolveTap(camList[ci]);
-      if(alt.winner!==null && alt.hitOwn){ chosen=alt; break; }
-    }
-  }
-  if(camHistCount){
-    /* History resolution: the frame the tap was AIMED at is the
-       one on screen as the pointer arrived on its target (the
-       gestureCam frame) — the tapper picked the target from that
-       picture, then the press landed a beat later, and while a
-       view glide is still settling the two frames can put the
-       same screen point a full square apart (the Rifleman at one
-       zoom, the infantry behind him at another). So the rendered-
-       camera history around the gesture frame gets the casting
-       vote for SELECTION: walk it backwards from the gesture
-       frame, and the first frame on which this tap clearly
-       touched one of the player's own units names the unit — even
-       when the press-time camera alone would name a different
-       soldier standing where the tapped one used to be. In a
-       settled view every frame agrees, so nothing changes; only
-       a touched own unit can win this way, so move orders and
-       attacks — squares and enemies on every frame — are never
-       rewritten by an old camera. */
-    var gStart=gestureHistIdx;
-    if(gStart<0 || ((camHistIdx-gStart+CAM_HIST_N)%CAM_HIST_N)>40)gStart=camHistIdx; // a stale anchor is worse than none: start from the newest frame
-    var hN=Math.min(camHistCount,40);
-    for(var hh=0;hh<hN;hh++){
-      var hCam=camHist[(gStart-hh+CAM_HIST_N*2)%CAM_HIST_N];
-      if(!hCam)continue;
-      var hRes=resolveTap(hCam);
-      if(hRes.winner!==null && hRes.hitOwn){ chosen=hRes; break; }
-    }
-  }
-  var win=(chosen||primary).winner;
-  /* Screen-space proximity rescue — the last word on selection.
-     Every camera-based resolution above shares one blind spot:
-     the tapper aims at a rendered FRAME, and while a view change
-     is still easing, the frame they aimed at and the frame the
-     press resolves against can sit a full square apart for the
-     smallest figure on the field — the ray then lands beside the
-     Rifleman entirely and no camera arithmetic can recover him.
-     But in pure screen space the fact survives every camera: the
-     tap landed ON or immediately beside one of the player's own
-     figures. So: if the closest own figure's centre is within
-     four-fifths of a square (screen-measured, so it scales with
-     zoom) of the tap — or within a finger's radius of it, whichever
-     reaches further — and no other square was CLEARLY tapped
-     instead, the tap was on that figure. The finger-radius floor
-     is the small figures' rescue: at max zoom-out a whole square
-     is only a handful of pixels, so the four-fifths rule shrank
-     below a fingertip and the Rifleman — the smallest figure on
-     the field — kept losing near-centre taps that a Warrior's bulk
-     caught easily, or dropped them on the Warrior beside him. The
-     clarity guard keeps the wider net honest: when the resolved
-     winner is a square of its own (a move target, an enemy), the
-     figure only takes the tap if the tap is nearer the figure's
-     centre than that square's anchor; when the winner is another
-     of the player's own units, the closest figure takes it unless
-     the winner's anchor is clearly closer still. A tap centred on
-     a neighbouring square sits a full square from the figure's
-     centre with the winner's anchor at zero, and is untouched, so
-     move orders, attacks and the tall-neighbour resolution keep
-     their meaning. */
-  if(typeof S!=="undefined" && S && S.phase==="battle"){
-    var uB=null, uD=Infinity, v9=new THREE.Vector3();
+    var fB=null, fD=Infinity;
     for(var ui=0;ui<100;ui++){
-      if(S.board[ui] && S.board[ui].p===S.current && unitGroups[ui]){
-        var gu=unitGroups[ui];
-        v9.set(gu.position.x,gu.position.y+0.74,gu.position.z).project(cam);
-        var ddx=(v9.x-pointerV.x)*(rect.width||1), ddy=(v9.y-pointerV.y)*(rect.height||1), du2=ddx*ddx+ddy*ddy;
-        if(du2<uD){ uD=du2; uB=ui; }
-      }
+      if(!S.board[ui]||!unitGroups[ui])continue;
+      var gu=unitGroups[ui];
+      var d=scrD(gu.position.x,gu.position.y+0.1,gu.position.z);
+      var cd=scrD(gu.position.x,gu.position.y+0.74,gu.position.z); if(cd<d)d=cd;
+      var td=scrD(gu.position.x,gu.position.y+(gu.userData.topY||1.3)*(gu.userData.sc||1)*0.85,gu.position.z); if(td<d)d=td;
+      if(d<fD){ fD=d; fB=ui; }
     }
-    if(uB!==null){
-      var uc=uB%10, step=(uc<9)?1:-1;
-      v9.set(wx(uB),0.1,wz(uB)).project(cam);
+    if(fB!==null){
+      var fc=fB%10, fstep=(fc<9)?1:-1;
+      v9.set(wx(fB),0.1,wz(fB)).project(rCam);
       var ax=(v9.x+1)/2*(rect.width||1), ay=(1-v9.y)/2*(rect.height||1);
-      v9.set(wx(uB)+step,0.1,wz(uB)).project(cam);
+      v9.set(wx(fB)+fstep,0.1,wz(fB)).project(rCam);
       var bx=(v9.x+1)/2*(rect.width||1), by=(1-v9.y)/2*(rect.height||1);
       var sqD=(bx-ax)*(bx-ax)+(by-ay)*(by-ay);
-      var winIsOwn=(win!==null && S.board[win] && S.board[win].p===S.current);
-      var winD=(win!==null && primary.dists && primary.dists[win]!==undefined)?primary.dists[win]:Infinity;
       var thresh=Math.max(0.64*sqD,26*26); // four-fifths of a square, or a 26px finger radius — whichever reaches further
-      if(uB!==win && uD<=thresh && (winIsOwn ? (uD<=winD+0.30*sqD) : (uD<winD)))win=uB;
+      var winD=(win!==null)?scrD(wx(win),0.1,wz(win)):Infinity;
+      if(fD<=thresh && fD<winD)win=fB;
     }
   }
   if(win===null){
