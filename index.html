@@ -910,7 +910,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         <p><strong>Make it yours:</strong> Combine styles — start Defensive and turn Aggressive, or hold Reactive then set a Bait Trap to finish.</p>
 
         <h3>WAR — AI vs AI</h3>
-        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. A <strong>War speed</strong> control (1×–4×) sits with the war's status while it runs — 1× is the normal thinking pace, and the higher steps divide the pauses and the action down when you want the war over faster; online, the host sets the pace for both screens. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game.</p>
+        <p>Pick an army and watch it go to war. Two AIs — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole match while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI plays a <strong>mixed playstyle</strong>, shifting between Aggressive, Defensive, Baiting and Balanced as the battle develops. The taunting is yours: hit the Taunt button and your army jeers at the enemy. Play it <strong>solo</strong> on one device, or <strong>online</strong>: two players in one room each send their own AI army into the same war, watch the identical battle live on both screens, and taunt each other while the AIs fight. A <strong>War speed</strong> control (1×–4×) sits with the war's status while it runs — 1× is the normal thinking pace, and the higher steps divide the pauses and the action down when you want the war over faster; online, the host sets the pace for both screens. At the end, a yellow card declares the winner, with the story of how the war was won. Watching the two best players of Conquest go at each other is the fastest way there is to learn the game. And if you walk away mid-battle — Abandon WAR or Exit WAR once the fighting has started — the war is settled on the spot rather than discarded: the army with more units left wins, and a level count goes to the Defenders, the Undead. Leaving from the setup screen, before the battle begins, just returns you to the menu with no result.</p>
 
         <h3>7. The Spirit of Conquest</h3>
         <p class="spirit">Conquest is a game of tactical command and strategic planning. The deployment phase is the first test of a commander's ability. Every placement reveals an intention. Every formation creates opportunities. Every opening can become a trap.</p>
@@ -6771,6 +6771,46 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         if (typeof resetFieldTransient === "function") resetFieldTransient();
         panelClickGuardUntil = Date.now() + 350;
       }
+      /* Settling a WAR the player walks away from mid-battle (the
+         manual's rule): the war does NOT vanish — it is decided on
+         the spot by the count of remaining units, and a level count
+         goes to the Defenders, the Undead. The state is ended
+         exactly as a natural finish ends it (phase "over", winner,
+         winReason), so the render that follows presents the yellow
+         WAR result card and the battle result below the board, and
+         warRecord() notes the winner into the "Last war" line on
+         the WAR setup screen. The AI clock is stopped first, so no
+         further move lands under the result. Returns true when it
+         settled a war; the caller (Exit WAR / Abandon WAR) then
+         stops there — leaving for the menu or the setup screen is
+         the NEXT press, from the result screen. Before the battle
+         (setup, toss, opening choice, deployment) there is nothing
+         to settle and this returns false, so those exits stay
+         immediate and result-free. An online WAR's GUEST never
+         settles: the host's client runs that war, and it plays on
+         without the spectator who left. */
+      function settleWarOnAbandon() {
+        if (!isWarMode() || S.phase !== "battle") return false;
+        if (S.mode === "betonline" && (typeof NET === "undefined" || NET.role !== "host")) return false;
+        if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
+        BET.thinking = false;
+        var c0 = countUnits(0), c1 = countUnits(1);
+        S.selected = null;
+        S.armedBlocked = null;
+        S.phase = "over";
+        if (c0 === c1) {
+          S.winner = 1; // a level count goes to the Defenders — the Undead
+          S.winReason = "The war was abandoned mid-battle with both armies level on " + c0 + " units. A level count goes to the Defenders — the Undead hold the field.";
+          log("The war was abandoned mid-battle — level on " + c0 + " units each, so the Defenders (the Undead) take the war.");
+        } else {
+          S.winner = c0 > c1 ? 0 : 1;
+          var wc = S.winner === 0 ? c0 : c1, lc = S.winner === 0 ? c1 : c0;
+          S.winReason = "The war was abandoned mid-battle. " + PLAYER_SHORT[S.winner] + " wins on units remaining, " + wc + " to " + lc + ".";
+          log("The war was abandoned mid-battle — " + who(S.winner) + " wins on units remaining, " + wc + " to " + lc + ".");
+        }
+        render();
+        return true;
+      }
       /* Exit WAR — the player's always-available route out of WAR
          mode, back to the main menu (the mode-selection setup
          screen). It is deliberately distinct from Abandon WAR (the
@@ -6790,6 +6830,10 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
          is no longer WAR, it simply returns. */
       function exitWarToMenu() {
         if (!isWarMode()) return;
+        // Mid-battle, the first Exit WAR press settles the war and
+        // presents its result (see settleWarOnAbandon); only the
+        // next press — from the result screen — leaves for the menu.
+        if (settleWarOnAbandon()) return;
         var keepTheme = S.boardTheme;
         var inRoom = typeof NET !== "undefined" && NET.role;
         teardownPreviousGame();
@@ -6994,6 +7038,12 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
           exitWarToMenu();
         }
         else if (act === "restart") {
+          // Abandoning a WAR mid-battle settles it first (see
+          // settleWarOnAbandon): the WAR result is presented and the
+          // Last war note updated, and only the next press of this
+          // same button — "Another WAR" on the result screen — runs
+          // the restart below.
+          if (isWarMode() && settleWarOnAbandon()) return;
           // Rematch memory: the setup choices carry over — mode,
           // difficulty, board theme, faction pick and toss caller are
           // pre-filled exactly as the player last had them, so a
@@ -7001,8 +7051,9 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
           var keepMode = S.mode, keepDiff = S.aiDifficulty, keepTheme = S.boardTheme;
           var keepFaction = S.factionPick, keepCaller = S.tossCaller;
           var notifyPeer = isNetMode() && NET.role;
-          // Abandoning a WAR simply ends it; a fresh war is declared
-          // from the setup screen. Either way the old game is fully
+          // Abandoning a WAR outside the battle simply ends it (a
+          // mid-battle abandon settled above, before this point);
+          // a fresh war is declared from the setup screen. Either way the old game is fully
           // torn down first — AI clock, WAR state and the field's
           // transient life — so nothing of it keeps running or
           // rendered underneath the next game.
@@ -10447,8 +10498,73 @@ function pick(e){
       var dx=(v9.x-pointerV.x)*(rect.width||1), dy=(v9.y-pointerV.y)*(rect.height||1);
       return dx*dx+dy*dy;
     }
+    /* FAR-CAMERA TAP SNAP (overnight sweep round 2, FIX A). The
+       rescue below could not save the max-zoom-out taps the sweep
+       failed on real hardware-style taps (Rifleman H4, Rifleman A1,
+       Disruptor H5, Spy I5, Warrior H9): its ruler is bent — scrD
+       multiplies the NDC offset by the FULL canvas size, so its
+       "distances" are twice the true pixel offset (4x squared),
+       while its threshold is built from true pixels, cutting its
+       real reach to ~0.4 of a square — and it also demands the tap
+       sit closer to the figure than to the empty square's own
+       centre, which a tap that lands in the neighbouring square
+       almost never does. At maximum zoom-out (squares ~29px) the
+       tap therefore resolved to the empty neighbour and deselected.
+       So: when the squares are SMALL on screen, a tap that resolved
+       to an empty square (or off the board) snaps to the nearest
+       unit whose figure stands within ONE square width of the tap,
+       measured in TRUE screen pixels — the closest unit wins, and
+       the same tolerance serves order-target taps, which share
+       this path. A tap on an empty square far from every unit is
+       untouched: it still deselects / orders exactly as before
+       (the centred F5/E5 deselect case has no unit within a square
+       width). At normal zooms (squares 48px or more) this pass
+       never runs, so top-down and perspective picking there are
+       unchanged. Two guards keep orders honest: with nothing
+       selected, only the side to move can be snapped to (a tap
+       beside an enemy is not a selection); with a unit selected,
+       that unit himself is never the snap target (a tap beside
+       him is his move order, not a re-tap on him). */
+    var farSnapDone=false;
+    (function(){
+      function scrPx(x,y,z){
+        v9.set(x,y,z).project(rCam);
+        if(v9.z>1)return Infinity;
+        var dx=((v9.x-pointerV.x)/2)*(rect.width||1), dy=((v9.y-pointerV.y)/2)*(rect.height||1);
+        return dx*dx+dy*dy;
+      }
+      v9.set(wx(45),0.1,wz(45)).project(rCam); if(v9.z>1)return;
+      var cax=(v9.x+1)/2*(rect.width||1), cay=(1-v9.y)/2*(rect.height||1);
+      v9.set(wx(46),0.1,wz(46)).project(rCam); if(v9.z>1)return;
+      var cbx=(v9.x+1)/2*(rect.width||1), cby=(1-v9.y)/2*(rect.height||1);
+      var sqPx=Math.sqrt((cbx-cax)*(cbx-cax)+(cby-cay)*(cby-cay));
+      if(!(sqPx>0)||sqPx>=48)return; // squares are big enough to tap exactly — no tolerance needed
+      /* A deliberate order stands: with a unit selected, a tap that
+         resolved to an empty square the selected unit can legally
+         move to IS that move order — the snap must never steal it
+         and turn it into a reselection of (or an attack on) a
+         neighbouring unit that happens to stand within a square
+         width of the target. The rescue below is only for taps
+         that carry no legal order of their own. */
+      if(S.selected!==null && win!==null && typeof legalMoves==="function"){
+        if(legalMoves(S.selected).indexOf(win)!==-1)return;
+      }
+      var rad2=sqPx*sqPx; // one full square width, squared (true pixels)
+      var bI=null, bD=Infinity;
+      for(var ui2=0;ui2<100;ui2++){
+        var uu=S.board[ui2]; if(!uu||!unitGroups[ui2])continue;
+        if(S.selected!==null && ui2===S.selected)continue;
+        if(S.selected===null && uu.p!==S.current)continue;
+        var gu2=unitGroups[ui2];
+        var d2=scrPx(gu2.position.x,gu2.position.y+0.1,gu2.position.z);
+        var cd2=scrPx(gu2.position.x,gu2.position.y+0.74,gu2.position.z); if(cd2<d2)d2=cd2;
+        var td2=scrPx(gu2.position.x,gu2.position.y+(gu2.userData.topY||1.3)*(gu2.userData.sc||1)*0.85,gu2.position.z); if(td2<d2)d2=td2;
+        if(d2<bD){ bD=d2; bI=ui2; }
+      }
+      if(bI!==null && bD<=rad2){ win=bI; farSnapDone=true; }
+    })();
     var fB=null, fD=Infinity;
-    for(var ui=0;ui<100;ui++){
+    if(!farSnapDone) for(var ui=0;ui<100;ui++){
       if(!S.board[ui]||!unitGroups[ui])continue;
       var gu=unitGroups[ui];
       var d=scrD(gu.position.x,gu.position.y+0.1,gu.position.z);
@@ -10456,7 +10572,7 @@ function pick(e){
       var td=scrD(gu.position.x,gu.position.y+(gu.userData.topY||1.3)*(gu.userData.sc||1)*0.85,gu.position.z); if(td<d)d=td;
       if(d<fD){ fD=d; fB=ui; }
     }
-    if(fB!==null){
+    if(!farSnapDone && fB!==null){
       var fc=fB%10, fstep=(fc<9)?1:-1;
       v9.set(wx(fB),0.1,wz(fB)).project(rCam);
       var ax=(v9.x+1)/2*(rect.width||1), ay=(1-v9.y)/2*(rect.height||1);
