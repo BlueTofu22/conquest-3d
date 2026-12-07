@@ -762,13 +762,99 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
     .layout:has(.board-turn[hidden])>aside.panel{order:-1}
     ul.log{max-height:220px}
   }
+  /* ===== Main Menu front door (visual layer only) =====
+     A landing overlay added over the untouched game: the wallpaper,
+     bronze plaques that press the game's own tab buttons, and an icon
+     row driving the game's own audio controls. Motion is OPACITY ONLY
+     — nothing here moves, scales, translates or resizes anything. */
+  #main-menu{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;overflow-y:auto;background:#0b0d0a url("assets/menu-wallpaper.webp") center center/cover no-repeat;opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s linear 0s;overscroll-behavior:contain}
+  #main-menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,5,.42) 0%,rgba(5,6,5,.16) 34%,rgba(5,6,5,.30) 62%,rgba(5,6,5,.68) 100%);pointer-events:none}
+  #main-menu.mm-closed{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}
+  .mm-glow{position:absolute;inset:0;background:radial-gradient(ellipse 72% 42% at 50% 60%,rgba(255,166,66,.20) 0%,rgba(255,120,40,.07) 45%,transparent 70%);pointer-events:none;animation:mmEmber 7s ease-in-out infinite}
+  @keyframes mmEmber{0%,100%{opacity:.55}50%{opacity:1}}
+  .mm-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;max-width:430px;flex:1;padding:18px 20px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
+  .mm-plaques{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;margin:auto 0}
+  .mm-plaque{font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f0cd72;background:linear-gradient(180deg,#4a3312 0%,#33230c 55%,#261806 100%);border:2px solid #a87f22;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(240,205,114,.35),inset 0 -8px 18px rgba(0,0,0,.45);cursor:pointer;width:min(80vw,330px);padding:14px 18px;font-size:1.08rem;min-height:56px;text-shadow:0 2px 3px rgba(0,0,0,.8)}
+  .mm-plaque:active{background:linear-gradient(180deg,#5a3f16 0%,#3d2a0e 55%,#2c1c07 100%)}
+  .mm-plaque.mm-play{font-size:1.65rem;padding:20px 18px;min-height:76px;width:min(86vw,360px);border-color:#d9ab3c;color:#ffd968}
+  .mm-hint{min-height:1.3em;margin:12px 0 0;font-size:.92rem;color:#e8e2cf;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+  .mm-iconrow{display:flex;gap:14px;justify-content:center;margin-top:10px}
+  .mm-icon{display:flex;flex-direction:column;align-items:center;gap:3px;width:64px;padding:9px 0 7px;font:inherit;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f0cd72;background:rgba(24,17,6,.88);border:1.5px solid #a87f22;border-radius:10px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+  .mm-icon svg{width:24px;height:24px}
+  .mm-icon .ic-off{display:none}
+  .mm-icon[aria-pressed="false"] .ic-on{display:none}
+  .mm-icon[aria-pressed="false"] .ic-off{display:block}
+  .mm-icon[aria-pressed="false"]{color:#9a8c62}
+  .mm-sheet{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,5,4,.55);opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s linear 0s}
+  .mm-sheet.mm-closed{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}
+  .mm-sheet-card{width:min(88vw,360px);background:#1d1608;border:2px solid #a87f22;border-radius:12px;box-shadow:0 24px 54px rgba(0,0,0,.65);padding:20px 20px 16px;color:#f3ead2;box-sizing:border-box}
+  .mm-sheet-card h2{font-family:Cinzel,Georgia,serif;margin:0 0 6px;font-size:1.25rem;letter-spacing:.1em;text-transform:uppercase;color:#f0cd72;text-align:center}
+  .mm-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(168,127,34,.35)}
+  .mm-set-row label,.mm-set-row .mm-set-name{font-weight:700;font-size:.98rem}
+  .mm-set-row.mm-set-col{flex-direction:column;align-items:stretch;gap:4px}
+  .mm-set-btn{font:inherit;font-weight:700;font-size:.9rem;color:#f0cd72;background:#33230c;border:1.5px solid #a87f22;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:44px;min-width:118px}
+  .mm-set-row input[type="range"]{width:100%;accent-color:#d9ab3c;min-height:36px;cursor:pointer}
+  .mm-sheet-card .mm-plaque{display:block;margin:16px auto 2px;width:100%}
+  @media (prefers-reduced-motion: reduce){ .mm-glow{animation:none} #main-menu,.mm-sheet{transition:none} }
 </style>
 </head>
 <body data-tab="play">
+<div id="main-menu" role="dialog" aria-label="Main menu">
+  <div class="mm-glow" aria-hidden="true"></div>
+  <div class="mm-inner">
+    <div class="mm-plaques">
+      <button class="mm-plaque mm-play" id="mm-play" type="button">Play</button>
+      <button class="mm-plaque" id="mm-newgame" type="button">New Game</button>
+      <button class="mm-plaque" id="mm-customise" type="button">Customise</button>
+      <button class="mm-plaque" id="mm-online" type="button">Online</button>
+      <button class="mm-plaque" id="mm-howto" type="button">How to Play</button>
+    </div>
+    <p class="mm-hint" id="mm-hint" aria-live="polite"></p>
+    <div class="mm-iconrow">
+      <button class="mm-icon" id="mm-sound" type="button" aria-pressed="true" aria-label="Toggle sound">
+        <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>
+        <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <span>Sound</span>
+      </button>
+      <button class="mm-icon" id="mm-music" type="button" aria-pressed="true" aria-label="Mute or unmute music">
+        <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+        <span>Music</span>
+      </button>
+      <button class="mm-icon" id="mm-settings" type="button" aria-label="Open settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>Settings</span>
+      </button>
+      <button class="mm-icon" id="mm-share" type="button" aria-label="Share this game">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>Share</span>
+      </button>
+    </div>
+  </div>
+  <div class="mm-sheet mm-closed" id="mm-settings-sheet" aria-hidden="true">
+    <div class="mm-sheet-card" role="group" aria-label="Settings">
+      <h2>Settings</h2>
+      <div class="mm-set-row">
+        <span class="mm-set-name">Sound effects</span>
+        <button class="mm-set-btn" id="mm-set-sound" type="button">Sound: On</button>
+      </div>
+      <div class="mm-set-row mm-set-col">
+        <label for="menu-music-volume">Music volume</label>
+        <input type="range" id="menu-music-volume" min="0" max="100" step="1" value="65" aria-label="Music volume" />
+      </div>
+      <div class="mm-set-row">
+        <span class="mm-set-name">Music</span>
+        <button class="mm-set-btn" id="mm-set-musicmute" type="button">Mute music</button>
+      </div>
+      <button class="mm-plaque" id="mm-settings-close" type="button">Back</button>
+    </div>
+  </div>
+</div>
 <div class="wrap">
   <header class="sticky-top">
     <span class="sticky-title">Conquest</span>
     <span class="sticky-actions">
+      <button class="sticky-btn" id="menu-open" type="button">Main Menu</button>
       <a class="sticky-link" href="https://www.youtube.com/watch?v=CArF4L5bwkA" target="_blank" rel="noopener">&#9654; How to Play</a>
       <button class="sticky-btn" id="sticky-sound" type="button" aria-pressed="true">Sound: On</button>
       <label class="sticky-vol" for="sticky-music">Music <input type="range" id="sticky-music" min="0" max="100" step="1" value="65" aria-label="Music volume (same as the slider under the board)" /></label>
@@ -11663,6 +11749,247 @@ render();
       }).observe(bt, { attributes: true, attributeFilter: ["hidden"] });
     }
   } catch (e) { /* tabs are an enhancement — the full page still works without them */ }
+})();
+</script>
+<script>
+/* Main Menu front door (visual layer only): the plaques press the
+   game's OWN tab buttons, the icons drive the game's OWN audio
+   controls in place, and the settings sheet's slider is a synced copy
+   of the game's own #music-volume — exactly the pattern the sticky
+   header's #sticky-music already uses. Nothing here touches game
+   state, the board, the camera or the audio engine: opening and
+   closing the menu only fades this overlay in and out, so leaving to
+   the menu mid-game and coming back restores the exact game. */
+(function () {
+  try {
+    var menu = document.getElementById("main-menu");
+    if (!menu) return;
+    var sheet = document.getElementById("mm-settings-sheet");
+    var hint = document.getElementById("mm-hint");
+    var dismissable = false;
+
+    function tabBtn(name) { return document.querySelector('[data-tabbtn="' + name + '"]'); }
+    function openMenu() { menu.classList.remove("mm-closed"); menu.setAttribute("aria-hidden", "false"); }
+    function closeSheet() { if (sheet) { sheet.classList.add("mm-closed"); sheet.setAttribute("aria-hidden", "true"); } }
+    function closeMenu() { closeSheet(); menu.classList.add("mm-closed"); menu.setAttribute("aria-hidden", "true"); }
+    function go(name) {
+      var b = tabBtn(name);
+      if (b) b.click();
+      dismissable = true;
+      closeMenu();
+    }
+    function bind(id, name) { var el = document.getElementById(id); if (el) el.addEventListener("click", function () { go(name); }); }
+    bind("mm-play", "play");
+    bind("mm-newgame", "setup");
+    bind("mm-customise", "customise");
+    bind("mm-online", "online");
+    bind("mm-howto", "howto");
+
+    var openBtn = document.getElementById("menu-open");
+    if (openBtn) openBtn.addEventListener("click", function () { dismissable = true; openMenu(); });
+
+    /* --- Sound + music: the game's own controls, driven in place --- */
+    var realToggle = document.getElementById("audio-toggle");
+    var realLabel = document.getElementById("audio-toggle-label");
+    var realVol = document.getElementById("music-volume");
+    var sndBtn = document.getElementById("mm-sound");
+    var setSndBtn = document.getElementById("mm-set-sound");
+    function syncSound() {
+      var on = !realToggle || realToggle.getAttribute("aria-pressed") !== "false";
+      if (sndBtn) sndBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (setSndBtn) setSndBtn.textContent = realLabel ? realLabel.textContent : (on ? "Sound: On" : "Sound: Off");
+    }
+    function clickSound() { if (realToggle) { realToggle.click(); syncSound(); } }
+    if (sndBtn) sndBtn.addEventListener("click", clickSound);
+    if (setSndBtn) setSndBtn.addEventListener("click", clickSound);
+    if (window.MutationObserver && realLabel) new MutationObserver(syncSound).observe(realLabel, { childList: true, characterData: true, subtree: true });
+
+    var musBtn = document.getElementById("mm-music");
+    var muteBtn = document.getElementById("mm-set-musicmute");
+    var menuVol = document.getElementById("menu-music-volume");
+    var lastLevel = 65;
+    function setMusic(v) {
+      if (!realVol) return;
+      realVol.value = String(v);
+      realVol.dispatchEvent(new Event("input", { bubbles: true }));
+      syncMusic();
+    }
+    function toggleMusicMute() {
+      if (!realVol) return;
+      if (parseInt(realVol.value, 10) <= 0) setMusic(lastLevel > 0 ? lastLevel : 65);
+      else { lastLevel = parseInt(realVol.value, 10); setMusic(0); }
+    }
+    function syncMusic() {
+      if (!realVol) return;
+      var v = parseInt(realVol.value, 10);
+      if (v > 0) lastLevel = v;
+      if (musBtn) musBtn.setAttribute("aria-pressed", v > 0 ? "true" : "false");
+      if (muteBtn) muteBtn.textContent = v > 0 ? "Mute music" : "Unmute music";
+      if (menuVol && document.activeElement !== menuVol) menuVol.value = String(v);
+    }
+    if (musBtn) musBtn.addEventListener("click", toggleMusicMute);
+    if (muteBtn) muteBtn.addEventListener("click", toggleMusicMute);
+    if (menuVol && realVol) {
+      menuVol.addEventListener("input", function () { setMusic(parseInt(menuVol.value, 10)); });
+      realVol.addEventListener("input", syncMusic);
+    }
+
+    /* --- Settings sheet: the game's own sound toggle + volume, above --- */
+    function openSheet() { syncSound(); syncMusic(); if (sheet) { sheet.classList.remove("mm-closed"); sheet.setAttribute("aria-hidden", "false"); } }
+    var setBtn = document.getElementById("mm-settings");
+    if (setBtn) setBtn.addEventListener("click", openSheet);
+    var sheetClose = document.getElementById("mm-settings-close");
+    if (sheetClose) sheetClose.addEventListener("click", closeSheet);
+    if (sheet) sheet.addEventListener("click", function (e) { if (e.target === sheet) closeSheet(); });
+
+    /* --- Share: the device share sheet when the browser offers one --- */
+    var shareBtn = document.getElementById("mm-share");
+    if (shareBtn) shareBtn.addEventListener("click", function () {
+      if (navigator.share) {
+        try { var p = navigator.share({ title: "Conquest 3D", text: "Conquest 3D — Living vs Undead: two armies, 13 units each, on one 10 × 10 board." }); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      } else if (hint) {
+        hint.textContent = "Use your browser's share option to send this game to a friend.";
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if (sheet && !sheet.classList.contains("mm-closed")) { closeSheet(); return; }
+      if (dismissable && !menu.classList.contains("mm-closed")) closeMenu();
+    });
+
+    syncSound();
+    syncMusic();
+  } catch (e) { /* the menu is an enhancement only — the game never depends on it */ }
+})();
+</script>
+<style>
+  /* ===== In-game chrome (appended layer): the sticky header is retired
+     during play. The header stays in the DOM — the front door's routing
+     still presses its tab buttons and the Main Menu return still presses
+     #menu-open — it is only hidden visually, so the game screens get the
+     full screen from the top edge. In its place: one small floating
+     pause button opening one pause sheet. Nothing here touches the
+     board, camera, renderer or picking. ===== */
+  .sticky-top{display:none !important}
+  /* Compensation for the retired header: the wrap's top padding was the
+     only space left above the game once the header (and its 12px bottom
+     margin) left the flow, so the game now starts at the very top edge.
+     Canvas sizing is CSS/vh-driven and picking is rect-based, so no
+     measured layout depends on either value. */
+  .wrap{padding-top:0}
+  #pause-fab{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:8500;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;color:#f0cd72;background:rgba(51,35,12,.72);border:1.5px solid rgba(217,171,60,.85);border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #pause-fab svg{width:20px;height:20px}
+  #pause-fab:active{background:rgba(84,58,18,.85)}
+  #pause-sheet{position:fixed;inset:0;z-index:8600;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,6,5,.97);opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s linear 0s;overscroll-behavior:contain}
+  #pause-sheet.ps-closed{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}
+  .ps-card{width:min(88vw,360px);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;background:#1d1608;border:2px solid #a87f22;border-radius:12px;box-shadow:0 24px 54px rgba(0,0,0,.65);padding:20px 20px 16px;color:#f3ead2;box-sizing:border-box}
+  .ps-card h2{font-family:Cinzel,Georgia,serif;margin:0 0 6px;font-size:1.25rem;letter-spacing:.1em;text-transform:uppercase;color:#f0cd72;text-align:center}
+  .ps-plaque{display:block;width:100%;margin:12px auto 0;font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#f0cd72;background:linear-gradient(180deg,#4a3312 0%,#33230c 55%,#261806 100%);border:2px solid #a87f22;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(240,205,114,.35),inset 0 -8px 18px rgba(0,0,0,.45);cursor:pointer;padding:13px 18px;font-size:1rem;min-height:52px;text-shadow:0 2px 3px rgba(0,0,0,.8)}
+  .ps-plaque:active{background:linear-gradient(180deg,#5a3f16 0%,#3d2a0e 55%,#2c1c07 100%)}
+  .ps-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(168,127,34,.35);margin-top:12px}
+  .ps-row label,.ps-row .ps-name{font-weight:700;font-size:.98rem}
+  .ps-row.ps-col{flex-direction:column;align-items:stretch;gap:4px}
+  .ps-set-btn{font:inherit;font-weight:700;font-size:.9rem;color:#f0cd72;background:#33230c;border:1.5px solid #a87f22;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:44px;min-width:118px}
+  .ps-row input[type="range"]{width:100%;accent-color:#d9ab3c;min-height:36px;cursor:pointer}
+  @media (prefers-reduced-motion: reduce){ #pause-sheet{transition:none} }
+</style>
+<button id="pause-fab" type="button" aria-label="Pause — open the game menu">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/></svg>
+</button>
+<div id="pause-sheet" class="ps-closed" aria-hidden="true">
+  <div class="ps-card" role="dialog" aria-modal="true" aria-label="Paused">
+    <h2>Paused</h2>
+    <button class="ps-plaque" id="ps-resume" type="button">Resume</button>
+    <button class="ps-plaque" id="ps-howto" type="button">How to Play</button>
+    <div class="ps-row">
+      <span class="ps-name">Sound effects</span>
+      <button class="ps-set-btn" id="ps-sound" type="button" aria-pressed="true">Sound: On</button>
+    </div>
+    <div class="ps-row ps-col">
+      <label for="ps-music-volume">Music volume</label>
+      <input type="range" id="ps-music-volume" min="0" max="100" step="1" value="65" aria-label="Music volume" />
+    </div>
+    <button class="ps-plaque" id="ps-mainmenu" type="button">Main Menu</button>
+  </div>
+</div>
+<script>
+/* In-game chrome (appended layer): one floating pause button + one pause
+   sheet for the game screens, now that the sticky header is retired.
+   Everything here drives the game's OWN controls in place — Resume only
+   closes the sheet, Sound presses the game's own #audio-toggle, the
+   volume slider is a two-way synced copy of the game's own #music-volume
+   (the same pattern the front door's settings sheet uses), How to Play
+   presses the game's own How to Play tab button, and Main Menu presses
+   the game's own #menu-open so the front door opens by its own
+   mechanics and a live battle is left exactly as it was. No game state,
+   board, camera or audio code is touched; the sheet opens and closes by
+   opacity/visibility only. */
+(function () {
+  try {
+    var fab = document.getElementById("pause-fab");
+    var sheet = document.getElementById("pause-sheet");
+    if (!fab || !sheet) return;
+    var realToggle = document.getElementById("audio-toggle");
+    var realLabel = document.getElementById("audio-toggle-label");
+    var realVol = document.getElementById("music-volume");
+    var sndBtn = document.getElementById("ps-sound");
+    var vol = document.getElementById("ps-music-volume");
+
+    function syncPs() {
+      if (sndBtn) {
+        if (realLabel) sndBtn.textContent = realLabel.textContent;
+        if (realToggle) sndBtn.setAttribute("aria-pressed", realToggle.getAttribute("aria-pressed") || "true");
+      }
+      if (vol && realVol && document.activeElement !== vol) vol.value = realVol.value;
+    }
+    function openSheet() { syncPs(); sheet.classList.remove("ps-closed"); sheet.setAttribute("aria-hidden", "false"); }
+    function closeSheet() { sheet.classList.add("ps-closed"); sheet.setAttribute("aria-hidden", "true"); }
+    fab.addEventListener("click", openSheet);
+
+    var resumeBtn = document.getElementById("ps-resume");
+    if (resumeBtn) resumeBtn.addEventListener("click", function () {
+      /* If the sheet was opened from the rules (or online) page, Resume
+         returns to the game itself via the game's own Play tab button;
+         from any game screen it simply closes the sheet. */
+      var tab = document.body.getAttribute("data-tab");
+      if (tab === "howto" || tab === "online") {
+        var playBtn = document.querySelector('[data-tabbtn="play"]');
+        if (playBtn) playBtn.click();
+      }
+      closeSheet();
+    });
+
+    var howBtn = document.getElementById("ps-howto");
+    if (howBtn) howBtn.addEventListener("click", function () {
+      closeSheet();
+      var b = document.querySelector('[data-tabbtn="howto"]');
+      if (b) b.click();
+    });
+
+    if (sndBtn && realToggle) sndBtn.addEventListener("click", function () { realToggle.click(); syncPs(); });
+
+    if (vol && realVol) {
+      vol.addEventListener("input", function () {
+        realVol.value = vol.value;
+        realVol.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      realVol.addEventListener("input", function () { if (document.activeElement !== vol) vol.value = realVol.value; });
+    }
+
+    var mmBtn = document.getElementById("ps-mainmenu");
+    if (mmBtn) mmBtn.addEventListener("click", function () {
+      closeSheet();
+      var mo = document.getElementById("menu-open");
+      if (mo) mo.click();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !sheet.classList.contains("ps-closed")) closeSheet();
+    });
+
+    syncPs();
+  } catch (e) { /* in-game chrome is an enhancement only — the game never depends on it */ }
 })();
 </script>
 </body>
