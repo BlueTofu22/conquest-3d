@@ -700,12 +700,89 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
   .creator-credit .credit-rule{display:flex;align-items:center;gap:10px;margin:12px auto 0;max-width:240px}
   .creator-credit .credit-rule::before,.creator-credit .credit-rule::after{content:"";flex:1;height:1px;background:var(--card-bronze);opacity:.8}
   .creator-credit .credit-rule span{width:7px;height:7px;background:var(--card-bronze);transform:rotate(45deg);flex:none}
+  /* ===== Navigation / usability pass =====
+     Layout, grouping and labelling only — no game behaviour lives here. */
+  .sticky-top{position:sticky;top:0;z-index:70;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:8px 12px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:0 0 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+  .sticky-title{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:1.15rem;letter-spacing:.06em}
+  .sticky-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .sticky-link{font-weight:700;color:var(--bronze);text-decoration:none;padding:8px 6px;min-height:40px;display:inline-flex;align-items:center}
+  .sticky-btn{font:inherit;font-weight:700;font-size:.9rem;color:var(--ink);background:var(--panel2);border:1px solid var(--bronze);border-radius:6px;padding:7px 12px;cursor:pointer;min-height:40px}
+  .sticky-vol{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;font-weight:700;color:var(--muted)}
+  .sticky-vol input[type="range"]{width:90px;accent-color:var(--bronze);min-height:32px;cursor:pointer}
+  .step-head{display:flex;align-items:center;gap:10px}
+  .step-num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border-radius:50%;background:var(--bronze);color:#fff;font-weight:900;font-size:1rem;line-height:1}
+  aside.panel h2.step-sub{font-size:1.02rem;color:var(--muted)}
+  .setup-next{border:1px solid var(--line);border-radius:8px;padding:8px 11px;background:var(--panel2)}
+  .start-cta{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--bronze);border-radius:10px;padding:12px 14px;margin:14px 0 4px;background:var(--panel2)}
+  .start-cta strong{display:block;font-size:1.05rem;margin-bottom:2px}
+  .start-cta span.sub{display:block;font-size:.9rem;color:var(--muted);line-height:1.45}
+  .start-big{font-size:1.12rem !important;padding:14px 18px !important}
+  details.panel-more{border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px;margin-top:16px;background:var(--panel2)}
+  details.panel-more>summary{font-weight:700;cursor:pointer;padding:10px 0;min-height:44px;display:flex;align-items:center;font-size:1rem}
+  .choice-card.selected{outline:3px solid #38270a;outline-offset:1px}
+  .stage-bar .cam-label{flex:1 1 100%;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:2px 2px 0}
+  details.more-options{background:var(--panel2);border-top:1px solid var(--line);padding:0 10px 10px;position:relative;z-index:5}
+  details.more-options>summary{font-weight:700;cursor:pointer;padding:10px 2px;min-height:44px;display:flex;align-items:center}
+  details.more-options .field-bar{border-top:none;padding-left:0;padding-right:0}
+  .costume-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0 2px}
+  .costume-row .costume-pick{position:relative;display:inline-flex}
+  .more-options .costume-menu{bottom:auto;top:calc(100% + 6px)}
+  details.legend>summary,details.board-log>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700}
+  details.legend>summary{font-size:.95rem;color:var(--card-ink)}
+  details.board-log>summary{list-style:none}
+  details.rules-details{margin-top:22px}
+  details.rules-details>summary{cursor:pointer;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:1.15rem;padding:16px 20px;background:var(--panel);border:1px solid var(--bronze);border-radius:12px;min-height:52px;display:flex;align-items:center}
+  details.rules-details>section.rules{margin-top:10px}
+  /* ===== Tabs: PLAY (default) / NEW GAME / CUSTOMISE / ONLINE / HOW TO PLAY =====
+     One obvious home per feature; the tab bar lives inside the sticky
+     header so every tab is one tap from anywhere, and Sound/Music stay
+     outside the tabs, always visible. */
+  .tab-bar{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px}
+  .tab-btn{flex:1 1 auto;font:inherit;font-weight:700;font-size:.95rem;color:var(--ink);background:var(--panel2);border:1px solid var(--bronze);border-radius:8px;padding:10px 8px;cursor:pointer;min-height:52px}
+  .tab-btn[aria-selected="true"]{background:var(--bronze);border-color:var(--bronze);color:#fff}
+  .tab-page{display:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:2px}
+  .tab-page h2{margin:0 0 8px;font-size:1.2rem}
+  body[data-tab="customise"] #tab-customise{display:block}
+  body[data-tab="online"] #tab-online{display:block}
+  body[data-tab="howto"] #tab-howto{display:block}
+  body[data-tab="howto"] .layout,body[data-tab="online"] .layout{display:none}
+  body[data-tab="customise"] aside.panel{display:none}
+  @media (min-width:861px){ body[data-tab="customise"] .layout{grid-template-columns:1fr} }
+  #tab-customise details.more-options{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 12px 10px}
+  #tab-howto details.legend{margin-top:12px}
+  #tab-howto details.rules-details{margin-top:12px}
+  @media (max-width:860px){
+    .layout{display:flex;flex-direction:column}
+    .layout>*{width:100%}
+    body[data-tab="setup"] .layout>aside.panel{order:-1}
+    /* Setup phase only (the turn banner above the board is hidden then):
+       put the setup panel FIRST on a phone, so a first-timer lands on
+       Step 1 instead of scrolling past the board to find it. Once the
+       game starts the banner appears and the board leads again. */
+    .layout:has(.board-turn[hidden])>aside.panel{order:-1}
+    ul.log{max-height:220px}
+  }
 </style>
 </head>
-<body>
+<body data-tab="play">
 <div class="wrap">
+  <header class="sticky-top">
+    <span class="sticky-title">Conquest</span>
+    <span class="sticky-actions">
+      <a class="sticky-link" href="https://www.youtube.com/watch?v=CArF4L5bwkA" target="_blank" rel="noopener">&#9654; How to Play</a>
+      <button class="sticky-btn" id="sticky-sound" type="button" aria-pressed="true">Sound: On</button>
+      <label class="sticky-vol" for="sticky-music">Music <input type="range" id="sticky-music" min="0" max="100" step="1" value="65" aria-label="Music volume (same as the slider under the board)" /></label>
+    </span>
+    <nav class="tab-bar" role="tablist" aria-label="Game sections">
+      <button class="tab-btn" type="button" role="tab" data-tabbtn="play" aria-selected="true">Play</button>
+      <button class="tab-btn" type="button" role="tab" data-tabbtn="setup" aria-selected="false">New Game</button>
+      <button class="tab-btn" type="button" role="tab" data-tabbtn="customise" aria-selected="false">Customise</button>
+      <button class="tab-btn" type="button" role="tab" data-tabbtn="online" aria-selected="false">Online</button>
+      <button class="tab-btn" type="button" role="tab" data-tabbtn="howto" aria-selected="false">How to Play</button>
+    </nav>
+  </header>
   <div class="layout">
-    <div>
+    <div class="board-col">
       <div class="board-turn" id="board-turn" hidden></div>
       <div class="stage">
         <canvas id="gl" aria-label="3D battlefield. Tap a square or unit to play. During deployment you can also place units with the arrow keys and Enter."></canvas>
@@ -714,7 +791,8 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         <button class="btn victory-restore" id="victory-restore" type="button" data-act="victory-show" hidden>&#127942; Show result</button>
         <div class="taunt-overlay p0" id="taunt-overlay"><div class="taunt-card"><div class="taunt-big" id="taunt-big"></div><div class="taunt-sub" id="taunt-sub"></div></div></div>
         <div class="stage-bar">
-          <button class="btn taunt-btn" id="btnTaunt" type="button">Taunt</button>
+          <button class="btn taunt-btn" id="btnTaunt" type="button">Taunt — jeer at the enemy</button>
+          <span class="cam-label" aria-hidden="true">Camera &amp; view</span>
           <button class="btn" id="btnViewLiving" type="button">View from Living side</button>
           <button class="btn" id="btnViewUndead" type="button">View from Undead side</button>
           <button class="btn" id="btnViewTop" type="button">Top-down view</button>
@@ -723,14 +801,35 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
           <button class="btn" id="btnRotLock" type="button" aria-pressed="false">Rotation Lock: Off</button>
           <button class="btn" id="btnZoomOut" type="button">Zoom out</button>
           <button class="btn" id="btnZoomIn" type="button">Zoom in</button>
-          <span class="costume-pick">
-            <button class="btn" id="btnCostume" type="button" aria-haspopup="true" aria-expanded="false">Army Costumes: Default</button>
-            <span class="costume-menu" id="costumeMenu" role="menu" hidden>
-              <button class="btn costume-opt sel" type="button" data-costume="default" role="menuitemradio" aria-checked="true">Default</button>
-              <button class="btn costume-opt" type="button" data-costume="christmas" role="menuitemradio" aria-checked="false">Christmas — Santa hats</button>
-            </span>
-          </span>
         </div>
+        <div class="audio-bar" id="audio-bar">
+          <button type="button" class="audio-toggle" id="audio-toggle" aria-pressed="true" aria-label="Turn sound off">
+            <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>
+            <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <span id="audio-toggle-label">Sound: On</span>
+          </button>
+          <label class="audio-vol" for="music-volume">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            Music
+            <input type="range" id="music-volume" min="0" max="100" step="1" value="65" aria-label="Music volume" />
+          </label>
+        </div>
+      </div>
+      <section class="battle-result" id="battle-result" hidden aria-label="Battle result"></section>
+      <div class="deploy-dock" id="deploy-dock" hidden></div>
+      <div class="war-bar" id="war-bar" hidden></div>
+      <details class="board-log" id="board-log" aria-label="Battle log" open>
+        <summary class="board-log-head">Battle Log — tap to show or hide</summary>
+        <ul class="board-log-list" id="board-log-list"><li class="board-log-empty">The log starts with the coin toss and deployment.</li></ul>
+      </details>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <section class="tab-page" id="tab-customise" aria-label="Customise">
+    <h2>Customise — looks only, never changes the game</h2>
+    <p class="small muted">Season, weather, board look and army costumes. Every change applies to the board at once — tap Play to see it.</p>
+        <details class="more-options" id="more-options" open>
+          <summary>More options — season, weather, board look &amp; army costumes</summary>
         <div class="field-bar">
           <label for="seasonSel">Season
             <select id="seasonSel">
@@ -757,23 +856,31 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
           </label>
           <span class="season-note muted small" id="seasonNote"></span>
         </div>
-        <div class="audio-bar" id="audio-bar">
-          <button type="button" class="audio-toggle" id="audio-toggle" aria-pressed="true" aria-label="Turn sound off">
-            <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>
-            <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-            <span id="audio-toggle-label">Sound: On</span>
-          </button>
-          <label class="audio-vol" for="music-volume">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-            Music
-            <input type="range" id="music-volume" min="0" max="100" step="1" value="65" aria-label="Music volume" />
-          </label>
-        </div>
-      </div>
-      <section class="battle-result" id="battle-result" hidden aria-label="Battle result"></section>
-      <div class="deploy-dock" id="deploy-dock" hidden></div>
-      <div class="war-bar" id="war-bar" hidden></div>
-      <div class="legend">
+          <div class="costume-row">
+            <span class="costume-pick">
+              <button class="btn" id="btnCostume" type="button" aria-haspopup="true" aria-expanded="false">Army Costumes: Default</button>
+              <span class="costume-menu" id="costumeMenu" role="menu" hidden>
+                <button class="btn costume-opt sel" type="button" data-costume="default" role="menuitemradio" aria-checked="true">Default</button>
+                <button class="btn costume-opt" type="button" data-costume="christmas" role="menuitemradio" aria-checked="false">Christmas — Santa hats</button>
+              </span>
+            </span>
+            <span class="small muted">Costumes change looks only — never the game.</span>
+          </div>
+        </details>
+  </section>
+  <section class="tab-page" id="tab-online" aria-label="Online play">
+    <h2>Online — play a friend anywhere</h2>
+    <p>No account needed. One player creates a room and shares the code; the other joins with it. Rooms are created in the New Game setup — these buttons take you straight there and pick the right mode for you.</p>
+    <div class="btn-row"><button class="btn primary start-big" type="button" id="nav-online-btn">Play a friend online — open room setup</button></div>
+    <div class="btn-row"><button class="btn start-big" type="button" id="nav-war-btn">Online WAR — our AI armies fight, we watch</button></div>
+    <p class="small muted">Already in a game? Finish or abandon it first (Play tab), then start an online game here.</p>
+  </section>
+  <section class="tab-page" id="tab-howto" aria-label="How to play">
+    <h2>How to Play</h2>
+    <p>Two armies, 13 units each, on a 10 × 10 board. One action per turn. Win by wiping out the enemy — or by holding more units when Turn 100 ends.</p>
+    <a class="btn primary tutorial-btn" href="https://www.youtube.com/watch?v=CArF4L5bwkA" target="_blank" rel="noopener"><span><span class="tut-play" aria-hidden="true">&#9654;</span>Watch the tutorial video<span class="tut-sub">Five minutes, every lesson (opens in a new tab)</span></span></a>
+      <details class="legend" id="legend-help" open>
+        <summary>Symbols &amp; camera help — what the badges on the board mean</summary>
         <h3>Symbols</h3>
         <div class="sym-row">
         <span><svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16L12 19.5z" fill="#e9b949" stroke="#17110a" stroke-width="1.6" stroke-linejoin="round"/></svg>Selected unit — gold chevron overhead</span>
@@ -792,15 +899,9 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         <p><strong>Scroll:</strong> drag up or down on the battlefield to scroll the page.</p>
         <p><strong>Rotation Lock:</strong> holds the view fixed — rotate buttons, drag-rotate and arrow keys are ignored. Side / top views and zoom still work.</p>
         <p><strong>Keyboard deployment:</strong> during deployment, the arrow keys move the gold placement cursor and Enter places the unit picked in the dock below the board — no tapping needed. Pick unit types from the dock (Tab reaches it).</p>
-      </div>
-      <div class="board-log" id="board-log" aria-label="Battle log">
-        <div class="board-log-head">Battle Log</div>
-        <ul class="board-log-list" id="board-log-list"><li class="board-log-empty">The log starts with the coin toss and deployment.</li></ul>
-      </div>
-    </div>
-    <aside class="panel" id="panel" aria-live="polite"></aside>
-  </div>
-  <div class="coin-overlay" id="coin-overlay" hidden role="dialog" aria-modal="true" aria-label="Coin toss and opening choice"></div>
+      </details>
+      <details class="rules-details" id="rules-details">
+        <summary>Official Rules &amp; Gameplay Manual — tap to open the full manual</summary>
       <section class="rules" aria-label="Official rules and gameplay manual">
         <h2>Official Rules &amp; Gameplay Manual</h2>
         <p class="rules-lede">Two armies, 13 units each, on a 10 × 10 board. One action per turn. Win by wiping out the enemy — or by holding more units when Turn 100 ends. No hit points: a legal attack always kills. Every kill is permanent.</p>
@@ -922,6 +1023,9 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
           <div class="credit-rule" aria-hidden="true"><span></span></div>
         </div>
       </section>
+      </details>
+  </section>
+  <div class="coin-overlay" id="coin-overlay" hidden role="dialog" aria-modal="true" aria-label="Coin toss and opening choice"></div>
 </div>
 
 <script src="assets/three.min.js"></script>
@@ -3707,8 +3811,8 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         var main, sub, cls = "";
         if (S.phase === "toss") { var cf2 = callerFaction(); main = "Coin toss"; sub = playerLabel(cf2) + " calls"; cls = "p" + cf2; }
         else if (S.phase === "choice") { main = playerLabel(S.tossWinner) + " won the toss"; sub = "choosing the opening"; cls = "p" + S.tossWinner; }
-        else if (S.phase === "deploy") { var dp = S.current; main = playerLabel(dp) + " — deploy"; sub = poolTotal(dp) + (poolTotal(dp) === 1 ? " unit" : " units") + " left to place"; cls = "p" + dp; }
-        else if (S.phase === "battle") { var bp2 = S.current; main = playerLabel(bp2) + " to act"; sub = "Battle turn " + S.battleTurn + " of " + TURN_LIMIT; cls = "p" + bp2; }
+        else if (S.phase === "deploy") { var dp = S.current; main = playerLabel(dp) + " — deploy"; sub = poolTotal(dp) + (poolTotal(dp) === 1 ? " unit" : " units") + " left to place — pick a unit in the strip under the board, then tap a square"; cls = "p" + dp; }
+        else if (S.phase === "battle") { var bp2 = S.current; main = playerLabel(bp2) + " to act"; sub = "Battle turn " + S.battleTurn + " of " + TURN_LIMIT + " — tap one of your units, then a green move square or a red target"; cls = "p" + bp2; }
         else if (S.winner === -1) { main = "Draw"; sub = S.winReason; }
         else { main = playerLabel(S.winner) + " wins"; sub = S.winReason; cls = "p" + S.winner; }
         el.className = "board-turn" + (cls ? " " + cls : "");
@@ -4562,13 +4666,14 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         if (S.phase === "setup") {
           h += '<div class="panel-logo"><img src="' + "assets/logo-conquest-chained.webp" + '" alt="Conquest symbol — white silhouette of a knight holding a hanging banner bearing the Mr. Tofu sigil, his sword raised, above the word CONQUEST with a bronze chain running low through the letters" width="1584" height="1616" /><p class="game-tagline">Conquer your enemies</p></div>';
           h += '<a class="btn primary tutorial-btn" href="https://www.youtube.com/watch?v=CArF4L5bwkA" target="_blank" rel="noopener"><span><span class="tut-play" aria-hidden="true">&#9654;</span>How to Play<span class="tut-sub">Watch the tutorial video — five minutes, every lesson (opens in a new tab)</span></span></a>';
-          h += "<h2>Game mode</h2>";
+          h += '<p class="setup-next"><strong>New here?</strong> Three steps and you are playing: <strong>1</strong> pick how to play, <strong>2</strong> pick your army, <strong>3</strong> start — the coin toss opens by itself.</p>';
+          h += '<h2 class="step-head"><span class="step-num" aria-hidden="true">1</span> Step 1 — Choose how to play</h2>';
           h += '<button class="choice-card' + (S.mode === "2p" ? " selected" : "") + '" data-act="mode" data-v="2p"><strong>2 Players — pass and play</strong><span>Two commanders, one device. Take turns on this screen.</span>' + (S.mode === "2p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           h += '<button class="choice-card' + (S.mode === "1p" ? " selected" : "") + '" data-act="mode" data-v="1p"><strong>1 Player — vs AI</strong><span>Solo against the computer. You are Player 1; the AI plays the other side and takes its own turns.</span>' + (S.mode === "1p" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           h += '<button class="choice-card' + (S.mode === "online" ? " selected" : "") + '" data-act="mode" data-v="online"><strong>Online — play a friend anywhere</strong><span>Play a friend over the internet, no account needed. One player creates a room and shares the code; the other joins with it.</span>' + (S.mode === "online" ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           h += '<button class="choice-card' + (isWarMode() ? " selected" : "") + '" data-act="mode" data-v="bet"><strong>WAR — AI vs AI</strong><span>Two AI armies fight a full war while you watch — solo on this device, or online against a friend\'s army in the same war. Pick a side, taunt your rival, and learn from the strongest play in Conquest.</span>' + (isWarMode() ? '<span class="pick-tag">Selected</span>' : "") + "</button>";
           if (S.mode === "1p") {
-            h += '<h2 style="margin-top:16px;">AI difficulty</h2>';
+            h += '<h2 class="step-sub" style="margin-top:16px;">How strong should the AI be?</h2>';
             [["easy", "Easy", "For learning. Takes free kills, but does not plan ahead."],
               ["medium", "Medium", "A tough fight. Takes winning trades, guards its riflemen, builds Shield Formations, sets up kills a turn ahead."],
               ["hard", "Hard — Brutal", "It's meant to kick your ass in every way possible."]].forEach(function (d) {
@@ -4599,6 +4704,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
             h += '<div class="btn-row"><button class="btn" data-act="exit-war">Exit WAR — main menu</button></div>';
             if (S.mode === "bet") {
               h += "<p>Two AI armies — the strongest in Conquest, dead even, one shared engine playing both sides — fight the whole war while you watch: the coin toss, the deployment and every battle turn, at a slow thinking pace you can follow move by move. Each AI shifts between Aggressive, Defensive, Baiting and Balanced as the war develops, so no two wars run alike. Pick your army, throw taunts at the enemy with the Taunt button, set the War speed (1×–4×) while it runs if you want it faster, and study the best Conquest there is.</p>";
+              h += '<h2 class="step-head" style="margin-top:16px;"><span class="step-num" aria-hidden="true">2</span> Step 2 — Pick your army</h2>';
               [0, 1].forEach(function (f) {
                 var selB = BET.pick === f;
                 h += '<button class="choice-card' + (selB ? " selected" : "") + '" data-act="war-pick" data-v="' + f + '">' +
@@ -4607,7 +4713,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
                   "<span>Played by the strongest AI in Conquest.</span>" +
                   (selB ? '<span class="pick-tag">Your army</span>' : "") + "</button>";
               });
-              h += '<div class="btn-row"><button class="btn primary" data-act="war-start">Start WAR</button></div>';
+              h += '<div class="btn-row"><button class="btn primary start-big" data-act="war-start">Step 3 — Start WAR</button></div>';
               if (BET.lastWinner !== null && BET.lastWinner !== undefined) h += '<p class="small muted">Last war: ' + (BET.lastWinner === -1 ? "a draw — honours even." : "the " + PLAYER_NAMES[BET.lastWinner] + " won.") + "</p>";
             } else {
               h += '<h2 style="margin-top:16px;">Online room</h2>';
@@ -4628,7 +4734,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
                     "<span>Played by the strongest AI in Conquest.</span>" +
                     (selH ? '<span class="pick-tag">Your army</span>' : "") + "</button>";
                 });
-                if (NET.status === "connected") h += '<div class="btn-row"><button class="btn primary" data-act="war-start">Start WAR</button></div>';
+                if (NET.status === "connected") h += '<div class="btn-row"><button class="btn primary start-big" data-act="war-start">Step 3 — Start WAR</button></div>';
                 else h += "<p><strong>Waiting for your rival to join</strong> — the Start WAR button appears here the moment they are in the room.</p>";
               } else {
                 h += "<p>You are joining room <strong>" + NET.code + "</strong>. Your army is the <strong>" + PLAYER_NAMES[S.playerFaction[1]] + "</strong> — the host's " + PLAYER_NAMES[S.playerFaction[0]] + " AI fights yours in the same war, live on both screens. Taunt your rival with the Taunt button while the AIs fight.</p>";
@@ -4638,15 +4744,17 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
               if (NET.role) h += '<div class="btn-row"><button class="btn" data-act="leave-room">Leave room</button></div>';
             }
           }
-          h += '<h2 style="margin-top:16px;">Board theme</h2>';
-          h += "<p>Board look only — <strong>the game plays the same</strong> either way.</p>";
+          h += '<details class="panel-more"><summary>More options — board look (looks only, never changes the game)</summary>';
+          h += '<h2 style="margin-top:8px;">Board look</h2>';
+          h += "<p>Board look only — <strong>the game plays the same</strong> either way. Season, weather, board look and costumes all live in the <strong>Customise</strong> tab at the top of the page.</p>";
           [["battlefield", "Battlefield — Living", "Grass and mud — warm earthy greens and browns, a war-torn field."],
             ["graveyard", "Graveyard — Undead", "Black, white and grey — tombstones, mist and bone, dark and eerie."]].forEach(function (th) {
             var selT = (S.boardTheme || "battlefield") === th[0];
             h += '<button class="choice-card' + (selT ? " selected" : "") + '" data-act="board-theme" data-v="' + th[0] + '"><strong>' + th[1] + '</strong><span>' + th[2] + '</span>' + (selT ? '<span class="pick-tag">Board look</span>' : "") + "</button>";
           });
+          h += "</details>";
           if (!isWarMode()) {
-          h += "<h2 style=\"margin-top:16px;\">Who calls the coin toss?</h2>";
+          h += '<h2 class="step-sub" style="margin-top:16px;">Who calls the coin toss? (part of Step 2)</h2>';
           h += S.mode === "1p"
             ? "<p>Who calls it — you, or the AI? The caller calls Heads or Tails and flips. The other side holds the opposite face.</p>"
             : "<p>Who calls it? The caller calls Heads or Tails and flips. The other player holds the opposite face.</p>";
@@ -4663,7 +4771,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
               "<span>" + whoD + "</span>" +
               (selC ? '<span class="pick-tag">Calling the toss</span>' : "") + "</button>";
           });
-          h += '<h2 style="margin-top:16px;">' + (S.mode === "1p" ? "Choose your faction" : "Choose your factions") + " — last step</h2>";
+          h += '<h2 class="step-head" style="margin-top:16px;"><span class="step-num" aria-hidden="true">2</span> Step 2 — ' + (S.mode === "1p" ? "Choose your army" : "Choose your armies") + "</h2>";
           h += S.mode === "1p"
             ? "<p><strong>Pick your army</strong> — the AI takes the other. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies. <strong>The moment you pick, the coin toss opens in the middle of your screen.</strong></p>"
             : "<p><strong>Player 1 picks</strong> — Player 2 takes the other army. Both are identical: 6 infantry, 2 cavalry, 2 riflemen, 1 disruptor, 2 spies. <strong>The moment the faction is picked, the coin toss opens in the middle of the screen.</strong></p>";
@@ -4680,6 +4788,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
           h += '<div class="setup-summary"><strong>Player 1' + (S.mode === "1p" ? " (you)" : S.mode === "online" && NET.role !== "guest" ? " (you)" : "") + '</strong> — ' + PLAYER_NAMES[S.playerFaction[0]] + " &nbsp;·&nbsp; <strong>Player 2" + (S.mode === "1p" ? " (AI)" : S.mode === "online" && NET.role === "guest" ? " (you)" : "") + '</strong> — ' + PLAYER_NAMES[S.playerFaction[1]] +
             "<br /><strong>Coin toss caller:</strong> " + (S.mode === "1p" ? (S.tossCaller === 0 ? "You" : "The AI") : "Player " + (S.tossCaller + 1)) + " (" + PLAYER_NAMES[callerFaction()] + ")" +
             "<br /><strong>Board:</strong> " + boardThemeName() + (S.boardTheme === "graveyard" ? " — black, white &amp; grey" : " — grass &amp; mud") + "</div>";
+          h += '<div class="start-cta"><span class="step-num" aria-hidden="true">3</span><div><strong>Step 3 — Start: tap your army in Step 2 above</strong><span class="sub">That tap starts the game — the coin toss opens in the middle of the screen. Call it, flip it, pick who deploys first, then place your units from the strip directly under the board.</span></div></div>';
           if (S.mode === "online" && NET.role === "guest") {
             h += '<p class="small muted">Waiting for the host to pick the factions — the coin toss opens on your screen by itself the moment they do.</p>';
           } else if (S.mode === "online" && NET.status !== "connected") {
@@ -11471,6 +11580,90 @@ if(glRetryBtn)glRetryBtn.addEventListener("click",function(){
 });
 render();
 
+</script>
+<script>
+/* Navigation helpers (layout only): the sticky bar's Sound and Music
+   controls are shortcuts onto the game's own audio controls under the
+   board — same buttons, same sliders, nothing duplicated in the audio
+   engine. On wide screens the tucked-away sections start open (there
+   is room); on phones they start collapsed so the main path leads. */
+(function () {
+  try {
+    var realToggle = document.getElementById("audio-toggle");
+    var realLabel = document.getElementById("audio-toggle-label");
+    var stickyBtn = document.getElementById("sticky-sound");
+    function syncStickySound() {
+      if (!stickyBtn) return;
+      if (realLabel) stickyBtn.textContent = realLabel.textContent;
+      if (realToggle) stickyBtn.setAttribute("aria-pressed", realToggle.getAttribute("aria-pressed") || "true");
+    }
+    if (stickyBtn && realToggle) {
+      stickyBtn.addEventListener("click", function () { realToggle.click(); syncStickySound(); });
+      if (window.MutationObserver && realLabel) new MutationObserver(syncStickySound).observe(realLabel, { childList: true, characterData: true, subtree: true });
+      syncStickySound();
+    }
+    var realVol = document.getElementById("music-volume");
+    var stickyVol = document.getElementById("sticky-music");
+    if (realVol && stickyVol) {
+      stickyVol.addEventListener("input", function () {
+        realVol.value = stickyVol.value;
+        realVol.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      realVol.addEventListener("input", function () { stickyVol.value = realVol.value; });
+    }
+    if (window.matchMedia && window.matchMedia("(min-width: 861px)").matches) {
+      var mo = document.getElementById("more-options"); if (mo) mo.open = true;
+      var lg = document.getElementById("legend-help"); if (lg) lg.open = true;
+    }
+  } catch (e) { /* navigation helpers are an enhancement only — the game never depends on them */ }
+})();
+</script>
+<script>
+/* Tabs (organisation only): Play is the game itself and the landing
+   tab; New Game shows the setup panel first; Customise, Online and
+   How to Play show their own sections. Switching a tab never touches
+   game state — the Online buttons simply go to the setup panel and
+   press the same mode cards a player would press. When a game leaves
+   setup (the turn banner above the board appears), a player sitting
+   on the New Game tab is brought back to Play so deployment is front
+   and centre. */
+(function () {
+  try {
+    var btns = document.querySelectorAll("[data-tabbtn]");
+    function setTab(name) {
+      document.body.setAttribute("data-tab", name);
+      for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-selected", btns[i].getAttribute("data-tabbtn") === name ? "true" : "false");
+      window.scrollTo(0, 0);
+    }
+    for (var i = 0; i < btns.length; i++) {
+      (function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tabbtn")); }); })(btns[i]);
+    }
+    function panelCard(act, v) {
+      var els = document.querySelectorAll('#panel [data-act="' + act + '"]');
+      for (var j = 0; j < els.length; j++) if (els[j].getAttribute("data-v") === v) return els[j];
+      return null;
+    }
+    var onlineBtn = document.getElementById("nav-online-btn");
+    if (onlineBtn) onlineBtn.addEventListener("click", function () {
+      setTab("setup");
+      var c = panelCard("mode", "online");
+      if (c) c.click();
+    });
+    var warBtn = document.getElementById("nav-war-btn");
+    if (warBtn) warBtn.addEventListener("click", function () {
+      setTab("setup");
+      var c = panelCard("mode", "bet");
+      if (c) c.click();
+      setTimeout(function () { var w = panelCard("war-scope", "betonline"); if (w) w.click(); }, 80);
+    });
+    var bt = document.getElementById("board-turn");
+    if (bt && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!bt.hidden && document.body.getAttribute("data-tab") === "setup") setTab("play");
+      }).observe(bt, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  } catch (e) { /* tabs are an enhancement — the full page still works without them */ }
+})();
 </script>
 </body>
 </html>
