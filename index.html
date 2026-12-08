@@ -12416,5 +12416,425 @@ render();
   } catch (e) { /* the fix layer is an enhancement — the game never depends on it */ }
 })();
 </script>
+<style>
+  /* ===== Round-2 fix layer (appended): Bug 1 in-lock access + Bug 2
+     mute/volume persistence. New elements + overrides only — the
+     Round-1 styles above are untouched. ===== */
+  /* Bug 1 — the tools bar: a second compact row in the mirror-bar
+     family (the brief's sanctioned route — the Round-1 battle bar's
+     contents are rebuilt by its own sync, so this row lives as its
+     sibling and stacks directly ABOVE whichever bottom bar is
+     active: the deployment dock, the WAR bar, or the Round-1 battle
+     bar — never overlapping any of them; the sync script sets its
+     bottom offset from the active bar's measured top). It carries
+     the controls the play lock strands below the fold: TAUNT, the
+     camera VIEWS popover and the battle LOG drawer. It is a fixed
+     overlay, so the board's geometry never changes when it shows,
+     hides, or when the popover/drawer open and close. It shows at
+     EVERY width while the lock is engaged in deployment or battle —
+     on desktop too, where the stranded item is the battle log. */
+  #cq2-bar{position:fixed;left:14px;right:14px;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:8450;display:none;gap:8px;background:var(--panel);border:1px solid var(--bronze);border-radius:10px;padding:8px;box-shadow:0 -8px 28px rgba(0,0,0,.4);box-sizing:border-box}
+  #cq2-bar.on{display:flex}
+  @media (min-width:861px){ #cq2-bar{left:auto;width:min(560px,calc(100vw - 28px))} }
+  #cq2-bar .cq2-btn{flex:1 1 auto;min-height:48px}
+  #cq2-bar .cq2-taunt{background:linear-gradient(165deg,#f4d67e,#dfa92f);color:#241a05;border-color:#8a6a1f;font-weight:700}
+  #cq2-bar .cq2-taunt:disabled{opacity:.55;cursor:default;color:#241a05;-webkit-text-fill-color:#241a05}
+  /* Bug 1 — the VIEWS popover: mirrors the stage bar's camera
+     buttons (Living / Undead / Top-down, rotate, rotation lock,
+     zoom) plus the audio bar's sound toggle and music slider, for
+     the short/landscape screens where the stage bar itself is off
+     the locked screen. Every control presses or drives the game's
+     OWN control in place. Opacity/visibility motion only. */
+  #cq2-viewpop{position:fixed;left:14px;right:14px;z-index:8460;background:var(--panel);border:1px solid var(--bronze);border-radius:10px;padding:10px;box-shadow:0 -8px 28px rgba(0,0,0,.45);box-sizing:border-box;opacity:1;visibility:visible;transition:opacity .25s ease,visibility 0s linear 0s}
+  #cq2-viewpop.cq2-closed{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
+  @media (min-width:861px){ #cq2-viewpop{left:auto;width:min(560px,calc(100vw - 28px))} }
+  #cq2-viewpop .cq2-pop-title{font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  #cq2-viewpop .cq2-pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #cq2-viewpop .cq2-pop-grid .btn{min-height:44px}
+  #cq2-viewpop .cq2-pop-grid .btn.view-on{border-color:var(--bronze);box-shadow:inset 0 0 0 1px var(--bronze);font-weight:700}
+  #cq2-viewpop .cq2-audio{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  #cq2-viewpop .cq2-audio label{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.92rem;flex:1 1 auto}
+  #cq2-viewpop .cq2-audio input[type="range"]{flex:1 1 110px;accent-color:var(--bronze);min-height:36px;cursor:pointer}
+  /* Bug 1 — the LOG drawer: a fixed, near-opaque overlay sheet
+     showing the LIVE battle log (a synced mirror of #board-log-list)
+     plus the panel's non-button status content that the lock strands
+     (the scoreboard, the selected-unit hint, the AI/online notes).
+     The list scrolls INSIDE the sheet — the page behind stays locked
+     exactly as it was, and closing returns to the exact game. */
+  #cq2-logdrawer{position:fixed;inset:0;z-index:8700;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(5,6,5,.97);opacity:1;visibility:visible;transition:opacity .25s ease,visibility 0s linear 0s;overscroll-behavior:contain}
+  #cq2-logdrawer.cq2-closed{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
+  .cq2-drawer-card{width:min(680px,96vw);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:#191d17;border:1px solid #3a4036;border-top:3px solid var(--gold);border-radius:12px;padding:12px 14px;color:#e9ebdb;box-sizing:border-box;box-shadow:0 24px 54px rgba(0,0,0,.6)}
+  .cq2-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .cq2-drawer-head h2{margin:0;font-size:.85rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+  .cq2-drawer-head .btn{min-height:40px;flex:none}
+  #cq2-status:empty{display:none}
+  #cq2-status .scoreboard{margin:6px 0}
+  #cq2-status .score{border-color:#3a4036;color:#e9ebdb}
+  #cq2-status .score .units span{color:#9aa48f}
+  #cq2-status .online-status{color:#9aa48f}
+  #cq2-status .online-status.ok{color:#7fc78f}
+  #cq2-status .online-status.bad{color:#ff8a7a}
+  .cq2-loglist{list-style:none;margin:6px 0 0;padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:.9rem;line-height:1.45;flex:1 1 auto;min-height:60px}
+  .cq2-loglist li{padding:4px 2px;border-bottom:1px solid rgba(233,235,219,.09)}
+  .cq2-loglist li:last-child{border-bottom:none}
+  .cq2-loglist .who0{color:#ff8a7a;font-weight:700}
+  .cq2-loglist .who1{color:#f0eee2;font-weight:700}
+  .cq2-loglist .board-log-empty{color:#9aa48f;font-style:italic}
+  @media (prefers-reduced-motion: reduce){ #cq2-viewpop,#cq2-logdrawer{transition:none} }
+</style>
+<div id="cq2-bar" aria-label="Battle tools">
+  <button class="btn cq2-btn cq2-taunt" id="cq2-taunt" type="button">Taunt</button>
+  <button class="btn cq2-btn" id="cq2-views" type="button" aria-expanded="false" aria-haspopup="true">Views</button>
+  <button class="btn cq2-btn" id="cq2-log" type="button">Log</button>
+</div>
+<div id="cq2-viewpop" class="cq2-closed" aria-hidden="true" aria-label="Camera views and sound">
+  <p class="cq2-pop-title">Camera &amp; view</p>
+  <div class="cq2-pop-grid">
+    <button class="btn" type="button" data-cq2-view="btnViewLiving">View from Living side</button>
+    <button class="btn" type="button" data-cq2-view="btnViewUndead">View from Undead side</button>
+    <button class="btn" type="button" data-cq2-view="btnViewTop">Top-down view</button>
+    <button class="btn" type="button" data-cq2-view="btnRotLock">Rotation Lock: Off</button>
+    <button class="btn" type="button" data-cq2-view="btnRotL">&#10226; Rotate left</button>
+    <button class="btn" type="button" data-cq2-view="btnRotR">Rotate right &#10227;</button>
+    <button class="btn" type="button" data-cq2-view="btnZoomOut">Zoom out</button>
+    <button class="btn" type="button" data-cq2-view="btnZoomIn">Zoom in</button>
+  </div>
+  <div class="cq2-audio">
+    <button class="btn" type="button" id="cq2-sound" aria-pressed="true">Sound: On</button>
+    <label for="cq2-vol">Music <input type="range" id="cq2-vol" min="0" max="100" step="1" value="65" aria-label="Music volume" /></label>
+  </div>
+</div>
+<div id="cq2-logdrawer" class="cq2-closed" aria-hidden="true">
+  <div class="cq2-drawer-card" role="dialog" aria-modal="true" aria-label="Battle log">
+    <div class="cq2-drawer-head"><h2>Battle Log</h2><button class="btn" id="cq2-logclose" type="button">Close</button></div>
+    <div id="cq2-status"></div>
+    <ul class="cq2-loglist" id="cq2-loglist"><li class="board-log-empty">The log starts with the coin toss and deployment.</li></ul>
+  </div>
+</div>
+<script>
+/* Round-2 fix layer (appended): Bug 1 — in-lock access to the
+   stranded controls; Bug 2 — mute no longer overwrites the saved
+   music volume. Like the layers before it, this one only ever
+   drives the game's OWN controls in place (the real Taunt button,
+   the real stage-bar camera buttons, the real sound toggle and
+   volume slider) and mirrors the game's OWN log and panel content.
+   It never touches the board, camera maths, renderer, picking,
+   rules or AI, and it never unlocks the page: the Round-1 lock
+   engages and releases exactly as before. */
+(function () {
+  try {
+    var CQ2_KEY = "conquest3d.settings.v1";
+    var realVol = document.getElementById("music-volume");
+
+    /* ================= Bug 2 — the saved volume is the last
+       NON-ZERO level; muting is a separate state =================
+       The Round-1 persistence saves whatever #music-volume reads
+       at save time, and the front door's mute drives that slider
+       to 0 — so a mute overwrote the saved level with 0 and an
+       unmute after reload fell back to the 65 default. The model
+       here: the persisted `volume` is always the user's last
+       non-zero level, and a separate persisted `muted` flag says
+       whether the music is currently muted. It is enforced at the
+       one choke point every Round-1 save passes through — the
+       settings write itself: any snapshot whose volume reads 0 is
+       stored as { volume: <last non-zero>, muted: true }, and any
+       snapshot with a positive volume is stored unmuted with that
+       level remembered. A deliberate drag of any slider to 0 takes
+       the same path (per the fix brief): while playing it reads
+       volume 0 exactly as before; it persists as muted-with-level,
+       so an unmute restores the level instead of the default. On
+       load the Round-1 layer first applies the stored level (its
+       behaviour is unchanged); this layer then re-applies the
+       muted state on top — slider to 0 through the game's own
+       input event, so the audio engine, the front door's mute
+       button (whose own last-level the sync refreshes from the
+       applied level first) and every synced slider copy all land
+       in the muted state with the level intact underneath. */
+    var cq2LastLevel = 65, cq2Muted = false;
+    function cq2ReadStored() {
+      try {
+        var raw = window.localStorage.getItem(CQ2_KEY);
+        if (!raw) return null;
+        var o = JSON.parse(raw);
+        return (o && typeof o === "object") ? o : null;
+      } catch (e) { return null; }
+    }
+    var cq2Stored = cq2ReadStored();
+    if (cq2Stored) {
+      if (typeof cq2Stored.volume === "number" && isFinite(cq2Stored.volume) && cq2Stored.volume > 0) cq2LastLevel = Math.round(cq2Stored.volume);
+      if (cq2Stored.muted === true || cq2Stored.volume === 0) cq2Muted = true;
+    }
+    var cq2OrigSet = null;
+    try { cq2OrigSet = window.localStorage.setItem.bind(window.localStorage); } catch (e) {}
+    function cq2Correct(o) {
+      /* The model, applied to one settings snapshot (mutates and
+         returns it): volume is the last non-zero level; muting is
+         the separate `muted` flag. A FRESH Round-1 snapshot never
+         carries `muted` — its volume is the live slider, so 0
+         means "mute now" and a positive value means "this level,
+         unmuted". A snapshot that already carries `muted` is in
+         model form and is kept stable (the guardian re-applies
+         this to stored values, so it must be idempotent). */
+      if (!o || typeof o !== "object" || typeof o.volume !== "number" || !isFinite(o.volume)) return o;
+      if (Object.prototype.hasOwnProperty.call(o, "muted")) {
+        if (o.muted === true) {
+          if (o.volume > 0) cq2LastLevel = Math.round(o.volume);
+          else o.volume = cq2LastLevel;
+          cq2Muted = true;
+        } else if (o.volume > 0) { cq2LastLevel = Math.round(o.volume); cq2Muted = false; }
+        else { o.volume = cq2LastLevel; o.muted = true; cq2Muted = true; }
+        return o;
+      }
+      if (o.volume > 0) { cq2LastLevel = Math.round(o.volume); cq2Muted = false; o.muted = false; }
+      else { o.volume = cq2LastLevel; o.muted = true; cq2Muted = true; }
+      return o;
+    }
+    try {
+      /* Install the choke-point patch with defineProperty: a plain
+         assignment to a Storage object's method can be swallowed by
+         its named-property setter in some browsers, an own data
+         property cannot. If even this is refused, the guardian
+         below still enforces the model on the stored value. */
+      Object.defineProperty(window.localStorage, "setItem", {
+        configurable: true, writable: true,
+        value: function (k, v) {
+          if (k === CQ2_KEY && cq2OrigSet) {
+            try { v = JSON.stringify(cq2Correct(JSON.parse(v))); } catch (e) {}
+          }
+          return cq2OrigSet ? cq2OrigSet(k, v) : undefined;
+        }
+      });
+    } catch (e) { /* patch refused — the guardian below carries the model */ }
+    /* Guardian backstop: whatever reaches storage by any path is
+       re-read and corrected to the model within a beat, and again
+       on pagehide, so a mute can never be the last write standing
+       before a reload. */
+    function cq2Guard() {
+      if (!cq2OrigSet) return;
+      var o = cq2ReadStored();
+      if (!o || typeof o.volume !== "number" || !isFinite(o.volume)) return;
+      var before = JSON.stringify(o);
+      cq2Correct(o);
+      if (JSON.stringify(o) !== before) { try { cq2OrigSet(CQ2_KEY, JSON.stringify(o)); } catch (e) {} }
+    }
+    setInterval(cq2Guard, 150);
+    window.addEventListener("pagehide", cq2Guard);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) cq2Guard(); });
+    if (realVol) {
+      realVol.addEventListener("input", function () {
+        var v = parseInt(realVol.value, 10);
+        if (!isFinite(v)) return;
+        if (v > 0) { cq2LastLevel = v; cq2Muted = false; } else { cq2Muted = true; }
+      });
+      /* Restore the muted state over the level the Round-1 layer
+         has just applied (see the model note above). */
+      if (cq2Muted && parseInt(realVol.value, 10) !== 0) {
+        realVol.value = "0";
+        realVol.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+    /* Read-back handle for verification: the model, live. */
+    window.__cqVol = function () {
+      return { level: cq2LastLevel, muted: cq2Muted, current: realVol ? parseInt(realVol.value, 10) : null };
+    };
+
+    /* ================= Bug 1 — in-lock access =====================
+       While the Round-1 lock is engaged in deployment or battle,
+       the tools bar shows the stranded controls:
+         TAUNT — presses the game's real #btnTaunt; its label and
+                 disabled state mirror the real button's cooldown.
+         VIEWS — a popover whose buttons press the real stage-bar
+                 camera buttons (Living / Undead / Top-down,
+                 rotate left/right, rotation lock, zoom out/in)
+                 and whose audio row drives the real sound toggle
+                 and music slider (the audio bar is stranded on
+                 short screens too).
+         LOG   — a drawer mirroring the live #board-log-list plus
+                 the panel's non-button status content (scoreboard,
+                 selected-unit hint, AI/online notes), so the
+                 selected-unit info and online status are readable
+                 in-lock as well. The mirror re-syncs on every panel
+                 / log mutation and on a timer, so it keeps updating
+                 while open.
+       The bar stacks above whichever bottom bar the phase owns
+       (deployment dock in deployment, the Round-1 battle bar or
+       the WAR bar in battle) — measured, never overlapping. */
+    var bar = document.getElementById("cq2-bar");
+    var pop = document.getElementById("cq2-viewpop");
+    var drawer = document.getElementById("cq2-logdrawer");
+    var tauntMirror = document.getElementById("cq2-taunt");
+    var viewsBtn = document.getElementById("cq2-views");
+    var logBtn = document.getElementById("cq2-log");
+    var realTaunt = document.getElementById("btnTaunt");
+    var popOpen = false, drawerOpen = false;
+
+    function cq2Phase() { try { return window.S ? window.S.phase : null; } catch (e) { return null; } }
+    function cq2InPlay() {
+      var ph = cq2Phase();
+      return document.body.classList.contains("cq-lock") &&
+        (ph === "deploy" || ph === "battle") &&
+        (document.body.getAttribute("data-tab") || "play") === "play";
+    }
+    function cq2VisibleBar() {
+      /* The active bottom bar's occupied height from the viewport
+         bottom, or 0 when none is on screen. */
+      var best = 0;
+      var ids = ["deploy-dock", "war-bar", "cq-battlebar"];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (!el || el.hidden) continue;
+        var cs = window.getComputedStyle ? getComputedStyle(el) : null;
+        if (cs && cs.display === "none") continue;
+        var r = el.getBoundingClientRect();
+        if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) {
+          var occ = window.innerHeight - r.top;
+          if (occ > best) best = occ;
+        }
+      }
+      return best;
+    }
+    function cq2Place() {
+      if (!bar) return;
+      var occ = cq2VisibleBar();
+      if (occ > 0) bar.style.bottom = (occ + 8) + "px";
+      else bar.style.bottom = "";
+      if (pop && popOpen) {
+        var br = bar.getBoundingClientRect();
+        pop.style.bottom = (window.innerHeight - br.top + 8) + "px";
+      }
+    }
+    function cq2SyncTaunt() {
+      if (!tauntMirror || !realTaunt) return;
+      tauntMirror.disabled = !!realTaunt.disabled;
+      tauntMirror.textContent = realTaunt.disabled ? realTaunt.textContent : "Taunt";
+    }
+    if (tauntMirror && realTaunt) tauntMirror.addEventListener("click", function () { realTaunt.click(); cq2SyncTaunt(); });
+
+    /* --- VIEWS popover --- */
+    var popBtns = pop ? pop.querySelectorAll("[data-cq2-view]") : [];
+    for (var cq2i = 0; cq2i < popBtns.length; cq2i++) {
+      (function (b) {
+        b.addEventListener("click", function () {
+          var real = document.getElementById(b.getAttribute("data-cq2-view"));
+          if (real) real.click();
+          cq2SyncPop();
+        });
+      })(popBtns[cq2i]);
+    }
+    function cq2SyncPop() {
+      if (!pop) return;
+      for (var i = 0; i < popBtns.length; i++) {
+        var real = document.getElementById(popBtns[i].getAttribute("data-cq2-view"));
+        if (!real) continue;
+        if (popBtns[i].getAttribute("data-cq2-view") === "btnRotLock") popBtns[i].textContent = real.textContent;
+        popBtns[i].classList.toggle("view-on", real.classList.contains("view-on"));
+        popBtns[i].setAttribute("aria-pressed", real.getAttribute("aria-pressed") || "false");
+      }
+      var snd = document.getElementById("cq2-sound");
+      var rt = document.getElementById("audio-toggle");
+      var rl = document.getElementById("audio-toggle-label");
+      if (snd) {
+        if (rl) snd.textContent = rl.textContent;
+        if (rt) snd.setAttribute("aria-pressed", rt.getAttribute("aria-pressed") || "true");
+      }
+      var cv = document.getElementById("cq2-vol");
+      if (cv && realVol && document.activeElement !== cv) cv.value = realVol.value;
+    }
+    var cq2Snd = document.getElementById("cq2-sound");
+    if (cq2Snd) cq2Snd.addEventListener("click", function () {
+      var rt = document.getElementById("audio-toggle");
+      if (rt) rt.click();
+      cq2SyncPop();
+    });
+    var cq2Vol = document.getElementById("cq2-vol");
+    if (cq2Vol && realVol) {
+      cq2Vol.addEventListener("input", function () {
+        realVol.value = cq2Vol.value;
+        realVol.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      realVol.addEventListener("input", function () { if (document.activeElement !== cq2Vol) cq2Vol.value = realVol.value; });
+    }
+    function cq2OpenPop() { popOpen = true; cq2SyncPop(); if (pop) { pop.classList.remove("cq2-closed"); pop.setAttribute("aria-hidden", "false"); } if (viewsBtn) viewsBtn.setAttribute("aria-expanded", "true"); cq2Place(); }
+    function cq2ClosePop() { popOpen = false; if (pop) { pop.classList.add("cq2-closed"); pop.setAttribute("aria-hidden", "true"); } if (viewsBtn) viewsBtn.setAttribute("aria-expanded", "false"); }
+    if (viewsBtn) viewsBtn.addEventListener("click", function () { if (popOpen) cq2ClosePop(); else cq2OpenPop(); });
+    document.addEventListener("click", function (e) {
+      if (!popOpen || !pop) return;
+      if (pop.contains(e.target) || (viewsBtn && viewsBtn.contains(e.target))) return;
+      cq2ClosePop();
+    });
+
+    /* --- LOG drawer --- */
+    var logList = document.getElementById("cq2-loglist");
+    var statusBox = document.getElementById("cq2-status");
+    var cq2LastLog = null, cq2LastStatus = null;
+    function cq2SyncDrawer() {
+      var src = document.getElementById("board-log-list");
+      if (src && logList) {
+        var h = src.innerHTML;
+        if (h !== cq2LastLog) { cq2LastLog = h; logList.innerHTML = h; logList.scrollTop = 0; }
+      }
+      if (statusBox) {
+        var panel = document.getElementById("panel");
+        var s = "";
+        if (panel) {
+          var nodes = panel.querySelectorAll(".scoreboard, .hint-box, .ai-note, .online-status");
+          var parts = [];
+          for (var i = 0; i < nodes.length; i++) parts.push(nodes[i].outerHTML);
+          s = parts.join("");
+        }
+        if (s !== cq2LastStatus) { cq2LastStatus = s; statusBox.innerHTML = s; }
+      }
+    }
+    function cq2OpenDrawer() { drawerOpen = true; cq2SyncDrawer(); if (drawer) { drawer.classList.remove("cq2-closed"); drawer.setAttribute("aria-hidden", "false"); } }
+    function cq2CloseDrawer() { drawerOpen = false; if (drawer) { drawer.classList.add("cq2-closed"); drawer.setAttribute("aria-hidden", "true"); } }
+    if (logBtn) logBtn.addEventListener("click", cq2OpenDrawer);
+    var logClose = document.getElementById("cq2-logclose");
+    if (logClose) logClose.addEventListener("click", cq2CloseDrawer);
+    if (drawer) drawer.addEventListener("click", function (e) { if (e.target === drawer) cq2CloseDrawer(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if (drawerOpen) { cq2CloseDrawer(); return; }
+      if (popOpen) cq2ClosePop();
+    });
+    if (window.MutationObserver) {
+      var cq2LogSrc = document.getElementById("board-log-list");
+      if (cq2LogSrc) new MutationObserver(function () { if (drawerOpen) cq2SyncDrawer(); }).observe(cq2LogSrc, { childList: true, subtree: true, characterData: true });
+      var cq2Panel = document.getElementById("panel");
+      if (cq2Panel) new MutationObserver(function () { if (drawerOpen) cq2SyncDrawer(); }).observe(cq2Panel, { childList: true, subtree: true });
+      if (realTaunt) new MutationObserver(cq2SyncTaunt).observe(realTaunt, { attributes: true, attributeFilter: ["disabled"], childList: true, characterData: true, subtree: true });
+    }
+
+    /* --- bar visibility + placement, on the Round-1 cadence --- */
+    function cq2Sync() {
+      if (!bar) return;
+      if (cq2InPlay()) {
+        bar.classList.add("on");
+        cq2SyncTaunt();
+        if (popOpen) cq2SyncPop();
+        if (drawerOpen) cq2SyncDrawer();
+        cq2Place();
+      } else {
+        bar.classList.remove("on");
+        bar.style.bottom = "";
+        if (popOpen) cq2ClosePop();
+        if (drawerOpen) cq2CloseDrawer();
+      }
+    }
+    setInterval(cq2Sync, 200);
+    window.addEventListener("resize", cq2Place);
+    cq2Sync();
+    /* Read-back handle for verification. */
+    window.__cq2 = function () {
+      return {
+        barOn: !!(bar && bar.classList.contains("on")),
+        barBottom: bar ? bar.style.bottom : null,
+        drawerOpen: drawerOpen,
+        popOpen: popOpen,
+        logEntries: logList ? logList.children.length : 0
+      };
+    };
+  } catch (e) { /* the Round-2 layer is an enhancement — the game never depends on it */ }
+})();
+</script>
 </body>
 </html>
