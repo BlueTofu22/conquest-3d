@@ -802,6 +802,7 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
 <div id="main-menu" role="dialog" aria-label="Main menu">
   <div class="mm-glow" aria-hidden="true"></div>
   <div class="mm-inner">
+    <h1 class="mm-title">Conquest</h1>
     <div class="mm-plaques">
       <button class="mm-plaque mm-play" id="mm-play" type="button">Play</button>
       <button class="mm-plaque" id="mm-newgame" type="button">New Game</button>
@@ -3913,11 +3914,13 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
       function settleViewOnPhase() {
         var prev = uiPrevPhase; uiPrevPhase = S.phase;
         if (prev === "deploy" || S.phase !== "deploy") return;
-        var el = document.getElementById("board-turn") || document.querySelector(".stage");
-        if (el && el.scrollIntoView) {
-          var rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          try { el.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" }); } catch (e) { el.scrollIntoView(); }
-        }
+        /* Round-1 fix (Bug 1): the smooth scrollIntoView that used to
+           fire here on entering deployment is REMOVED — a phase change
+           must never move the page mid-game (one of the screen-shake
+           mechanisms). The coin-toss lock already settles the page at
+           the board before the toss; from deployment onward, nothing
+           scrolls the page involuntarily (see the play lock in the
+           appended fix layer). */
       }
       /* The victory announcement ON the board: when the battle ends, the
          winner is proclaimed over the 3D battlefield itself — skulls for
@@ -9474,11 +9477,25 @@ function initGL(){
   buildWorld();
   if(GL_INPUT_BOUND)return; // canvas input, camera controls and the frame loop bind exactly once, alongside the one renderer
   GL_INPUT_BOUND=true;
+  /* Round-1 fix (Bug 1): resize is debounced/coalesced and a resize
+     that leaves the canvas's own CSS box unchanged is ignored
+     entirely — a phone toolbar sliding in or out fires window.resize
+     (and visualViewport resize) without the battlefield's box
+     necessarily changing, and hard-resetting the renderer size and
+     camera aspect on every such event mid-gesture was one of the
+     screen-shake mechanisms. A real box change (rotation, window
+     resize) still applies exactly as before, just settled. */
+  var cqResizeT=null, cqBoxW=0, cqBoxH=0;
   function resize(){
     var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h)return;
+    if(w===cqBoxW&&h===cqBoxH)return;
+    cqBoxW=w; cqBoxH=h;
     renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
   }
-  window.addEventListener("resize",resize); resize(); setTimeout(resize,60);
+  function cqQueueResize(){ if(cqResizeT)clearTimeout(cqResizeT); cqResizeT=setTimeout(resize,120); }
+  window.addEventListener("resize",cqQueueResize);
+  if(window.visualViewport&&window.visualViewport.addEventListener)window.visualViewport.addEventListener("resize",cqQueueResize);
+  resize(); setTimeout(resize,60);
   // One standard framing: on a wide screen start closer, so the board fills
   // the view and reads big; a tall screen keeps the wider pull-back so the
   // whole board fits. The layout simply follows how the device is held.
@@ -9535,7 +9552,7 @@ function initGL(){
     var mdx=e.clientX-downX, mdy=e.clientY-downY, md=Math.sqrt(mdx*mdx+mdy*mdy);
     if(md>dragMoved)dragMoved=md;
     // Mostly-vertical drag: hand the gesture to the page and scroll it.
-    if(!dragScrolling && Math.abs(mdy)>14 && Math.abs(mdy)>Math.abs(mdx)*1.4){ dragScrolling=true; dragRotating=false; scrollLastY=e.clientY; }
+    if(!dragScrolling && !window.__cqPlayLocked && Math.abs(mdy)>14 && Math.abs(mdy)>Math.abs(mdx)*1.4){ dragScrolling=true; dragRotating=false; scrollLastY=e.clientY; }
     if(dragScrolling){ var sdy=scrollLastY-e.clientY; scrollLastY=e.clientY; if(sdy)window.scrollBy(0,sdy); return; }
     // Drag sideways to rotate: the view follows your hand, then settles into the nearest 45-degree step on release.
     var dx=e.clientX-downX;
@@ -9851,7 +9868,7 @@ function initGL(){
       // the change is invisible in play; the look is untouched, only
       // the render scale moves.
       if(rawMs>0&&rawMs<250){ cqEmaMs=cqEmaMs*0.92+rawMs*0.08; cqEmaN++;
-        if(cqEmaN>=45 && now-cqLastStep>1200){
+        if(cqEmaN>=45 && now-cqLastStep>1200 && !(typeof S!=="undefined"&&S&&S.phase==="battle")){ // Round-1 fix (Bug 1): the ratio is locked once the battle starts — the governor never changes renderer size mid-battle
           if(cqEmaMs>20){
             cqUpStreak=0; cqDownStreak++;
             if(CQ_PR>1){ CQ_PR=Math.max(1,Math.round((CQ_PR-0.25)*100)/100); renderer.setPixelRatio(CQ_PR); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false); }
@@ -11990,6 +12007,413 @@ render();
 
     syncPs();
   } catch (e) { /* in-game chrome is an enhancement only — the game never depends on it */ }
+})();
+</script>
+<style>
+  /* ===== Round-1 fix layer (appended): Bugs 1, 2, 4, 5 styling.
+     Everything here is an override or a new element — the base
+     styles above are untouched. ===== */
+  /* Bug 1 — the battlefield canvas is sized in dvh (vh first as the
+     fallback for browsers without it, dvh second — the same pattern
+     the overlays already use), so the canvas no longer breathes
+     with the phone toolbar. The victory overlay tracks the canvas
+     box exactly, as it did with vh. */
+  #gl{height:min(86vh,920px);height:min(86dvh,920px)}
+  @media (max-width:860px){#gl{height:62vh;height:62dvh}}
+  @media (orientation:landscape) and (max-height:520px){#gl{height:80vh;height:80dvh}}
+  @media (orientation:portrait) and (max-width:860px){#gl{height:56vh;height:56dvh}}
+  .victory-overlay{height:min(86vh,920px);height:min(86dvh,920px)}
+  @media (max-width:860px){.victory-overlay{height:62vh;height:62dvh}}
+  @media (orientation:landscape) and (max-height:520px){.victory-overlay{height:80vh;height:80dvh}}
+  @media (orientation:portrait) and (max-width:860px){.victory-overlay{height:56vh;height:56dvh}}
+  /* Bug 1 — the turn banner gets one EXACT fixed height with the
+     overflow held inside it, so its text (one line on a wide
+     screen, up to three wrapped lines on a phone, larger text
+     scaling included) can never change the banner's box and shove
+     the board when the phase or turn text changes. The right
+     padding is the pause button's reserved corner (Bug 5): banner
+     text never runs underneath it. */
+  .board-turn{box-sizing:border-box;height:80px;padding-right:60px;overflow:hidden}
+  /* Bug 1 — the play lock: while deployment or battle is live the
+     page is locked with the same fixed-body technique the
+     coin-toss lock already uses (body.cq-lock below), so the page
+     cannot scroll at all under the game. Because the locked page
+     cannot be scrolled, the controls that live below the board in
+     this layout are brought into the locked screen instead: the
+     deployment dock and the WAR bar pin to the bottom of the
+     viewport (they are never on screen at the same time — the
+     dock hides outside human deployment, the WAR bar exists only
+     in WAR), and the battle panel's own action buttons get the
+     mirror bar styled further down. */
+  body.cq-lock{overflow:hidden;position:fixed;left:0;right:0;width:100%;overscroll-behavior:none}
+  body.cq-lock #deploy-dock{position:fixed;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:8400;margin:0;max-height:42vh;max-height:42dvh;overflow-y:auto;background:var(--panel);box-shadow:0 -8px 28px rgba(0,0,0,.4)}
+  body.cq-lock #war-bar{position:fixed;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:8400;margin:0;box-shadow:0 -8px 28px rgba(0,0,0,.4)}
+  /* Bug 1 — the battle mirror bar (phone widths, where the panel
+     sits below the board): while the page is locked in battle it
+     mirrors the panel's own Reload / Surrender / Abandon buttons
+     at the bottom of the screen, so no battle control is stranded
+     below the fold. Its buttons only ever press the panel's real
+     buttons; it renders nothing of its own. On wide screens the
+     panel stands beside the board and no mirror is needed. */
+  #cq-battlebar{position:fixed;left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:8400;display:none;gap:8px;background:var(--panel);border:1px solid var(--bronze);border-radius:10px;padding:8px;box-shadow:0 -8px 28px rgba(0,0,0,.4);box-sizing:border-box}
+  body.cq-lock #cq-battlebar.on{display:flex}
+  @media (min-width:861px){ body.cq-lock #cq-battlebar.on{display:none} }
+  #cq-battlebar .cq-bb-btn{flex:1 1 auto;min-height:48px}
+  /* Bug 2 — a real HTML title on the front door, so the game's name
+     is always readable at phone width (the wallpaper's engraved
+     lettering is cover-cropped there). The wallpaper art behind it
+     is unchanged. */
+  .mm-title{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(2.3rem,10.5vw,3.4rem);letter-spacing:.14em;text-transform:uppercase;color:#f0cd72;text-align:center;line-height:1.05;margin:2.5vh 0 0;text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 26px rgba(0,0,0,.55)}
+  /* Bug 5 — the pause button moves to the top-right corner, clear
+     of the turn banner's text (whose right padding above reserves
+     this corner) and of everything else on the game screen. Same
+     ~44px quiet bronze button, new spot only. */
+  #pause-fab{left:auto;right:10px;top:calc(8px + env(safe-area-inset-top,0px))}
+  /* Bug 4 — the abandon-battle confirm, in the pause sheet's style.
+     Opacity/visibility motion only, like every other overlay. */
+  #cq-confirm{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,6,5,.97);opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s linear 0s;overscroll-behavior:contain}
+  #cq-confirm.cq-closed{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}
+  .cq-card{width:min(88vw,360px);background:#1d1608;border:2px solid #a87f22;border-radius:12px;box-shadow:0 24px 54px rgba(0,0,0,.65);padding:22px 20px 16px;color:#f3ead2;box-sizing:border-box;text-align:center}
+  .cq-msg{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:1.12rem;line-height:1.45;color:#f3ead2;margin:0 0 6px}
+  .cq-plaque{display:block;width:100%;margin:12px auto 0;font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#f0cd72;background:linear-gradient(180deg,#4a3312 0%,#33230c 55%,#261806 100%);border:2px solid #a87f22;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(240,205,114,.35),inset 0 -8px 18px rgba(0,0,0,.45);cursor:pointer;padding:13px 18px;font-size:1rem;min-height:52px;text-shadow:0 2px 3px rgba(0,0,0,.8)}
+  .cq-plaque:active{background:linear-gradient(180deg,#5a3f16 0%,#3d2a0e 55%,#2c1c07 100%)}
+  @media (prefers-reduced-motion: reduce){ #cq-confirm{transition:none} }
+</style>
+<div id="cq-battlebar" aria-label="Battle controls"></div>
+<div id="cq-confirm" class="cq-closed" aria-hidden="true">
+  <div class="cq-card" role="alertdialog" aria-modal="true" aria-label="Battle in progress">
+    <p class="cq-msg">Battle in progress — abandon it and start a new game?</p>
+    <button class="cq-plaque" id="cq-abandon" type="button">Abandon</button>
+    <button class="cq-plaque" id="cq-keep" type="button">Keep playing</button>
+  </div>
+</div>
+<script>
+/* Round-1 fix layer (appended): Bug 1 play lock, Bug 3 settings
+   persistence, Bug 4 abandon-battle confirm. This layer only ever
+   drives the game's OWN state and controls — the live state object
+   the game itself maintains, its own render(), its own costume and
+   season controls, its own sound toggle and volume slider — and it
+   never touches the board, camera, renderer sizing (beyond the
+   base resize guard), picking, rules, AI or the audio engine. */
+(function () {
+  try {
+    /* ================= Bug 3 — settings persist (SETTINGS ONLY) ====
+       Ye's approved QoL, reinstated: mode, army, difficulty,
+       costume, season, sound on/off and music volume survive a
+       reload, applied on load before the menu is used. Game state
+       is NEVER saved — every load still starts a fresh game in
+       setup, exactly as before. All storage access is guarded: in
+       private mode (or with storage blocked) the game simply boots
+       with its defaults, untouched. */
+    var CQ_KEY = "conquest3d.settings.v1";
+    function cqLoad() {
+      try {
+        var raw = window.localStorage.getItem(CQ_KEY);
+        if (!raw) return null;
+        var o = JSON.parse(raw);
+        return (o && typeof o === "object") ? o : null;
+      } catch (e) { return null; }
+    }
+    function cqSave(o) {
+      try { window.localStorage.setItem(CQ_KEY, JSON.stringify(o)); } catch (e) {}
+    }
+    function cqSnapshot() {
+      var s = { v: 1 };
+      try {
+        var S = window.S;
+        if (S) { s.mode = S.mode; s.difficulty = S.aiDifficulty; s.army = S.factionPick; }
+        if (typeof window.COSTUME === "string") s.costume = window.COSTUME;
+        if (typeof window.SEASON === "string") s.season = window.SEASON;
+        var t = document.getElementById("audio-toggle");
+        if (t) s.sound = t.getAttribute("aria-pressed") !== "false";
+        var v = document.getElementById("music-volume");
+        if (v) { var n = parseInt(v.value, 10); if (isFinite(n)) s.volume = n; }
+      } catch (e) {}
+      return s;
+    }
+    var cqSaveT = null;
+    function cqQueueSave() {
+      if (cqSaveT) clearTimeout(cqSaveT);
+      cqSaveT = setTimeout(function () { cqSaveT = null; cqSave(cqSnapshot()); }, 60);
+    }
+    /* Save whenever a setting changes through the game's own
+       controls (the panel choice cards, the costume picker, the
+       season select, the sound toggle and the volume slider —
+       including every synced copy of the toggle/slider in the menu
+       and pause sheet, which all drive these same real controls). */
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('[data-act="mode"],[data-act="difficulty"],[data-act="faction"]') ||
+          t.closest(".costume-opt") ||
+          t.closest("#audio-toggle")) cqQueueSave();
+    });
+    var cqSeasonSel = document.getElementById("seasonSel");
+    if (cqSeasonSel) cqSeasonSel.addEventListener("change", cqQueueSave);
+    var cqVolEl = document.getElementById("music-volume");
+    if (cqVolEl) cqVolEl.addEventListener("input", cqQueueSave);
+
+    /* Apply the saved settings once, on load, through the game's
+       own state and controls, then let the game's own render show
+       them in the setup panel. The game itself starts fresh: the
+       phase stays "setup", the board stays empty — only the
+       choices are pre-filled, the same way a rematch pre-fills
+       them. */
+    (function cqApplySettings() {
+      var s = cqLoad();
+      if (!s) return;
+      var S = window.S;
+      if (!S) return;
+      var modes = { "2p": 1, "1p": 1, "online": 1, "bet": 1, "betonline": 1 };
+      var diffs = { "easy": 1, "medium": 1, "hard": 1 };
+      var seasons = { "spring": 1, "summer": 1, "autumn": 1, "winter": 1 };
+      var changed = false;
+      if (s.mode && modes[s.mode] && S.mode !== s.mode) { S.mode = s.mode; changed = true; }
+      if (s.difficulty && diffs[s.difficulty] && S.aiDifficulty !== s.difficulty) { S.aiDifficulty = s.difficulty; changed = true; }
+      if ((s.army === 0 || s.army === 1) && S.factionPick !== s.army) {
+        S.factionPick = s.army;
+        S.playerFaction = [s.army, 1 - s.army];
+        changed = true;
+      }
+      if (changed && typeof window.render === "function") window.render();
+      if ((s.costume === "default" || s.costume === "christmas") &&
+          typeof window.setCostume === "function" && window.COSTUME !== s.costume) {
+        window.setCostume(s.costume);
+      }
+      if (s.season && seasons[s.season]) {
+        var sel = document.getElementById("seasonSel");
+        if (sel && sel.value !== s.season) {
+          sel.value = s.season;
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+      if (typeof s.sound === "boolean") {
+        var tg = document.getElementById("audio-toggle");
+        if (tg && (tg.getAttribute("aria-pressed") !== "false") !== s.sound) tg.click();
+      }
+      if (typeof s.volume === "number" && isFinite(s.volume)) {
+        var vv = document.getElementById("music-volume");
+        if (vv) {
+          var nv = Math.max(0, Math.min(100, Math.round(s.volume)));
+          if (parseInt(vv.value, 10) !== nv) {
+            vv.value = String(nv);
+            vv.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }
+    })();
+
+    /* ================= Bug 1 — the play lock =====================
+       While deployment or battle is live (and the game tab is the
+       one on screen), the page is LOCKED: the body is held with
+       the same fixed-body technique the coin-toss lock already
+       uses, so the page cannot scroll at all — and the canvas's
+       page-scroll handoff is disabled at the same time (the base
+       canvas handler reads window.__cqPlayLocked). Engaging
+       settles the page at the board first (one instant positioning
+       as the phase begins, the same settle the coin lock performs
+       before the toss), then holds it there for the whole of
+       deployment and battle; releasing restores the scroll
+       position. The coin-toss lock keeps owning the toss/choice
+       phases — this lock never engages while it holds the body.
+       Because a locked page cannot be scrolled, the controls that
+       live below the board are brought into the locked screen:
+       the deployment dock and the WAR bar pin to the bottom of
+       the viewport (see the fix layer's styles), and on phone
+       widths the battle panel's action buttons are mirrored by
+       the battle bar below. Setup and menu screens are never
+       locked and keep their normal behaviour. */
+    var cqLocked = false, cqLockY = 0;
+    window.__cqPlayLocked = false;
+    function cqPhase() { try { return window.S ? window.S.phase : null; } catch (e) { return null; } }
+    function cqTab() { return document.body.getAttribute("data-tab") || "play"; }
+    function cqEngage() {
+      if (cqLocked) return;
+      if (document.body.classList.contains("coin-open")) return; // the coin lock owns the body right now
+      var bt = document.getElementById("board-turn");
+      if (bt && bt.scrollIntoView) { try { bt.scrollIntoView({ block: "start" }); } catch (e) {} }
+      cqLockY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = (-cqLockY) + "px";
+      document.body.classList.add("cq-lock");
+      cqLocked = true;
+      window.__cqPlayLocked = true;
+    }
+    function cqRelease(toTop) {
+      if (!cqLocked) return;
+      cqLocked = false;
+      window.__cqPlayLocked = false;
+      document.body.classList.remove("cq-lock");
+      if (document.body.classList.contains("coin-open")) return; // the coin lock owns the body position now
+      document.body.style.top = "";
+      window.scrollTo(0, toTop ? 0 : cqLockY);
+    }
+    function cqSyncLock() {
+      var ph = cqPhase();
+      var inPlay = (ph === "deploy" || ph === "battle");
+      var tab = cqTab();
+      if (inPlay && tab === "play") cqEngage();
+      else if (cqLocked) cqRelease(tab !== "play");
+      cqSyncBar();
+    }
+    /* The battle mirror bar: while the page is locked in battle,
+       mirror the panel's own action buttons (Reload, Surrender,
+       Abandon game & restart — whichever the panel currently
+       offers, with their current labels, including Surrender's
+       armed "tap again" state) at the bottom of the screen. A
+       mirror button does exactly one thing: press the panel's
+       real button, so every game rule, guard and confirmation
+       (including the Bug 4 confirm on Abandon) runs through the
+       game's own handlers. Rebuilt only when the panel's offer
+       actually changes. */
+    var cqBar = document.getElementById("cq-battlebar");
+    var CQ_BB_ACTS = ["reload", "surrender", "restart"];
+    function cqSyncBar() {
+      if (!cqBar) return;
+      var panel = document.getElementById("panel");
+      if (!cqLocked || cqPhase() !== "battle" || cqTab() !== "play" || !panel) {
+        cqBar.classList.remove("on");
+        cqBar.removeAttribute("data-sig");
+        cqBar.innerHTML = "";
+        return;
+      }
+      var sig = "", targets = [];
+      for (var i = 0; i < CQ_BB_ACTS.length; i++) {
+        var b = panel.querySelector('[data-act="' + CQ_BB_ACTS[i] + '"]');
+        if (b) { targets.push(b); sig += CQ_BB_ACTS[i] + "|" + b.textContent + "|" + b.className + ";"; }
+      }
+      if (!targets.length) {
+        cqBar.classList.remove("on");
+        cqBar.removeAttribute("data-sig");
+        cqBar.innerHTML = "";
+        return;
+      }
+      if (cqBar.getAttribute("data-sig") === sig) { cqBar.classList.add("on"); return; }
+      cqBar.setAttribute("data-sig", sig);
+      cqBar.innerHTML = "";
+      targets.forEach(function (real) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn cq-bb-btn" +
+          (real.classList.contains("danger") ? " danger" : "") +
+          (real.classList.contains("primary") ? " primary" : "") +
+          (real.classList.contains("armed") ? " armed" : "");
+        btn.textContent = real.textContent;
+        btn.setAttribute("data-cq-act", real.getAttribute("data-act"));
+        btn.addEventListener("click", function () {
+          var p = document.getElementById("panel");
+          var cur = p ? p.querySelector('[data-act="' + btn.getAttribute("data-cq-act") + '"]') : null;
+          if (cur) cur.click();
+        });
+        cqBar.appendChild(btn);
+      });
+      cqBar.classList.add("on");
+    }
+    setInterval(cqSyncLock, 200);
+    if (window.MutationObserver) {
+      new MutationObserver(cqSyncLock).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
+      var cqBt = document.getElementById("board-turn");
+      if (cqBt) new MutationObserver(cqSyncLock).observe(cqBt, { attributes: true, attributeFilter: ["hidden", "class"] });
+      var cqPanel = document.getElementById("panel");
+      if (cqPanel) new MutationObserver(cqSyncBar).observe(cqPanel, { childList: true, subtree: true });
+    }
+    cqSyncLock();
+
+    /* ================= Bug 4 — confirm before discarding a battle ==
+       When a battle is live (deployment or battle phase), the
+       routes that begin a fresh setup ask first: the New Game tab
+       button (which the menu's New Game plaque also presses), and
+       the panel's "Abandon game & restart" button in a non-WAR
+       game. WAR's own Abandon WAR keeps its designed behaviour —
+       it settles the war and presents the result rather than
+       discarding it — and "Play again" after a finished battle is
+       not a live battle, so neither is gated. Leaving to the main
+       menu alone never prompts: PLAY resumes the battle. */
+    var cqConfirm = document.getElementById("cq-confirm");
+    var cqPending = null, cqBypassUntil = 0;
+    function cqLive() { var ph = cqPhase(); return ph === "deploy" || ph === "battle"; }
+    function cqWar() {
+      try { var S = window.S; return !!(S && (S.mode === "bet" || S.mode === "betonline")); }
+      catch (e) { return false; }
+    }
+    function cqOpenConfirm(route) {
+      cqPending = route;
+      if (cqConfirm) { cqConfirm.classList.remove("cq-closed"); cqConfirm.setAttribute("aria-hidden", "false"); }
+    }
+    function cqCloseConfirm() {
+      cqPending = null;
+      if (cqConfirm) { cqConfirm.classList.add("cq-closed"); cqConfirm.setAttribute("aria-hidden", "true"); }
+    }
+    var cqAbandonBtn = document.getElementById("cq-abandon");
+    if (cqAbandonBtn) cqAbandonBtn.addEventListener("click", function () {
+      var r = cqPending;
+      cqCloseConfirm();
+      if (r) r();
+    });
+    var cqKeepBtn = document.getElementById("cq-keep");
+    if (cqKeepBtn) cqKeepBtn.addEventListener("click", function () {
+      cqCloseConfirm();
+      /* If the front door is still open over the game, Keep playing
+         goes back into the game through its own PLAY plaque. */
+      var menu = document.getElementById("main-menu");
+      if (menu && !menu.classList.contains("mm-closed")) {
+        var p = document.getElementById("mm-play");
+        if (p) p.click();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && cqConfirm && !cqConfirm.classList.contains("cq-closed")) cqCloseConfirm();
+    });
+    document.addEventListener("click", function (e) {
+      if (Date.now() < cqBypassUntil) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var tabBtn = t.closest('[data-tabbtn="setup"]');
+      if (tabBtn) {
+        if (!cqLive()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        cqOpenConfirm(function () {
+          cqBypassUntil = Date.now() + 1500;
+          tabBtn.click(); // the route's own destination: the New Game (setup) tab
+          /* The tab alone only SHOWS the setup panel — the live
+             battle would still be running behind it. Abandon must
+             actually begin the fresh setup, so the game's own
+             restart action is pressed as well, through a temporary
+             button handed to the panel's own delegated handler
+             (the restart re-render wipes it away with the rest of
+             the old panel). In WAR this runs the war's designed
+             abandon path: the war is settled and its result
+             presented, not silently discarded. */
+          var host = document.getElementById("panel");
+          if (host) {
+            var ghost = document.createElement("button");
+            ghost.type = "button";
+            ghost.setAttribute("data-act", "restart");
+            ghost.style.display = "none";
+            host.appendChild(ghost);
+            ghost.click();
+          }
+        });
+        return;
+      }
+      var rst = t.closest('[data-act="restart"]');
+      if (rst && cqLive() && !cqWar()) {
+        e.preventDefault();
+        e.stopPropagation();
+        cqOpenConfirm(function () { cqBypassUntil = Date.now() + 1500; rst.click(); });
+      }
+    }, true);
+    /* The restart route fires on pointerdown (the game's
+       press-to-fire), before any click — hold the press as well
+       while the confirm is decided. */
+    document.addEventListener("pointerdown", function (e) {
+      if (Date.now() < cqBypassUntil) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var rst = t.closest('[data-act="restart"]');
+      if (rst && cqLive() && !cqWar()) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  } catch (e) { /* the fix layer is an enhancement — the game never depends on it */ }
 })();
 </script>
 </body>
