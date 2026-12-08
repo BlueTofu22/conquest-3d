@@ -13115,5 +13115,78 @@ render();
   } catch (e) { /* the Round-4 layer is an enhancement — the game never depends on it */ }
 })();
 </script>
+<style>
+  /* ===== Round-5 fix layer (appended): the pause FAB vs the views
+     popover. When #cq2-viewpop is height-capped (landscape / short
+     screens) its top edge sits 12px from the viewport top, so its
+     first row starts at ~46px — and the pause FAB (top:8px, 44px
+     tall, bottom edge ~52px, z 8500, above the popover's 8460)
+     hung ~6px into that row: a tap on the top sliver of the
+     right-hand first-row button (Undead view) opened the pause
+     sheet instead of pressing the view button. The fix: while the
+     popover is open the FAB fades out entirely — opacity,
+     visibility and pointer-events — so it can never overlap or
+     intercept any popover control at any viewport. The popover's
+     geometry is NOT touched (its bottom anchor, height cap and
+     internal scroll stay exactly as Rounds 3–4 left them, so
+     their fit derivations carry over unchanged), the board is
+     untouched, and the moment the popover closes the FAB fades
+     back in its usual corner, behaving exactly as before. The
+     popover has its own close affordances (the Views button,
+     an outside tap, Escape), so pause is never stranded. Motion
+     is opacity-only, like every other overlay. ===== */
+  #pause-fab{transition:opacity .25s ease,visibility 0s linear 0s}
+  #pause-fab.cq5-fab-away{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
+  @media (prefers-reduced-motion: reduce){ #pause-fab.cq5-fab-away{transition:none} }
+</style>
+<script>
+/* Round-5 fix layer (appended): fade the pause FAB out while the
+   views popover is open. The popover's open state IS its class —
+   cq2OpenPop removes .cq2-closed, cq2ClosePop restores it, and
+   every close path (Views button, outside tap, the Round-2/3
+   Escape handler) goes through those two functions — so a
+   MutationObserver on that one class keeps the FAB in perfect
+   sync with no polling and no hooks into the Round-2 layer. The
+   Escape stack is untouched: this layer installs no key handler,
+   and the popover still peels before the pause sheet exactly as
+   Round-4 ordered it. The FAB's own click handler, position and
+   styling are unchanged — whenever the popover is closed it is
+   the same button it always was. */
+(function () {
+  try {
+    var fab = document.getElementById("pause-fab");
+    var pop = document.getElementById("cq2-viewpop");
+    if (!fab || !pop) return;
+    function cq5Sync() {
+      fab.classList.toggle("cq5-fab-away", !pop.classList.contains("cq2-closed"));
+    }
+    if (window.MutationObserver) {
+      new MutationObserver(cq5Sync).observe(pop, { attributes: true, attributeFilter: ["class"] });
+    } else {
+      /* Fallback for engines without MutationObserver: re-sync on
+         any click (the popover only opens/closes from clicks and
+         Escape, and Escape is re-checked on the next click) and on
+         a slow idle timer in the Round-3 spirit. */
+      document.addEventListener("click", cq5Sync);
+      setInterval(cq5Sync, 1000);
+    }
+    cq5Sync();
+    /* Read-back handle for verification. */
+    window.__cq5 = function () {
+      var cs = window.getComputedStyle ? getComputedStyle(fab) : null;
+      var fr = fab.getBoundingClientRect();
+      return {
+        popOpen: !pop.classList.contains("cq2-closed"),
+        fabAway: fab.classList.contains("cq5-fab-away"),
+        fabOpacity: cs ? cs.opacity : null,
+        fabVisibility: cs ? cs.visibility : null,
+        fabPointerEvents: cs ? cs.pointerEvents : null,
+        fabRect: { top: fr.top, bottom: fr.bottom, left: fr.left, right: fr.right },
+        escapeTop: window.__cqEscapeTop ? window.__cqEscapeTop() : null
+      };
+    };
+  } catch (e) { /* the Round-5 layer is an enhancement — the game never depends on it */ }
+})();
+</script>
 </body>
 </html>
