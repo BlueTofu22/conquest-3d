@@ -12110,8 +12110,9 @@ render();
   try {
     /* ================= Bug 3 — settings persist (SETTINGS ONLY) ====
        Ye's approved QoL, reinstated: mode, army, difficulty,
-       costume, season, sound on/off and music volume survive a
-       reload, applied on load before the menu is used. Game state
+       costume, season, weather and board theme (Round 6), sound
+       on/off and music volume survive a reload, applied on load
+       before the menu is used. Game state
        is NEVER saved — every load still starts a fresh game in
        setup, exactly as before. All storage access is guarded: in
        private mode (or with storage blocked) the game simply boots
@@ -12135,6 +12136,12 @@ render();
         if (S) { s.mode = S.mode; s.difficulty = S.aiDifficulty; s.army = S.factionPick; }
         if (typeof window.COSTUME === "string") s.costume = window.COSTUME;
         if (typeof window.SEASON === "string") s.season = window.SEASON;
+        /* Round 6: weather and board theme join the snapshot, read
+           from the same live globals the game's own change handlers
+           maintain (WEATHER, BOARD_THEME — the latter is also kept
+           on S.boardTheme by setBoardTheme). */
+        if (typeof window.WEATHER === "string") s.weather = window.WEATHER;
+        if (typeof window.BOARD_THEME === "string") s.theme = window.BOARD_THEME;
         var t = document.getElementById("audio-toggle");
         if (t) s.sound = t.getAttribute("aria-pressed") !== "false";
         var v = document.getElementById("music-volume");
@@ -12161,6 +12168,20 @@ render();
     });
     var cqSeasonSel = document.getElementById("seasonSel");
     if (cqSeasonSel) cqSeasonSel.addEventListener("change", cqQueueSave);
+    /* Round 6: the weather and board-theme selects save through the
+       same debounced trigger as the season select. */
+    var cqWeatherSel = document.getElementById("weatherSel");
+    if (cqWeatherSel) cqWeatherSel.addEventListener("change", cqQueueSave);
+    var cqThemeSel = document.getElementById("themeSel");
+    if (cqThemeSel) cqThemeSel.addEventListener("change", cqQueueSave);
+    /* Round 6: is `val` one of the select's own current option
+       values? The load-time whitelist is read from the DOM, never
+       hard-coded, so it cannot drift from the game's real choices. */
+    function cqOptionOk(sel, val) {
+      if (!sel || typeof val !== "string") return false;
+      for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === val) return true;
+      return false;
+    }
     var cqVolEl = document.getElementById("music-volume");
     if (cqVolEl) cqVolEl.addEventListener("input", cqQueueSave);
 
@@ -12196,6 +12217,29 @@ render();
         if (sel && sel.value !== s.season) {
           sel.value = s.season;
           sel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+      /* Round 6: weather and board theme restore exactly the way
+         season does — set the select, then fire the game's own
+         change path: the weather handler sets WEATHER and calls
+         applySeason(); the theme handler runs setBoardTheme, which
+         sets BOARD_THEME and S.boardTheme (and its in-session
+         keepTheme behaviour carries it from there). Each value is
+         validated against the select's own options first. Legacy
+         snapshots (Rounds 1–5) carry neither field, so both blocks
+         skip and the game's defaults stand. */
+      if (s.weather) {
+        var wsel = document.getElementById("weatherSel");
+        if (wsel && cqOptionOk(wsel, s.weather) && wsel.value !== s.weather) {
+          wsel.value = s.weather;
+          wsel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+      if (s.theme) {
+        var tsel = document.getElementById("themeSel");
+        if (tsel && cqOptionOk(tsel, s.theme) && tsel.value !== s.theme) {
+          tsel.value = s.theme;
+          tsel.dispatchEvent(new Event("change", { bubbles: true }));
         }
       }
       if (typeof s.sound === "boolean") {
