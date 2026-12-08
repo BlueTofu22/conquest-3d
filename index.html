@@ -11871,6 +11871,12 @@ render();
 
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
+      /* Round-3 stack check: one Escape peels only the topmost open
+         layer (confirm > front door > pause sheet > log drawer >
+         views popover). If a layer above the front door owns this
+         press, stand down. */
+      var cqTop = window.__cqEscapeTop ? window.__cqEscapeTop() : null;
+      if (cqTop && cqTop !== "mmsheet" && cqTop !== "menu") return;
       if (sheet && !sheet.classList.contains("mm-closed")) { closeSheet(); return; }
       if (dismissable && !menu.classList.contains("mm-closed")) closeMenu();
     });
@@ -12002,7 +12008,12 @@ render();
     });
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !sheet.classList.contains("ps-closed")) closeSheet();
+      if (e.key !== "Escape") return;
+      /* Round-3 stack check: only close when the pause sheet is the
+         topmost open layer; a higher layer owns this press. */
+      var cqTop = window.__cqEscapeTop ? window.__cqEscapeTop() : null;
+      if (cqTop && cqTop !== "pause") return;
+      if (!sheet.classList.contains("ps-closed")) closeSheet();
     });
 
     syncPs();
@@ -12308,13 +12319,33 @@ render();
       });
       cqBar.classList.add("on");
     }
-    setInterval(cqSyncLock, 200);
+    /* Round-3 idle-aware cadence (Bug 3): the lock sync runs at the
+       original 200ms ONLY while a game is live or locked. In the
+       menu/setup there is nothing to lock, so it drops to a 1s
+       heartbeat, and to 1.5s while the tab is hidden. Engagement
+       latency is unchanged: entering play is always preceded by a
+       render, and the observers below (body tab, board-turn, panel)
+       fire cqSyncLock synchronously on that render — the panel
+       observer now wakes the full lock sync, not just the bar — and
+       returning to a hidden tab syncs immediately. */
+    var cqLockTimer = null;
+    function cqLockDelay() {
+      if (document.hidden) return 1500;
+      var ph = cqPhase();
+      return (cqLocked || ph === "deploy" || ph === "battle") ? 200 : 1000;
+    }
+    function cqLockTick() {
+      cqSyncLock();
+      cqLockTimer = setTimeout(cqLockTick, cqLockDelay());
+    }
+    cqLockTimer = setTimeout(cqLockTick, 200);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) cqSyncLock(); });
     if (window.MutationObserver) {
       new MutationObserver(cqSyncLock).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
       var cqBt = document.getElementById("board-turn");
       if (cqBt) new MutationObserver(cqSyncLock).observe(cqBt, { attributes: true, attributeFilter: ["hidden", "class"] });
       var cqPanel = document.getElementById("panel");
-      if (cqPanel) new MutationObserver(cqSyncBar).observe(cqPanel, { childList: true, subtree: true });
+      if (cqPanel) new MutationObserver(cqSyncLock).observe(cqPanel, { childList: true, subtree: true });
     }
     cqSyncLock();
 
@@ -12361,7 +12392,14 @@ render();
       }
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && cqConfirm && !cqConfirm.classList.contains("cq-closed")) cqCloseConfirm();
+      if (e.key !== "Escape") return;
+      /* Round-3 stack check: the confirm is the topmost layer in the
+         stack, so when it is open it owns the press — Escape keeps
+         its exact prior meaning here (cancel the discard, i.e.
+         Keep Playing) and no lower layer may also close. */
+      var cqTop = window.__cqEscapeTop ? window.__cqEscapeTop() : null;
+      if (cqTop && cqTop !== "confirm") return;
+      if (cqConfirm && !cqConfirm.classList.contains("cq-closed")) cqCloseConfirm();
     });
     document.addEventListener("click", function (e) {
       if (Date.now() < cqBypassUntil) return;
@@ -12566,6 +12604,10 @@ render();
     }
     var cq2OrigSet = null;
     try { cq2OrigSet = window.localStorage.setItem.bind(window.localStorage); } catch (e) {}
+    /* Round-3 (Bug 3): the last raw settings string the guardian has
+       seen, byte for byte. While storage holds exactly this string
+       the guardian does no parse and no work at all. */
+    var cq2GuardLastRaw = null;
     function cq2Correct(o) {
       /* The model, applied to one settings snapshot (mutates and
          returns it): volume is the last non-zero level; muting is
@@ -12600,6 +12642,10 @@ render();
         value: function (k, v) {
           if (k === CQ2_KEY && cq2OrigSet) {
             try { v = JSON.stringify(cq2Correct(JSON.parse(v))); } catch (e) {}
+            /* The string now standing in storage is known-good —
+               hand it to the guardian's cache so its next tick is a
+               pure string compare (Round-3, Bug 3). */
+            cq2GuardLastRaw = v;
           }
           return cq2OrigSet ? cq2OrigSet(k, v) : undefined;
         }
@@ -12611,13 +12657,39 @@ render();
        before a reload. */
     function cq2Guard() {
       if (!cq2OrigSet) return;
-      var o = cq2ReadStored();
-      if (!o || typeof o.volume !== "number" || !isFinite(o.volume)) return;
+      /* Round-3 (Bug 3): read the raw string and compare it with the
+         last one seen BEFORE any parsing. Byte-identical (the
+         overwhelmingly common case) means the model already holds —
+         no JSON.parse, no object work, just one getItem + compare.
+         The parse-and-correct path runs only when the stored string
+         actually changed. */
+      var raw = null;
+      try { raw = window.localStorage.getItem(CQ2_KEY); } catch (e) { return; }
+      if (raw === cq2GuardLastRaw) return;
+      cq2GuardLastRaw = raw;
+      if (!raw) return;
+      var o = null;
+      try { o = JSON.parse(raw); } catch (e) { return; }
+      if (!o || typeof o !== "object" || typeof o.volume !== "number" || !isFinite(o.volume)) return;
       var before = JSON.stringify(o);
       cq2Correct(o);
-      if (JSON.stringify(o) !== before) { try { cq2OrigSet(CQ2_KEY, JSON.stringify(o)); } catch (e) {} }
+      var after = JSON.stringify(o);
+      if (after !== before) {
+        try { cq2OrigSet(CQ2_KEY, after); cq2GuardLastRaw = after; } catch (e) {}
+      }
     }
-    setInterval(cq2Guard, 150);
+    /* Round-3 (Bug 3): the guardian keeps its 150ms cadence while
+       the page is visible (now nearly free — see the cache above)
+       and drops to a 1.5s heartbeat while hidden; the pagehide and
+       visibilitychange handlers below still run it the moment the
+       page goes away, so a mute can never be the last write
+       standing before a reload. */
+    var cq2GuardTimer = null;
+    function cq2GuardTick() {
+      cq2Guard();
+      cq2GuardTimer = setTimeout(cq2GuardTick, document.hidden ? 1500 : 150);
+    }
+    cq2GuardTimer = setTimeout(cq2GuardTick, 150);
     window.addEventListener("pagehide", cq2Guard);
     document.addEventListener("visibilitychange", function () { if (document.hidden) cq2Guard(); });
     if (realVol) {
@@ -12701,6 +12773,14 @@ render();
       if (pop && popOpen) {
         var br = bar.getBoundingClientRect();
         pop.style.bottom = (window.innerHeight - br.top + 8) + "px";
+        /* Round-3 (Bug 1): cap the popover at the space actually
+           available above the tools bar — its bottom edge sits 8px
+           above the bar's top, and a 12px breathing margin is kept
+           at the top of the screen — so in a short/landscape
+           viewport the popover shrinks and scrolls internally
+           (see the Round-3 styles) instead of clipping its lower
+           rows off-screen. */
+        pop.style.maxHeight = Math.max(120, Math.round(br.top) - 20) + "px";
       }
     }
     function cq2SyncTaunt() {
@@ -12755,7 +12835,7 @@ render();
       realVol.addEventListener("input", function () { if (document.activeElement !== cq2Vol) cq2Vol.value = realVol.value; });
     }
     function cq2OpenPop() { popOpen = true; cq2SyncPop(); if (pop) { pop.classList.remove("cq2-closed"); pop.setAttribute("aria-hidden", "false"); } if (viewsBtn) viewsBtn.setAttribute("aria-expanded", "true"); cq2Place(); }
-    function cq2ClosePop() { popOpen = false; if (pop) { pop.classList.add("cq2-closed"); pop.setAttribute("aria-hidden", "true"); } if (viewsBtn) viewsBtn.setAttribute("aria-expanded", "false"); }
+    function cq2ClosePop() { popOpen = false; if (pop) { pop.classList.add("cq2-closed"); pop.setAttribute("aria-hidden", "true"); pop.style.maxHeight = ""; } if (viewsBtn) viewsBtn.setAttribute("aria-expanded", "false"); }
     if (viewsBtn) viewsBtn.addEventListener("click", function () { if (popOpen) cq2ClosePop(); else cq2OpenPop(); });
     document.addEventListener("click", function (e) {
       if (!popOpen || !pop) return;
@@ -12767,11 +12847,47 @@ render();
     var logList = document.getElementById("cq2-loglist");
     var statusBox = document.getElementById("cq2-status");
     var cq2LastLog = null, cq2LastStatus = null;
+    /* Round-3 (Bug 3): the drawer's two MutationObservers exist
+       only while the drawer is open — they have no other consumer
+       (every sync path already checks drawerOpen). They are created
+       once here and observed/disconnected by the open/close
+       functions below; the elements are looked up fresh at open
+       time, so a re-rendered log list is picked up correctly. */
+    var cq2LogObs = null, cq2PanelObs = null;
+    if (window.MutationObserver) {
+      cq2LogObs = new MutationObserver(function () { if (drawerOpen) cq2SyncDrawer(); });
+      cq2PanelObs = new MutationObserver(function () { if (drawerOpen) cq2SyncDrawer(); });
+    }
+    function cq2DrawerObs(on) {
+      if (cq2LogObs) {
+        cq2LogObs.disconnect();
+        var src0 = document.getElementById("board-log-list");
+        if (on && src0) cq2LogObs.observe(src0, { childList: true, subtree: true, characterData: true });
+      }
+      if (cq2PanelObs) {
+        cq2PanelObs.disconnect();
+        var panel0 = document.getElementById("panel");
+        if (on && panel0) cq2PanelObs.observe(panel0, { childList: true, subtree: true });
+      }
+    }
     function cq2SyncDrawer() {
       var src = document.getElementById("board-log-list");
       if (src && logList) {
         var h = src.innerHTML;
-        if (h !== cq2LastLog) { cq2LastLog = h; logList.innerHTML = h; logList.scrollTop = 0; }
+        if (h !== cq2LastLog) {
+          /* Round-3 (Bug 2): preserve the reader's place. New
+             entries arrive at the TOP of the list, so a reader who
+             has scrolled down is reading older entries that just
+             moved down by the added height — shift their offset by
+             exactly that growth and they stay on the same entry.
+             Only a reader already at (or near) the top is pinned
+             to the newest entry, as before. */
+          var pinTop = logList.scrollTop <= 24;
+          var prevH = logList.scrollHeight, prevTop = logList.scrollTop;
+          cq2LastLog = h;
+          logList.innerHTML = h;
+          logList.scrollTop = pinTop ? 0 : Math.max(0, prevTop + (logList.scrollHeight - prevH));
+        }
       }
       if (statusBox) {
         var panel = document.getElementById("panel");
@@ -12785,22 +12901,34 @@ render();
         if (s !== cq2LastStatus) { cq2LastStatus = s; statusBox.innerHTML = s; }
       }
     }
-    function cq2OpenDrawer() { drawerOpen = true; cq2SyncDrawer(); if (drawer) { drawer.classList.remove("cq2-closed"); drawer.setAttribute("aria-hidden", "false"); } }
-    function cq2CloseDrawer() { drawerOpen = false; if (drawer) { drawer.classList.add("cq2-closed"); drawer.setAttribute("aria-hidden", "true"); } }
+    function cq2OpenDrawer() { drawerOpen = true; cq2SyncDrawer(); if (logList) logList.scrollTop = 0; cq2DrawerObs(true); if (drawer) { drawer.classList.remove("cq2-closed"); drawer.setAttribute("aria-hidden", "false"); } }
+    function cq2CloseDrawer() { drawerOpen = false; cq2DrawerObs(false); if (drawer) { drawer.classList.add("cq2-closed"); drawer.setAttribute("aria-hidden", "true"); } }
     if (logBtn) logBtn.addEventListener("click", cq2OpenDrawer);
     var logClose = document.getElementById("cq2-logclose");
     if (logClose) logClose.addEventListener("click", cq2CloseDrawer);
     if (drawer) drawer.addEventListener("click", function (e) { if (e.target === drawer) cq2CloseDrawer(); });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
+      /* Round-3 stack check: close only when the drawer (or, below
+         it, the popover) is the topmost open layer; a higher layer
+         (confirm / front door / pause sheet) owns this press and
+         peels alone. */
+      var cqTop = window.__cqEscapeTop ? window.__cqEscapeTop() : null;
+      if (cqTop) {
+        if (cqTop === "drawer" && drawerOpen) cq2CloseDrawer();
+        else if (cqTop === "pop" && popOpen) cq2ClosePop();
+        return;
+      }
       if (drawerOpen) { cq2CloseDrawer(); return; }
       if (popOpen) cq2ClosePop();
     });
     if (window.MutationObserver) {
-      var cq2LogSrc = document.getElementById("board-log-list");
-      if (cq2LogSrc) new MutationObserver(function () { if (drawerOpen) cq2SyncDrawer(); }).observe(cq2LogSrc, { childList: true, subtree: true, characterData: true });
-      var cq2Panel = document.getElementById("panel");
-      if (cq2Panel) new MutationObserver(function () { if (drawerOpen) cq2SyncDrawer(); }).observe(cq2Panel, { childList: true, subtree: true });
+      /* Round-3 (Bug 3): the log/panel observers moved up to the
+         drawer section — they now observe only while the drawer is
+         open. The taunt observer stays as it was: it is the
+         cooldown mirror for a button that is live whenever the
+         tools bar is, and it fires only on the button's own
+         mutations. */
       if (realTaunt) new MutationObserver(cq2SyncTaunt).observe(realTaunt, { attributes: true, attributeFilter: ["disabled"], childList: true, characterData: true, subtree: true });
     }
 
@@ -12820,7 +12948,26 @@ render();
         if (drawerOpen) cq2CloseDrawer();
       }
     }
-    setInterval(cq2Sync, 200);
+    /* Round-3 idle-aware cadence (Bug 3): the tools sync runs at
+       the original 200ms while a game is live (or an overlay is
+       open), drops to a 1s heartbeat in the menu/setup where the
+       bar is hidden and there is nothing to mirror, and to 1.5s
+       while the tab is hidden. Engagement latency is unchanged:
+       entering play engages the Round-1 lock through its own
+       observer wakes, the click that opens the popover/drawer runs
+       their handlers directly, and returning to a hidden tab syncs
+       immediately below. */
+    var cq2Timer = null;
+    function cq2Delay() {
+      if (document.hidden) return 1500;
+      return (cq2InPlay() || popOpen || drawerOpen) ? 200 : 1000;
+    }
+    function cq2Tick() {
+      cq2Sync();
+      cq2Timer = setTimeout(cq2Tick, cq2Delay());
+    }
+    cq2Timer = setTimeout(cq2Tick, 200);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) cq2Sync(); });
     window.addEventListener("resize", cq2Place);
     cq2Sync();
     /* Read-back handle for verification. */
@@ -12834,6 +12981,66 @@ render();
       };
     };
   } catch (e) { /* the Round-2 layer is an enhancement — the game never depends on it */ }
+})();
+</script>
+<style>
+  /* ===== Round-3 fix layer (appended): Bug 1 popover fit.
+     Overrides only — the Round-2 popover styles above are untouched.
+     The popover now scrolls INTERNALLY: its height is capped first
+     by this dvh fallback (viewport minus a generous allowance for
+     the stacked bottom bars and the top margin), and then precisely
+     by the Round-2 placement code, which sets an inline max-height
+     from the tools bar's measured position (see cq2Place). Every
+     row — down to the Living/Undead buttons and the audio row — is
+     reachable by scrolling inside the popover at any viewport
+     height; it stays an opacity/visibility overlay and the board
+     never moves. ===== */
+  #cq2-viewpop{max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+</style>
+<script>
+/* Round-3 fix layer (appended): Bug 4 — the shared Escape stack.
+   One Escape press must close ONLY the topmost open overlay. The
+   appended layers' own keydown handlers (front door, pause sheet,
+   Round-1 confirm, Round-2 drawer/popover) each consult this single
+   helper before acting and stand down when a layer above theirs
+   owns the press; each layer still closes through its OWN close
+   function, so its internal state, aria bookkeeping and side
+   effects (the confirm's cancel-the-discard meaning included) are
+   exactly as before — only the exclusivity is new. Peel order, per
+   the fix brief: confirm > front door (its settings sheet first,
+   then the menu itself) > pause sheet > log drawer > views popover.
+   Openness is read from the same closed-classes every layer already
+   toggles, so the helper can never disagree with what is on screen.
+   It is consulted at keypress time, so living in this last layer is
+   fine. The base game's own Escape uses (dropping a battle
+   selection, the costume menu) are the game's, not overlays in this
+   stack, and are untouched. */
+(function () {
+  try {
+    function cqOpen(id, closedClass) {
+      var el = document.getElementById(id);
+      return !!(el && !el.classList.contains(closedClass));
+    }
+    window.__cqEscapeTop = function () {
+      if (cqOpen("cq-confirm", "cq-closed")) return "confirm";
+      if (cqOpen("mm-settings-sheet", "mm-closed")) return "mmsheet";
+      if (cqOpen("main-menu", "mm-closed")) return "menu";
+      if (cqOpen("pause-sheet", "ps-closed")) return "pause";
+      if (cqOpen("cq2-logdrawer", "cq2-closed")) return "drawer";
+      if (cqOpen("cq2-viewpop", "cq2-closed")) return "pop";
+      return null;
+    };
+    /* Read-back handle for verification. */
+    window.__cq3 = function () {
+      var pop = document.getElementById("cq2-viewpop");
+      return {
+        escapeTop: window.__cqEscapeTop(),
+        popMaxHeight: pop ? (pop.style.maxHeight || null) : null,
+        popClientHeight: pop ? pop.clientHeight : null,
+        popScrollHeight: pop ? pop.scrollHeight : null
+      };
+    };
+  } catch (e) { /* the Round-3 layer is an enhancement — the game never depends on it */ }
 })();
 </script>
 </body>
