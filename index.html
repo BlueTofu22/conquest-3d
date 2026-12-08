@@ -11872,9 +11872,9 @@ render();
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       /* Round-3 stack check: one Escape peels only the topmost open
-         layer (confirm > front door > pause sheet > log drawer >
-         views popover). If a layer above the front door owns this
-         press, stand down. */
+         layer (confirm > front door > log drawer > pause sheet >
+         views popover — z-order, aligned in Round-4). If a layer
+         above the front door owns this press, stand down. */
       var cqTop = window.__cqEscapeTop ? window.__cqEscapeTop() : null;
       if (cqTop && cqTop !== "mmsheet" && cqTop !== "menu") return;
       if (sheet && !sheet.classList.contains("mm-closed")) { closeSheet(); return; }
@@ -12780,7 +12780,17 @@ render();
            viewport the popover shrinks and scrolls internally
            (see the Round-3 styles) instead of clipping its lower
            rows off-screen. */
-        pop.style.maxHeight = Math.max(120, Math.round(br.top) - 20) + "px";
+        /* Round-4 (Bug 2): the 120px floor must never exceed the
+           measured available height. When the tools bar's top sits
+           <140px from the viewport top (very short landscape
+           phones), the old floor pushed the popover's box off the
+           top of the screen, past where its internal scroll could
+           recover it. The floor is now 48px: whenever the available
+           height (bar top − 20) is the larger value the cap is
+           exactly that height — the popover takes all of it and
+           scrolls internally — and the 48px minimum only governs
+           degenerate measurements, so the box never collapses. */
+        pop.style.maxHeight = Math.max(48, Math.round(br.top) - 20) + "px";
       }
     }
     function cq2SyncTaunt() {
@@ -12931,6 +12941,25 @@ render();
          mutations. */
       if (realTaunt) new MutationObserver(cq2SyncTaunt).observe(realTaunt, { attributes: true, attributeFilter: ["disabled"], childList: true, characterData: true, subtree: true });
     }
+    /* Round-4 (Bug 1): observer wake for the bar itself. Round 3
+       dropped this sync to a 1s menu heartbeat, but unlike the
+       Round-1 lock the cq2 layer had no observer on the play-state
+       signals, so entering play could leave the tools bar missing
+       for up to a second after the lock engaged. These observers
+       watch the same signals the lock's own wake path uses — the
+       body tab attribute, the turn banner, and the panel (every
+       phase change re-renders it) — and run cq2Sync in the same
+       mutation batch, so the bar appears and disappears WITH the
+       lock. cq2Sync writes only cq2-owned DOM (bar, popover,
+       drawer), never the observed nodes, so there is no feedback
+       loop. The idle heartbeats below are unchanged. */
+    if (window.MutationObserver) {
+      new MutationObserver(cq2Sync).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
+      var cq2BtWake = document.getElementById("board-turn");
+      if (cq2BtWake) new MutationObserver(cq2Sync).observe(cq2BtWake, { attributes: true, attributeFilter: ["hidden", "class"] });
+      var cq2PanelWake = document.getElementById("panel");
+      if (cq2PanelWake) new MutationObserver(cq2Sync).observe(cq2PanelWake, { childList: true, subtree: true });
+    }
 
     /* --- bar visibility + placement, on the Round-1 cadence --- */
     function cq2Sync() {
@@ -13006,9 +13035,11 @@ render();
    owns the press; each layer still closes through its OWN close
    function, so its internal state, aria bookkeeping and side
    effects (the confirm's cancel-the-discard meaning included) are
-   exactly as before — only the exclusivity is new. Peel order, per
-   the fix brief: confirm > front door (its settings sheet first,
-   then the menu itself) > pause sheet > log drawer > views popover.
+   exactly as before — only the exclusivity is new. Peel order
+   matches the visual stacking exactly (Round-4, Bug 3): confirm
+   (z 9500) > front door (z 9000; its settings sheet first, then
+   the menu itself) > log drawer (z 8700) > pause sheet (z 8600) >
+   views popover (z 8460) — the topmost visual layer peels first.
    Openness is read from the same closed-classes every layer already
    toggles, so the helper can never disagree with what is on screen.
    It is consulted at keypress time, so living in this last layer is
@@ -13025,8 +13056,8 @@ render();
       if (cqOpen("cq-confirm", "cq-closed")) return "confirm";
       if (cqOpen("mm-settings-sheet", "mm-closed")) return "mmsheet";
       if (cqOpen("main-menu", "mm-closed")) return "menu";
-      if (cqOpen("pause-sheet", "ps-closed")) return "pause";
       if (cqOpen("cq2-logdrawer", "cq2-closed")) return "drawer";
+      if (cqOpen("pause-sheet", "ps-closed")) return "pause";
       if (cqOpen("cq2-viewpop", "cq2-closed")) return "pop";
       return null;
     };
@@ -13041,6 +13072,47 @@ render();
       };
     };
   } catch (e) { /* the Round-3 layer is an enhancement — the game never depends on it */ }
+})();
+</script>
+<style>
+  /* ===== Round-4 fix layer (appended): Bug 4 — the front door's
+     settings sheet is viewport-anchored. The base .mm-sheet rule is
+     position:absolute inset:0 inside the scrollable #main-menu, so
+     after the menu is scrolled (short landscape phones) the sheet
+     anchored to the top of the scroll content — off-screen, and the
+     Settings tap looked dead. As position:fixed it anchors to the
+     viewport instead and always opens over the visible menu,
+     whatever the scroll position; it stays a child of #main-menu,
+     so it keeps the front door's stacking context (z 9000, sheet
+     z-index 2 within it) against the game screens behind, and the
+     share/sound/music controls inside it are the same elements with
+     the same handlers. The menu itself is never scrolled or
+     re-anchored by the sheet, so closing returns to the menu at the
+     exact scroll position it was left at. Portrait behaviour is
+     unchanged: the menu fits without scrolling and the sheet covers
+     the same box as before. Opacity/visibility motion only — the
+     base .mm-sheet transition is untouched. ===== */
+  #mm-settings-sheet{position:fixed}
+</style>
+<script>
+/* Round-4 fix layer (appended): read-back handle for verification.
+   Bugs 1–3 live in the Round-2/Round-3 layers above (observer wake
+   for cq2Sync, the popover height floor, the Escape peel order);
+   Bug 4 is the style override above. This handle only reports. */
+(function () {
+  try {
+    window.__cq4 = function () {
+      var sheet = document.getElementById("mm-settings-sheet");
+      var menu = document.getElementById("main-menu");
+      var cs = sheet && window.getComputedStyle ? getComputedStyle(sheet) : null;
+      return {
+        sheetPosition: cs ? cs.position : null,
+        sheetOpen: !!(sheet && !sheet.classList.contains("mm-closed")),
+        menuScrollTop: menu ? menu.scrollTop : null,
+        escapeTop: window.__cqEscapeTop ? window.__cqEscapeTop() : null
+      };
+    };
+  } catch (e) { /* the Round-4 layer is an enhancement — the game never depends on it */ }
 })();
 </script>
 </body>
