@@ -949,6 +949,8 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
               <span class="costume-menu" id="costumeMenu" role="menu" hidden>
                 <button class="btn costume-opt sel" type="button" data-costume="default" role="menuitemradio" aria-checked="true">Default</button>
                 <button class="btn costume-opt" type="button" data-costume="christmas" role="menuitemradio" aria-checked="false">Christmas — Santa hats</button>
+                <button class="btn costume-opt" type="button" data-costume="explorers" role="menuitemradio" aria-checked="false">Explorers vs Mummies</button>
+                <button class="btn costume-opt" type="button" data-costume="astronauts" role="menuitemradio" aria-checked="false">Astronauts vs Aliens</button>
               </span>
             </span>
             <span class="small muted">Costumes change looks only — never the game.</span>
@@ -8242,18 +8244,39 @@ function addOutlines(grp){
 var PICK_PROXY_GEO=null, PICK_PROXY_MAT=null;
 /* ===== Army Costumes =====
    COSTUME is this screen's army costume: "default" (the normal
-   look the game starts in) or "christmas". It is purely visual and
-   entirely local — never synced, never read by any game rule —
-   and switching is a plain visibility swap derived from this one
-   variable, so it is instant, one click each way, repeatable
-   forever, and can never land half-applied: every figure's
-   headgear group and Santa hat are simply shown or hidden to
-   match. In Christmas, each unit's own headgear (tagged
-   userData.headgear by its builder — great helm, morion + brim,
-   hoods, the skeletons' rusted circlets) comes OFF and the Santa
-   hat stands in its place; Default restores the headgear exactly.
-   Future costumes join the picker list alongside these two. */
+   look the game starts in), "christmas", "explorers" (Explorers
+   vs Mummies) or "astronauts" (Astronauts vs Aliens). It is
+   purely visual and entirely local -- never synced, never read
+   by any game rule -- and switching is a plain visibility swap
+   derived from this one variable, so it is instant, one click
+   each way, repeatable forever, and can never land half-applied:
+   every figure's headgear group and costume kit pieces are
+   simply shown or hidden to match. In any themed set, each
+   unit's own headgear (tagged userData.headgear by its builder
+   -- great helm, morion + brim, hoods, the skeletons' rusted
+   circlets) comes OFF and the set's own headgear stands in its
+   place. Default restores the headgear exactly. Any other value
+   -- including a setting saved by an older build naming a
+   costume that no longer exists -- falls back to Default (see
+   setCostume).
+   EVERY set follows the Christmas route: accessories worn ON
+   the normal approved figures, never replacement figures. A
+   set is one option switching BOTH armies at once: the Living
+   wear the set's first half, the Undead its second (Santa hats
+   for both at Christmas; pith helmets / bandage wraps for
+   Explorers vs Mummies; bubble helmets / alien domes for
+   Astronauts vs Aliens). Each figure's kit is built in
+   buildUnit alongside its Santa hat: a head piece on the head
+   group (so it rides the head's own look-around animation), a
+   body piece on the figure at its own chest/neck anchors, and
+   -- for the Mummies -- wrap rings on the arm pivots so they
+   swing with the arms. Cavalry kits dress the RIDER only; the
+   horse is never touched. All kit meshes are raycast-silenced
+   on the figure's pick proxy exactly like the Santa hat, so
+   picking is identical in every costume. Static shapes only,
+   no physics, no particles, no lights. */
 var COSTUME="default";
+var COSTUME_NAMES={default:"Default",christmas:"Christmas",explorers:"Explorers vs Mummies",astronauts:"Astronauts vs Aliens"};
 function roughenGeo(geo,amt,seed){
   // Cheap surface detail: displace vertices with a smooth noise
   // that depends only on position, so shared/seam vertices move
@@ -8318,17 +8341,190 @@ function buildSantaHat(){
   IN_UNIT=false;
   return hatGrp;
 }
+function kitTorus(r,tube,color,x,y,z){
+  // A ring in the units' own cel material (call inside IN_UNIT).
+  var m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,10,28),mat(color,0.6,0.05));
+  m.position.set(x,y,z); m.castShadow=true; return m;
+}
+/* ===== Explorers vs Mummies — head kits ===== */
+function buildPithHelmet(){
+  // The explorer's pith helmet, Santa-hat standard: a wide brim
+  // with a rolled lip, a domed crown with a flattened top, and a
+  // darker woven band around its base with a tiny brass stud.
+  var grp=new THREE.Group();
+  grp.position.set(0,0.02,0);
+  IN_UNIT=true;
+  var khaki=0xc9ae7c, khakiD=0xb99c66, bandC=0x77572f;
+  var brim=cyl(0.278,0.29,0.026,khaki,0,0.052,0,26); brim.rotation.x=0.05; grp.add(brim);
+  var lip=kitTorus(0.272,0.016,khakiD,0,0.046,0.006); lip.rotation.x=Math.PI/2+0.05; grp.add(lip);
+  grp.add(ell(0.207,khaki,0,0.125,0,1,0.74,1)); // domed crown
+  grp.add(cyl(0.118,0.165,0.055,khaki,0,0.245,0,22)); // flattened crown top
+  grp.add(cyl(0.214,0.22,0.058,bandC,0,0.07,0,24)); // the darker band
+  grp.add(sph(0.017,0xd9b34a,0,0.07,0.212)); // brass stud on the band
+  grp.add(sph(0.017,0xd9b34a,-0.15,0.07,0.152)); grp.add(sph(0.017,0xd9b34a,0.15,0.07,0.152));
+  IN_UNIT=false;
+  return grp;
+}
+function buildMummyHeadWraps(){
+  // Aged bandage wraps OVER the skull (the skull stays underneath
+  // -- these are wraps, not a new head): a crown cap, a brow band,
+  // two crossing strips over the forehead, a jaw band and loose
+  // ends hanging at the sides. The eye band is left open, so the
+  // skull's own glowing eyes burn through the gap.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var c1=0xe9dfc6, c2=0xdccdaa, c3=0xf2ead6;
+  grp.add(ell(0.207,c1,0,0.105,0,1.03,0.62,1.03)); // crown cap
+  var brow=kitTorus(0.20,0.034,c2,0,0.072,0); brow.rotation.x=Math.PI/2; grp.add(brow);
+  var cross1=box(0.42,0.055,0.024,c3,0,0.115,0.185); cross1.rotation.z=0.5; cross1.rotation.x=-0.3; grp.add(cross1);
+  var cross2=box(0.42,0.055,0.024,c1,0,0.115,0.185); cross2.rotation.z=-0.5; cross2.rotation.x=-0.3; grp.add(cross2);
+  var jaw=kitTorus(0.183,0.03,c2,0,-0.095,0.01); jaw.rotation.x=Math.PI/2; grp.add(jaw);
+  var cheek=box(0.05,0.20,0.02,c3,0.175,-0.06,0.09); cheek.rotation.z=0.15; grp.add(cheek); // one strip down the cheek, clear of the eye
+  var endL=box(0.052,0.17,0.014,c1,-0.185,-0.17,0.03); endL.rotation.z=0.1; grp.add(endL); // loose hanging ends
+  var endR=box(0.052,0.14,0.014,c2,0.19,-0.155,-0.03); endR.rotation.z=-0.12; grp.add(endR);
+  IN_UNIT=false;
+  return grp;
+}
+/* ===== Astronauts vs Aliens — head kits ===== */
+function buildBubbleHelmet(){
+  // The astronaut's bubble helmet: a clear glossy dome over the
+  // head (the face shows through it), a white neck ring with ear
+  // housings, and a gold-tinted visor band across the face.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var white=0xf4f6f8, trim=0xd7dde3;
+  grp.add(cyl(0.232,0.248,0.095,white,0,-0.055,0,24)); // neck ring
+  var lip=kitTorus(0.24,0.018,trim,0,-0.098,0); lip.rotation.x=Math.PI/2; grp.add(lip);
+  grp.add(box(0.055,0.10,0.12,trim,-0.238,-0.01,0)); grp.add(box(0.055,0.10,0.12,trim,0.238,-0.01,0)); // ear housings
+  grp.add(ell(0.232,0xd9a83c,0,0.028,0.098,1,0.36,0.74)); // gold visor band
+  var rim=kitTorus(0.246,0.016,white,0,-0.008,0.008); rim.rotation.x=Math.PI/2; grp.add(rim); // dome base rim
+  IN_UNIT=false;
+  // The bubble itself: a clear shell, NOT a cel part, so it takes
+  // no outline and the head inside stays visible through it.
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(0.252,24,18),new THREE.MeshPhysicalMaterial({color:0xeaf4ff,transparent:true,opacity:0.34,roughness:0.06,metalness:0.0,clearcoat:0.6}));
+  dome.position.set(0,0.045,0.008); grp.add(dome);
+  return grp;
+}
+function buildAlienHeadKit(){
+  // The alien kit: a smooth green dome cap over the top of the
+  // skull, two slim stalked antennae tipped with spheres, and
+  // large dark glossy oval eye-shades across the face.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var green=0x63b446, greenD=0x4c9434, mint=0xa9e26a;
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(0.228,22,14,0,Math.PI*2,0,Math.PI*0.54),mat(green,0.5,0.05));
+  dome.position.set(0,0.03,0); dome.castShadow=true; grp.add(dome);
+  var rim=kitTorus(0.222,0.02,greenD,0,0.004,0); rim.rotation.x=Math.PI/2; grp.add(rim);
+  grp.add(ell(0.20,0x101319,0,-0.005,0.118,1.1,0.54,0.62)); // the eye-shades
+  [-1,1].forEach(function(s){
+    var stalk=cyl(0.011,0.014,0.17,greenD,s*0.105,0.235,0,8); stalk.rotation.z=-s*0.28; grp.add(stalk);
+    grp.add(sph(0.036,mint,s*0.128,0.325,0)); // antenna tip
+  });
+  IN_UNIT=false;
+  return grp;
+}
+/* ===== Body kits — built in figure space at the figure's own
+   chest/neck anchors (A), so one builder dresses every type. ===== */
+function buildExplorerBody(A){
+  // Neckerchief knotted at the neck (rust-red, with the knot and
+  // two short tails at the throat) and, where it reads at board
+  // scale, a canvas expedition pack: flap, brass clasp, bedroll
+  // on top and the shoulder straps coming over the chest.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var rust=0x9e3b22, rustD=0x84301c;
+  var scarf=kitTorus(0.15,0.047,rust,0,A.neckY,A.neckZ+0.01); scarf.rotation.x=Math.PI/2; grp.add(scarf);
+  grp.add(sph(0.052,rustD,0,A.neckY-0.035,A.neckZ+0.145)); // the knot
+  var tail1=box(0.055,0.13,0.016,rust,-0.032,A.neckY-0.125,A.neckZ+0.155); tail1.rotation.x=0.12; tail1.rotation.z=0.14; grp.add(tail1);
+  var tail2=box(0.055,0.105,0.016,rustD,0.036,A.neckY-0.115,A.neckZ+0.15); tail2.rotation.x=0.12; tail2.rotation.z=-0.12; grp.add(tail2);
+  if(A.pack){
+    var canvas=0x8f7443, canvasD=0x77603a, strap=0x5f4630;
+    grp.add(box(0.30,0.32,0.13,canvas,0,A.chestY+0.03,A.chestZ-0.255)); // the pack
+    grp.add(box(0.315,0.125,0.14,canvasD,0,A.chestY+0.135,A.chestZ-0.255)); // its flap
+    grp.add(box(0.028,0.10,0.02,0xd9b34a,0,A.chestY+0.135,A.chestZ-0.33)); // brass clasp
+    var roll=cyl(0.055,0.055,0.33,0x6b4e30,0,A.chestY+0.235,A.chestZ-0.25,14); roll.rotation.z=Math.PI/2; grp.add(roll); // bedroll
+    grp.add(box(0.06,0.30,0.018,strap,-0.09,A.chestY+0.04,A.chestZ+0.205)); // shoulder straps over the chest
+    grp.add(box(0.06,0.30,0.018,strap,0.09,A.chestY+0.04,A.chestZ+0.205));
+  }
+  IN_UNIT=false;
+  return grp;
+}
+function buildAstronautBody(A){
+  // The life-support pack: white box, grey top unit and side
+  // tanks, a rear panel with three coloured buttons, plus the
+  // little chest control unit every astronaut wears in front.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var white=0xeef1f4, grey=0xc3cad1, panel=0x8f9aa4;
+  grp.add(box(0.15,0.11,0.03,grey,0,A.chestY+0.02,A.chestZ+0.225)); // chest control unit
+  grp.add(box(0.03,0.03,0.015,0xd23b2e,-0.035,A.chestY+0.035,A.chestZ+0.245));
+  grp.add(box(0.03,0.03,0.015,0x2e7ad2,0.035,A.chestY+0.035,A.chestZ+0.245));
+  if(A.pack){
+    grp.add(box(0.31,0.36,0.14,white,0,A.chestY+0.04,A.chestZ-0.26)); // the pack
+    grp.add(box(0.20,0.07,0.11,grey,0,A.chestY+0.255,A.chestZ-0.26)); // top unit
+    grp.add(cyl(0.046,0.046,0.27,grey,-0.195,A.chestY+0.04,A.chestZ-0.245,12)); // side tanks
+    grp.add(cyl(0.046,0.046,0.27,grey,0.195,A.chestY+0.04,A.chestZ-0.245,12));
+    grp.add(box(0.17,0.13,0.02,panel,0,A.chestY+0.075,A.chestZ-0.335)); // rear panel
+    var btnCols=[0xd23b2e,0x2e7ad2,0x39b356];
+    for(var bi=0;bi<3;bi++) grp.add(box(0.036,0.036,0.02,btnCols[bi],-0.05+bi*0.05,A.chestY-0.055,A.chestZ-0.335)); // coloured buttons
+  }
+  IN_UNIT=false;
+  return grp;
+}
+function buildMummyBody(A){
+  // Torso wraps: four snug bandage rings in varied aged tones
+  // hugging the torso (they taper with it), one diagonal wrap
+  // crossing them, and loose strip ends hanging below the lowest
+  // band -- they ride the figure's own bob and sway.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var tones=[0xe9dfc6,0xdccdaa,0xf2ead6,0xe2d4b4];
+  for(var i=0;i<4;i++){
+    var band=kitTorus(A.wrapR-i*0.006,0.034,tones[i%4],0,A.chestY+0.10-i*0.068,A.chestZ);
+    band.rotation.x=Math.PI/2; band.scale.y=0.86; grp.add(band);
+  }
+  var diag=kitTorus(A.wrapR+0.004,0.03,tones[1],0,A.chestY+0.03,A.chestZ);
+  diag.rotation.set(Math.PI/2-0.5,0.3,0); diag.scale.y=0.9; grp.add(diag);
+  var hx=A.wrapR+0.01;
+  var hang1=box(0.052,0.18,0.014,tones[2],hx,A.chestY-0.22,A.chestZ+0.09); hang1.rotation.z=0.1; hang1.rotation.x=0.08; grp.add(hang1);
+  var hang2=box(0.052,0.15,0.014,tones[0],-hx-0.02,A.chestY-0.20,A.chestZ-0.03); hang2.rotation.z=-0.09; grp.add(hang2);
+  var hang3=box(0.046,0.12,0.014,tones[3],0.05,A.chestY-0.20,A.chestZ+0.16); hang3.rotation.x=0.15; grp.add(hang3);
+  IN_UNIT=false;
+  return grp;
+}
+function buildAlienBody(A){
+  // A slim silver collar ring at the neck -- two fine bands.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var collar=kitTorus(0.158,0.021,0xc9ced4,0,A.neckY+0.005,A.neckZ); collar.rotation.x=Math.PI/2; grp.add(collar);
+  var collar2=kitTorus(0.15,0.014,0x9aa2ab,0,A.neckY-0.035,A.neckZ); collar2.rotation.x=Math.PI/2; grp.add(collar2);
+  IN_UNIT=false;
+  return grp;
+}
+function buildArmWrap(){
+  // Two bandage rings for one arm, sized to the bone arms the
+  // Undead wear; added to the arm pivot itself in buildUnit, so
+  // the wraps swing with every arm animation the figure makes.
+  var grp=new THREE.Group();
+  IN_UNIT=true;
+  var w1=kitTorus(0.055,0.022,0xe9dfc6,0,-0.10,0); w1.rotation.x=Math.PI/2; grp.add(w1);
+  var w2=kitTorus(0.05,0.02,0xdccdaa,0,-0.155,0); w2.rotation.x=Math.PI/2; grp.add(w2);
+  IN_UNIT=false;
+  return grp;
+}
 function applyCostume(g){
   if(!g||!g.userData)return;
-  var xmas=(COSTUME==="christmas");
-  if(g.userData.gearBox)g.userData.gearBox.visible=!xmas;
-  if(g.userData.hat)g.userData.hat.visible=xmas;
+  var themed=(COSTUME!=="default");
+  if(g.userData.gearBox)g.userData.gearBox.visible=!themed;
+  if(g.userData.hat)g.userData.hat.visible=(COSTUME==="christmas");
+  var kits=g.userData.costumeKits;
+  if(kits){ for(var key in kits){ if(Object.prototype.hasOwnProperty.call(kits,key)){ var on=(COSTUME===key), arr=kits[key]; for(var i=0;i<arr.length;i++)arr[i].visible=on; } } }
 }
 function setCostume(name){
-  COSTUME=(name==="christmas")?"christmas":"default";
+  COSTUME=Object.prototype.hasOwnProperty.call(COSTUME_NAMES,name)?name:"default";
   Object.keys(unitGroups).forEach(function(k){ applyCostume(unitGroups[k]); });
   var btn=document.getElementById("btnCostume");
-  if(btn)btn.textContent="Army Costumes: "+(COSTUME==="christmas"?"Christmas":"Default");
+  if(btn)btn.textContent="Army Costumes: "+COSTUME_NAMES[COSTUME];
   var menu=document.getElementById("costumeMenu");
   if(menu){ var opts=menu.querySelectorAll(".costume-opt"); for(var i=0;i<opts.length;i++){ var on=opts[i].getAttribute("data-costume")===COSTUME; opts[i].classList.toggle("sel",on); opts[i].setAttribute("aria-checked",on?"true":"false"); } }
 }
@@ -8348,9 +8544,9 @@ function buildUnit(p,t){
   var pickBox=new THREE.Box3().setFromObject(g);
   g.userData.topY=(pickBox.max.y>0.5&&pickBox.max.y<3)?pickBox.max.y:1.3;
   /* Costume fitting (see Army Costumes above): the figure's tagged
-     headgear is gathered into one subgroup of the head — re-parented
-     at the head's own origin, so nothing moves an inch — and the
-     Santa hat is built onto the head. Both ride the head group's own
+     headgear is gathered into one subgroup of the head -- re-parented
+     at the head's own origin, so nothing moves an inch -- and the
+     Santa hat is built onto the head. It rides the head group's own
      animation (look-arounds, taunt head-throws) exactly as the
      headgear does. topY above was measured before the hat exists,
      so the pick anchors are the figure's own, costume or not. */
@@ -8367,14 +8563,46 @@ function buildUnit(p,t){
     var santaHat=buildSantaHat();
     headGrp.add(santaHat);
     g.userData.hat=santaHat;
+    /* The two accessory sets are fitted exactly like the Santa
+       hat: pieces built onto THIS figure -- head kit on the head
+       group, body kit on the figure at the chest/neck anchors
+       measured from its own parts, mummy arm wraps on the arm
+       pivots themselves. The figure wears its own faction's half
+       of each set (p is the unit's side: 0 Living, 1 Undead, the
+       same p its builder was called with). Cavalry kits dress
+       the RIDER only -- parts.head is the rider's head and the
+       anchors are the rider's chest; the horse is never touched.
+       Backpacks go only where they read at board scale
+       (infantry, riflemen, cavalry riders). */
+    var parts0=g.userData.parts||{};
+    var chestPos=(parts0.chest&&parts0.chest.position)?parts0.chest.position:{x:0,y:0.67,z:0};
+    var A={ chestY:chestPos.y, chestZ:chestPos.z, neckY:headGrp.position.y-0.145, neckZ:headGrp.position.z,
+            pack:(t==="inf"||t==="rif"||t==="cav"),
+            wrapR:(t==="cav"?0.165:(t==="dis"?0.235:(t==="spy"?0.245:(t==="rif"?0.175:0.185)))) };
+    var headKit1, bodyKit1, headKit2, bodyKit2;
+    if(p===0){ headKit1=buildPithHelmet(); bodyKit1=buildExplorerBody(A); headKit2=buildBubbleHelmet(); bodyKit2=buildAstronautBody(A); }
+    else { headKit1=buildMummyHeadWraps(); bodyKit1=buildMummyBody(A); headKit2=buildAlienHeadKit(); bodyKit2=buildAlienBody(A); }
+    headGrp.add(headKit1); headGrp.add(headKit2);
+    g.add(bodyKit1); g.add(bodyKit2);
+    var kits={ explorers:[headKit1,bodyKit1], astronauts:[headKit2,bodyKit2] };
+    if(p===1){
+      [parts0.armR,parts0.armL].forEach(function(arm){
+        if(!arm)return;
+        var w=buildArmWrap(); arm.add(w); kits.explorers.push(w);
+      });
+    }
+    g.userData.costumeKits=kits;
   }
   addOutlines(g);
-  /* The hat never votes in a tap: its meshes (and their outline
-     shells) are raycast-silent, so picking reads exactly the same
-     figure in both costumes — and in Default, where the hat is
-     invisible, its volume cannot intercept a tap meant for the
-     head or the square behind it. */
+  /* The costume piece never votes in a tap: its meshes (and their
+     outline shells) are raycast-silent, so picking reads exactly
+     the same figure in every costume -- and in Default, where the
+     hat is invisible, its volume cannot intercept a tap meant for
+     the head or the square behind it. */
   if(g.userData.hat)g.userData.hat.traverse(function(o){ if(o.isMesh)o.raycast=function(){}; });
+  /* Same silence for every accessory-set piece, outline shells
+     included: no costume ever changes what a tap lands on. */
+  if(g.userData.costumeKits){ for(var ck in g.userData.costumeKits){ if(Object.prototype.hasOwnProperty.call(g.userData.costumeKits,ck)){ g.userData.costumeKits[ck].forEach(function(piece){ piece.traverse(function(o){ if(o.isMesh)o.raycast=function(){}; }); }); } } }
   /* PICK PROXY — every figure also carries an invisible cylinder
      (radius 0.46, standing the figure's full height) that exists
      only to be tapped. Some figures are thin targets from directly
@@ -8412,7 +8640,7 @@ function buildUnit(p,t){
   g.traverse(function(o){ if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial&&o.material.color&&o.material.color.getHex()===0xffffff){ eyes.push(o.material); } });
   g.userData.eyeMats=eyes;
   g.traverse(function(o){ o.userData.boardPick=true; });
-  applyCostume(g); // a figure built mid-Christmas is born wearing its Santa hat, headgear off
+  applyCostume(g); // a figure built mid-costume is born wearing it, headgear off
   return g;
 }
 
@@ -12208,7 +12436,7 @@ render();
         changed = true;
       }
       if (changed && typeof window.render === "function") window.render();
-      if ((s.costume === "default" || s.costume === "christmas") &&
+      if ((s.costume === "default" || s.costume === "christmas" || s.costume === "explorers" || s.costume === "astronauts") &&
           typeof window.setCostume === "function" && window.COSTUME !== s.costume) {
         window.setCostume(s.costume);
       }
