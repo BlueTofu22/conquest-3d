@@ -5109,11 +5109,38 @@ window.__pageHealth = { errors: 0, rejections: 0, lastError: null, lastRejection
         if (S.phase === "deploy" || S.phase === "battle") return S.current === aiFaction();
         return false;
       }
+      /* Pause freeze (Round-1 sweep fix, Bug 1): while the pause sheet
+         is open in a LOCAL mode (1p vs AI, solo WAR), the AI clock is
+         frozen — no AI step fires and none is newly scheduled. The
+         pause layer owns the sheet: on open it sets
+         window.__cqPauseLocal (LOCAL modes only — online modes never
+         set it, so a remote game is never frozen) and calls
+         __cqHoldAI to cancel any pending step; on ANY close path it
+         clears the flag and calls __cqResumeAI, which re-arms exactly
+         one step if it is the AI's turn (scheduleAI's aiTimer guard
+         makes a double step impossible). BET.thinking is left as it
+         was while held — the AI is mid-think, paused — and the
+         re-armed scheduleAI sets and paints it again on resume, so
+         the WAR thinking indicator never sticks or flickers wrongly. */
+      function localPauseFrozen() {
+        if (typeof window === "undefined" || window.__cqPauseLocal !== true) return false;
+        if (S.mode !== "1p" && S.mode !== "bet") return false;
+        return S.phase === "toss" || S.phase === "choice" || S.phase === "deploy" || S.phase === "battle";
+      }
+      window.__cqHoldAI = function () {
+        if (aiTimer !== null) { clearTimeout(aiTimer); aiTimer = null; }
+      };
+      window.__cqResumeAI = function () {
+        if (localPauseFrozen()) return;
+        scheduleAI();
+      };
       function scheduleAI() {
         if (!isAiTurn() || aiTimer !== null) return;
+        if (localPauseFrozen()) return;
         if (isWarMode()) { BET.thinking = true; paintWarThinking(); }
         aiTimer = setTimeout(function () {
           aiTimer = null;
+          if (localPauseFrozen()) return; // held while the sheet is open — the close path re-arms exactly one step
           BET.thinking = false;
           aiStep();
         }, isWarMode()
@@ -12143,6 +12170,8 @@ render();
   .ps-row.ps-col{flex-direction:column;align-items:stretch;gap:4px}
   .ps-set-btn{font:inherit;font-weight:700;font-size:.9rem;color:#f0cd72;background:#33230c;border:1.5px solid #a87f22;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:44px;min-width:118px}
   .ps-row input[type="range"]{width:100%;accent-color:#d9ab3c;min-height:36px;cursor:pointer}
+  .ps-note{margin:8px 0 2px;font-size:.85rem;line-height:1.45;color:#cbbd93;text-align:center}
+  .ps-note[hidden]{display:none}
   @media (prefers-reduced-motion: reduce){ #pause-sheet{transition:none} }
 </style>
 <button id="pause-fab" type="button" aria-label="Pause — open the game menu">
@@ -12151,6 +12180,7 @@ render();
 <div id="pause-sheet" class="ps-closed" aria-hidden="true">
   <div class="ps-card" role="dialog" aria-modal="true" aria-label="Paused">
     <h2>Paused</h2>
+    <p id="ps-online-note" class="ps-note" hidden>Online match — this pauses your screen only; the game plays on for your opponent.</p>
     <button class="ps-plaque" id="ps-resume" type="button">Resume</button>
     <button class="ps-plaque" id="ps-howto" type="button">How to Play</button>
     <div class="ps-row">
@@ -12194,8 +12224,40 @@ render();
       }
       if (vol && realVol && document.activeElement !== vol) vol.value = realVol.value;
     }
-    function openSheet() { syncPs(); sheet.classList.remove("ps-closed"); sheet.setAttribute("aria-hidden", "false"); }
-    function closeSheet() { sheet.classList.add("ps-closed"); sheet.setAttribute("aria-hidden", "true"); }
+    var onlineNote = document.getElementById("ps-online-note");
+    /* Round-1 sweep fix, Bugs 1 + 2: the sheet FREEZES the local game
+       clock in local modes (1p vs AI, solo WAR) and is cover-only in
+       online modes. Mode is read from the game's own live state
+       (window.S) at open time. Local open: publish the freeze flag and
+       ask the engine to hold any pending AI step. Any close (Resume,
+       How to Play, Main Menu, Escape — all funnel through closeSheet):
+       clear the flag and ask the engine to resume, which re-arms
+       exactly one AI step if it is the AI's turn. Online open: no flag,
+       no hold — the remote game plays on — and the cover-only note is
+       shown; local modes never show it. */
+    function psMode() { try { var S = window.S; return S && S.mode ? S.mode : ""; } catch (e) { return ""; } }
+    function psIsOnline() { var m = psMode(); return m === "online" || m === "betonline"; }
+    function psIsLocalAi() { var m = psMode(); return m === "1p" || m === "bet"; }
+    function openSheet() {
+      syncPs();
+      var online = psIsOnline();
+      if (onlineNote) onlineNote.hidden = !online;
+      if (!online && psIsLocalAi()) {
+        window.__cqPauseLocal = true;
+        if (typeof window.__cqHoldAI === "function") window.__cqHoldAI();
+      } else {
+        window.__cqPauseLocal = false;
+      }
+      sheet.classList.remove("ps-closed"); sheet.setAttribute("aria-hidden", "false");
+    }
+    function closeSheet() {
+      var wasFrozen = window.__cqPauseLocal === true;
+      sheet.classList.add("ps-closed"); sheet.setAttribute("aria-hidden", "true");
+      if (wasFrozen) {
+        window.__cqPauseLocal = false;
+        if (typeof window.__cqResumeAI === "function") window.__cqResumeAI();
+      }
+    }
     fab.addEventListener("click", openSheet);
 
     var resumeBtn = document.getElementById("ps-resume");
